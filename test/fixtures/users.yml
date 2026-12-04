@@ -1,0 +1,9 @@
+alice:
+  github_uid: "2001"
+  github_login: alice
+  name: Alice
+
+bob:
+  github_uid: "2002"
+  github_login: bob
+  name: Bob

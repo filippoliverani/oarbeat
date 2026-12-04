@@ -1,0 +1,64 @@
+<% provider = connection.provider %>
+<% name = t("providers.#{provider}") %>
+<% webhook_url = "#{request.base_url}/webhooks/#{provider}" if respond_to?(:"webhooks_#{provider}_path") %>
+<% unprocessed = unprocessed_counts.fetch(provider, 0) %>
+
+<li class="flex flex-col gap-3 py-4" aria-labelledby="<%= provider %>-title">
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+    <h3 id="<%= provider %>-title" class="text-md font-semibold"><%= name %></h3>
+
+    <span class="flex items-center gap-2 text-sm">
+      <% case connection.sync_state %>
+      <% when :fresh %>
+        <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        Connected
+      <% when :stale %>
+        <svg class="size-4 text-status-warning" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="currentColor"/><path d="M8 6v4M8 11.5v1.5" stroke="var(--color-ink)" stroke-width="1.5"/></svg>
+        Out of date
+      <% when :failed %>
+        <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        Sync failed
+      <% else %>
+        <svg class="size-4 text-ink-muted" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span class="text-ink-muted">Not connected</span>
+      <% end %>
+    </span>
+  </div>
+
+  <p class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-muted tabular">
+    <span><%= connection.last_synced_at ? "Last synced #{time_ago_in_words(connection.last_synced_at)} ago" : "Never synced" %></span>
+    <span><%= pluralize(recent_counts.fetch(provider, 0), "event") %> in the last 24 hours</span>
+    <span><%= pluralize(failed_counts.fetch(provider, 0), "failed event") %></span>
+  </p>
+
+  <% if webhook_url %>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+      <span class="text-ink-muted">Webhook URL</span>
+      <span class="break-all"><%= webhook_url %></span>
+      <button type="button" class="btn btn-secondary" aria-label="Copy <%= name %> webhook URL"
+              data-controller="clipboard" data-clipboard-text-value="<%= webhook_url %>" data-action="clipboard#copy">Copy</button>
+    </div>
+  <% end %>
+
+  <% if provider == "github" %>
+    <p class="text-sm text-ink-muted">Set the webhook content type to application/json.</p>
+  <% end %>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= button_to "Test connection", test_settings_provider_connection_path(provider),
+          class: "btn btn-secondary", form: { data: { turbo_frame: "test_result_#{provider}" } } %>
+    <%= link_to "Edit", edit_settings_provider_connection_path(provider),
+          class: "btn btn-secondary", aria: { label: "Edit #{name} connection" } %>
+    <% if unprocessed.positive? %>
+      <%= button_to "Replay #{pluralize(unprocessed, "unprocessed event")}", replay_settings_provider_connection_path(provider),
+            class: "btn btn-secondary" %>
+    <% end %>
+    <% if connection.persisted? %>
+      <%= button_to "Reprocess all events", replay_settings_provider_connection_path(provider),
+            params: { scope: "all" }, class: "btn btn-secondary",
+            form: { data: { turbo_confirm: "Reprocess every stored #{name} event?" } } %>
+    <% end %>
+  </div>
+
+  <%= turbo_frame_tag "test_result_#{provider}", aria: { live: "polite" } %>
+</li>

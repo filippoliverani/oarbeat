@@ -1,0 +1,43 @@
+<%= form_with model: connection, url: settings_provider_connection_path(connection.provider), method: :patch,
+      class: "flex flex-col gap-6" do |form| %>
+  <fieldset class="flex flex-col gap-4">
+    <legend class="text-md font-semibold">Credentials</legend>
+    <p class="text-sm text-ink-muted">Leave a field empty to keep the saved value.</p>
+
+    <%= form.fields :credentials do |fields| %>
+      <% ProviderConnection::CREDENTIAL_KEYS.fetch(connection.provider).each do |key| %>
+        <div class="flex flex-col gap-1">
+          <%= fields.label key, t("settings.provider_connections.fields.#{key}") %>
+          <%= fields.password_field key, class: "field", autocomplete: "off",
+                placeholder: ("saved" if connection.credential(key).present?) %>
+        </div>
+      <% end %>
+    <% end %>
+  </fieldset>
+
+  <fieldset class="flex flex-col gap-4">
+    <legend class="text-md font-semibold">Settings</legend>
+
+    <%= form.fields :settings do |fields| %>
+      <% ProviderConnection::SETTING_KEYS.fetch(connection.provider).each do |key| %>
+        <div class="flex flex-col gap-1">
+          <%= fields.label key, t("settings.provider_connections.fields.#{key}") %>
+          <%= fields.text_field key, value: connection.settings[key], class: "field" %>
+        </div>
+      <% end %>
+    <% end %>
+  </fieldset>
+
+  <div class="flex flex-col gap-1">
+    <div class="flex items-center gap-2">
+      <%= form.check_box :enabled, class: "size-6 accent-accent sm:size-4", aria: { describedby: "enabled-hint" } %>
+      <%= form.label :enabled, "Enabled" %>
+    </div>
+    <p id="enabled-hint" class="text-sm text-ink-muted">Webhooks are accepted only while the connection is enabled.</p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <%= form.submit "Save connection", class: "btn btn-primary" %>
+    <%= link_to "Cancel", settings_provider_connections_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>
