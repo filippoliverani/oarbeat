@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+class ProviderConnection < ApplicationRecord
+  PROVIDERS = %w[github heroku datadog jira].freeze
+
+  CREDENTIAL_KEYS = {
+    'github' => %w[api_token webhook_secret],
+    'heroku' => %w[api_token webhook_secret],
+    'datadog' => %w[api_key app_key webhook_token],
+    'jira' => %w[email api_token webhook_secret]
+  }.freeze
+
+  SETTING_KEYS = {
+    'github' => %w[repo pr_size_loc_threshold excluded_logins],
+    'heroku' => %w[app_name environment],
+    'datadog' => %w[site prod_tags correlation_window_minutes],
+    'jira' => %w[site_url project_key in_progress_statuses]
+  }.freeze
+
+  serialize :credentials, coder: JSON, type: Hash
+  encrypts :credentials
+
+  validates :provider, inclusion: { in: PROVIDERS }, uniqueness: true
+
+  def self.for(provider)
+    find_or_initialize_by(provider:)
+  end
+
+  def credential(key)
+    credentials[key]
+  end
+
+  def setting(key, default = nil)
+    settings[key].presence || default
+  end
+
+  def assign_credentials(hash)
+    self.credentials = credentials.merge(hash.to_h.slice(*CREDENTIAL_KEYS.fetch(provider, [])).compact_blank)
+  end
+
+  def sync_state
+    return :not_connected if new_record? || !enabled?
+    return :failed if last_sync_error.present?
+    return :stale if last_synced_at.nil? || last_synced_at < 1.hour.ago
+
+    :fresh
+  end
+
+  def backfilling?
+    backfill_started_at.present?
+  end
+end

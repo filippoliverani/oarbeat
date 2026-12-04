@@ -1,0 +1,12 @@
+<% content_for :title, "Settings" %>
+
+<h1 class="text-lg font-semibold">Settings</h1>
+
+<section class="panel mt-6" aria-labelledby="connections-title">
+  <h2 id="connections-title" class="text-md font-semibold">Connections</h2>
+
+  <ul class="mt-4 divide-y divide-hairline border-t border-hairline">
+    <%= render partial: "row", collection: @connections, as: :connection,
+          locals: { recent_counts: @recent_counts, failed_counts: @failed_counts, unprocessed_counts: @unprocessed_counts } %>
+  </ul>
+</section>
