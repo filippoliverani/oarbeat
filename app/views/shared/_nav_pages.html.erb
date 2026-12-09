@@ -1,0 +1,10 @@
+<% query = @filters&.to_query || {} %>
+<% [
+     ["Delivery", root_path(query), "dashboard"],
+     ["Flow", flow_path(query), "flow"],
+     ["Code health", code_health_path(query), "code_health"],
+     ["Deploys", deployments_path(query), "deployments"]
+   ].each do |label, path, page_controller| %>
+  <%= link_to label, path, class: "inline-flex min-h-11 items-center text-sm font-medium hover:text-accent sm:min-h-0",
+        aria: { current: ("page" if controller_path == page_controller) } %>
+<% end %>

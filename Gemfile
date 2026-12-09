@@ -22,9 +22,11 @@ gem 'tailwindcss-rails'
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem 'jbuilder'
 
+gem 'chartkick'
 gem 'oauth2', '>= 2.0.22'
 gem 'omniauth-github'
 gem 'omniauth-rails_csrf_protection'
+gem 'pagy', '~> 43.8'
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"

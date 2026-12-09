@@ -1,0 +1,51 @@
+<% content_for :title, "Deploys" %>
+
+<h1 class="text-lg font-semibold">Deploys</h1>
+
+<%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
+  <%= render "shared/filter_bar", filters: @filters, url: deployments_path, attribution: false, providers: %w[heroku] %>
+
+  <section id="deploys" class="panel flex flex-col gap-3" aria-labelledby="deploys-title">
+    <h2 id="deploys-title" class="text-md font-semibold">
+      Production deploys <span class="tabular text-ink-muted"><%= @pagy.count %></span>
+    </h2>
+
+    <% if @deployments.empty? %>
+      <p class="text-sm text-ink-muted">
+        No deploys <%= between_dates(@filters) %>.
+      </p>
+    <% else %>
+      <table class="table-dense table-stack">
+        <thead>
+          <tr>
+            <th scope="col">Version</th>
+            <th scope="col">Deployed</th>
+            <th scope="col">Commit</th>
+            <th scope="col">PRs</th>
+            <th scope="col">Rollback</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @deployments.each do |deployment| %>
+            <tr>
+              <td><%= link_to "v#{deployment.version}", deployment_path(deployment), class: "text-accent underline underline-offset-2" %></td>
+              <td data-label="Deployed"><%= deployment.deployed_at.strftime("%b %-d, %H:%M") %></td>
+              <td class="font-mono" data-label="Commit"><%= deployment.commit_sha.to_s.first(7) %></td>
+              <td data-label="PRs"><%= @pr_counts.fetch(deployment.id, 0) %></td>
+              <td>
+                <% if deployment.is_rollback %>
+                  <span class="flex items-center gap-1">
+                    <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M3 8l4-4M3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                    Rollback
+                  </span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <%= render "shared/pagination", pagy: @pagy %>
+    <% end %>
+  </section>
+<% end %>

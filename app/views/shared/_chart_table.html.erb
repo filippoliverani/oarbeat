@@ -1,0 +1,24 @@
+<details class="text-sm">
+  <summary class="w-fit cursor-pointer py-3.5 text-ink-muted hover:text-ink sm:py-2">Show as table</summary>
+  <div class="max-h-80 overflow-y-auto">
+    <table class="table-dense">
+      <caption><%= caption %></caption>
+      <thead>
+        <tr>
+          <% headers.each do |header| %>
+            <th scope="col"><%= header %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr>
+            <% row.each do |cell| %>
+              <td><%= cell %></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</details>

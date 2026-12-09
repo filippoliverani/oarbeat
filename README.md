@@ -15,8 +15,12 @@ Oarbeat is a work in progress. This is what works today:
 - Ingestion of Heroku releases, by webhook and by polling every 15 minutes.
 - A backfill of past pull requests and releases from a date you choose.
 - A Settings page to connect the providers, test a connection and start a sync or a backfill.
+- A Delivery page with how often the team deploys, the lead time for changes and the beat strip, a timeline of production deploys.
+- A Flow page with time to first review, review rounds, reviewer load and the PRs waiting for a review.
+- A Code health page with PR size against a threshold you set.
+- A Deploys page that lists each deploy with the pull requests it shipped, and a pull request list behind every number.
 
-The pages that chart the metrics are the next step, so the Delivery page only shows a setup checklist for now. The Datadog and Jira connections appear in Settings and do nothing yet.
+Every page filters by date range, and the pages about pull requests also filter by attribution. Until a provider is connected and its first records are stored, the Delivery page shows a setup checklist. The Datadog and Jira connections appear in Settings and do nothing yet.
 
 ## How it works
 

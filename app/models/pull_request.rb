@@ -27,6 +27,7 @@ class PullRequest < ApplicationRecord
   has_many :pr_reviews, dependent: :destroy
 
   scope :merged, -> { where.not(merged_at: nil) }
+  scope :reviewed, -> { where.not(first_reviewed_at: nil) }
   scope :awaiting_review, -> { where(state: 'open', draft: false, first_reviewed_at: nil) }
   scope :deployed, lambda {
     joins('INNER JOIN commits merge_commits ON merge_commits.sha = pull_requests.merge_commit_sha')

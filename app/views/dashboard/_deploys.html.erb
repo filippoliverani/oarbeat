@@ -1,0 +1,17 @@
+<% bucket_label = filters.granularity == :week ? "Week of" : "Day" %>
+<%= render layout: "metrics/tile", locals: {
+      label: "Deploys", provider: "heroku", n: result.total, unit: "deploy",
+      value: result.total,
+      qualifier: "#{number_with_precision(result.per_week, precision: 1)} a week",
+      change: change_line(current: result.total, previous: previous.total, n: result.total, previous_n: previous.total,
+                          kind: :count, days: filters.days),
+      evidence_label: "See #{pluralize(result.total, "deploy")}", evidence_path: deployments_path(filters.to_query),
+      note: ("Not filtered by attribution" if filters.attribution),
+      connect_message: "Connect Heroku to measure deploys.",
+      empty_message: "No deploys #{between_dates(filters)}."
+    } do %>
+  <%= column_chart result.series.transform_keys { it.strftime("%b %-d") }, height: "120px" %>
+  <%= render "shared/chart_table", caption: "Production deploys per #{filters.granularity}",
+        headers: [bucket_label, "Deploys"],
+        rows: result.series.map { |date, count| [date.strftime("%b %-d"), count] } %>
+<% end %>

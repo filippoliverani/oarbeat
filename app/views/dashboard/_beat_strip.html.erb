@@ -1,0 +1,53 @@
+<% state = tile_state(provider: "heroku", n: result.deploy_count) %>
+<% axis_days = (0..4).map { (it * (filters.days - 1) / 4.0).round }.uniq %>
+<section class="panel flex flex-col gap-2" aria-labelledby="beat-strip-title">
+  <h2 id="beat-strip-title" class="text-md font-semibold">Production deploys</h2>
+
+  <% case state %>
+  <% when :not_connected %>
+    <p class="text-sm text-ink-muted">
+      Connect Heroku to see each deploy.
+      <%= link_to "Open Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %>
+    </p>
+  <% when :empty %>
+    <p class="text-sm text-ink-muted">
+      No deploys <%= between_dates(filters) %>.
+      <%= link_to "See the last 90 days", url_for(range: "90d"), class: "text-accent underline underline-offset-2" %>
+    </p>
+  <% else %>
+    <svg class="block h-16 w-full overflow-visible" role="<%= result.mode == :ticks ? "group" : "img" %>"
+         aria-label="<%= pluralize(result.deploy_count, "production deploy") %> <%= between_dates(filters) %>">
+      <% if result.mode == :ticks %>
+        <% result.ticks.each do |tick| %>
+          <% x = "#{(tick.x * 100).round(3)}%" %>
+          <a href="<%= deployment_path(tick.deployment_id) %>" tabindex="-1" class="group">
+            <title>v<%= tick.version %>, <%= tick.deployed_at.strftime("%b %-d, %H:%M") %>, <%= pluralize(tick.pr_count, "PR") %><%= ", rollback" if tick.kind == :rollback %></title>
+            <line x1="<%= x %>" x2="<%= x %>" y1="14" y2="42" class="stroke-transparent" stroke-width="10" />
+            <line x1="<%= x %>" x2="<%= x %>" y1="14" y2="42" class="stroke-ink group-hover:stroke-accent" stroke-width="2" />
+            <% if tick.kind == :rollback %>
+              <svg x="<%= x %>" y="0" width="1" height="1" class="overflow-visible">
+                <path d="M-4 6h8M-4 6l3-3M-4 6l3 3" fill="none" class="stroke-ink" stroke-width="1.5" />
+              </svg>
+            <% end %>
+          </a>
+        <% end %>
+      <% else %>
+        <% peak = result.columns.values.max.to_f %>
+        <% width = 100.0 / result.columns.size %>
+        <% result.columns.each_with_index do |(day, count), index| %>
+          <% height = peak.zero? ? 0 : (count / peak * 28).round(1) %>
+          <rect x="<%= (index * width).round(3) %>%" width="<%= (width * 0.8).round(3) %>%" y="<%= 42 - height %>"
+                height="<%= height %>" class="fill-ink"><title><%= day.strftime("%b %-d") %>, <%= pluralize(count, "deploy") %></title></rect>
+        <% end %>
+      <% end %>
+      <line x1="0" x2="100%" y1="44.5" y2="44.5" class="stroke-hairline" stroke-width="1" />
+      <% axis_days.each_with_index do |offset, index| %>
+        <% last = index == axis_days.size - 1 %>
+        <text x="<%= last ? 100 : (offset * 100.0 / filters.days).round(3) %>%" y="60"
+              text-anchor="<%= index.zero? ? "start" : (last ? "end" : "middle") %>"
+              class="fill-ink-muted text-xs tabular"><%= (filters.start_date + offset).strftime("%b %-d") %></text>
+      <% end %>
+    </svg>
+    <p class="text-sm"><%= link_to "See #{pluralize(result.deploy_count, "deploy")}", deployments_path(filters.to_query), class: "text-accent underline underline-offset-2" %></p>
+  <% end %>
+</section>

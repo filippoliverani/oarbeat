@@ -39,6 +39,11 @@ en:
     heroku: "Heroku"
     datadog: "Datadog"
     jira: "Jira"
+  attributions:
+    unknown: "Unknown"
+    human: "Human"
+    ai_assisted: "AI-assisted"
+    agent: "Agent"
   settings:
     provider_connections:
       sync:

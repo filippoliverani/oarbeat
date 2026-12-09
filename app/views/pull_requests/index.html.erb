@@ -1,0 +1,58 @@
+<% content_for :title, "Pull requests" %>
+<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :over_loc, :sort, :dir).to_h %>
+<% sortable = { "Lines" => "loc", "Opened" => "opened_at", "Merged" => "merged_at", "Lead time" => "lead_time", "First review" => "first_review" } %>
+
+<h1 class="text-lg font-semibold">Pull requests</h1>
+
+<%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
+  <%= render "shared/filter_bar", filters: @filters, url: pull_requests_path, providers: %w[github], carry: %>
+
+  <section id="pull-requests" class="panel flex flex-col gap-3" aria-labelledby="pull-requests-title">
+    <h2 id="pull-requests-title" class="text-md font-semibold">
+      <%= pluralize(@pagy.count, "pull request") %>
+    </h2>
+
+    <% if @pull_requests.empty? %>
+      <p class="text-sm text-ink-muted">No pull requests match these filters.</p>
+    <% else %>
+      <table class="table-dense table-stack">
+        <thead>
+          <tr>
+            <th scope="col">PR</th>
+            <th scope="col">Author</th>
+            <th scope="col">Attribution</th>
+            <% sortable.each do |label, key| %>
+              <% next if key == "lead_time" && !deployed? %>
+              <% next if key == "first_review" && !reviewed? %>
+              <% current = sort_key == key %>
+              <th scope="col" aria-sort="<%= current ? (sort_direction == "asc" ? "ascending" : "descending") : "none" %>">
+                <%= link_to label, pull_requests_path(carry.merge(@filters.to_query, sort: key, dir: current && sort_direction == "desc" ? "asc" : "desc")),
+                      class: "underline-offset-2 hover:underline #{"font-semibold text-ink" if current}" %>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @pull_requests.each do |pull_request| %>
+            <tr>
+              <td class="max-w-80 truncate"><%= link_to_pull_request(pull_request) %></td>
+              <td data-label="Author"><%= pull_request.author %></td>
+              <td data-label="Attribution"><%= t("attributions.#{pull_request.attribution}") %></td>
+              <td data-label="Lines"><%= number_with_delimiter(pull_request.loc) %></td>
+              <td data-label="Opened" class="whitespace-nowrap"><%= pull_request.opened_at&.strftime("%b %-d, %H:%M") %></td>
+              <td data-label="Merged" class="whitespace-nowrap"><%= pull_request.merged_at&.strftime("%b %-d, %H:%M") %></td>
+              <% if deployed? %>
+                <td data-label="Lead time" class="whitespace-nowrap"><%= format_duration(pull_request.lead_time_hours * 60) %></td>
+              <% end %>
+              <% if reviewed? %>
+                <td data-label="First review" class="whitespace-nowrap"><%= format_duration((pull_request.first_reviewed_at - pull_request.opened_at) / 60) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <%= render "shared/pagination", pagy: @pagy %>
+    <% end %>
+  </section>
+<% end %>

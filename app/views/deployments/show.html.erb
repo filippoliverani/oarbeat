@@ -1,0 +1,53 @@
+<% content_for :title, "Deploy v#{@deployment.version}" %>
+
+<p class="text-sm"><%= link_to "Deploys", deployments_path, class: "text-accent underline underline-offset-2" %></p>
+
+<header class="mt-2 flex flex-col gap-1">
+  <h1 class="figure-sm">v<%= @deployment.version %></h1>
+  <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+    <span class="tabular"><%= @deployment.deployed_at&.strftime("%b %-d, %Y, %H:%M") %></span>
+    <span class="font-mono"><%= @deployment.commit_sha.to_s.first(7) %></span>
+    <span><%= @deployment.status.to_s.humanize %></span>
+    <% if @deployment.is_rollback %>
+      <span>Rollback</span>
+    <% end %>
+  </p>
+  <% if @deployment.is_rollback && @deployment.description.present? %>
+    <p class="text-sm"><%= @deployment.description %></p>
+  <% end %>
+  <% if @rolled_back_by %>
+    <p class="text-sm">
+      Rolled back by
+      <%= link_to "v#{@rolled_back_by.version}", deployment_path(@rolled_back_by), class: "text-accent underline underline-offset-2" %>
+    </p>
+  <% end %>
+</header>
+
+<section id="shipped" class="panel mt-6 flex flex-col gap-3" aria-labelledby="shipped-title">
+  <h2 id="shipped-title" class="text-md font-semibold">Pull requests shipped</h2>
+
+  <% if @pull_requests.empty? %>
+    <p class="text-sm text-ink-muted">No pull requests linked to this deploy yet. Links appear after the next GitHub sync.</p>
+  <% else %>
+    <table class="table-dense table-stack">
+      <thead>
+        <tr>
+          <th scope="col">PR</th>
+          <th scope="col">Author</th>
+          <th scope="col">Lines</th>
+          <th scope="col">Lead time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @pull_requests.each do |pull_request| %>
+          <tr>
+            <td><%= link_to_pull_request(pull_request) %></td>
+            <td data-label="Author"><%= pull_request.author %></td>
+            <td data-label="Lines"><%= number_with_delimiter(pull_request.loc) %></td>
+            <td data-label="Lead time"><%= format_duration(pull_request.lead_time_hours * 60) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

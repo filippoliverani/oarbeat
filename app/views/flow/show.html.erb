@@ -1,0 +1,19 @@
+<% content_for :title, "Flow" %>
+
+<h1 class="text-lg font-semibold">Flow</h1>
+
+<%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
+  <%= render "shared/filter_bar", filters: @filters, url: flow_path, providers: %w[github] %>
+  <%= render "flow/review_load", result: @review_load, previous: @previous_review_load, filters: @filters %>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div class="lg:col-span-7">
+      <%= render "flow/reviewer_load", reviews_by_reviewer: @review_load.reviews_by_reviewer,
+            review_count: @review_load.review_count, filters: @filters %>
+    </div>
+    <div class="lg:col-span-5">
+      <%= render "flow/review_queue", pull_requests: @review_queue, count: @review_load.awaiting_review_count,
+            filters: @filters %>
+    </div>
+  </div>
+<% end %>

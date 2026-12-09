@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+class DeploymentsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+  end
+
+  test 'the deploys list shows the production deploys in the range, newest first, with their pull request counts' do
+    deploy(1, at: Time.utc(2026, 12, 2, 10))
+    newest = deploy(2, at: Time.utc(2026, 12, 5, 10))
+    deploy(3, at: Time.utc(2026, 12, 6, 10), status: 'failed')
+    deploy(4, at: Time.utc(2026, 12, 6, 11), environment: 'staging')
+    deploy(5, at: Time.utc(2026, 10, 1, 10))
+    ship(10, deployment: newest)
+    ship(11, deployment: newest)
+
+    get deployments_path(range: '30d')
+
+    assert_equal([%w[v2 2], %w[v1 0]],
+                 css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 3) })
+  end
+
+  test 'a deploy page lists the pull requests it shipped with each lead time and links to the deploy ' \
+       'that rolled it back' do
+    shipped = deploy(41, at: Time.utc(2026, 12, 2, 12))
+    rollback = deploy(42, at: Time.utc(2026, 12, 3, 9), is_rollback: true)
+    ship(7, deployment: shipped, first_commit_at: Time.utc(2026, 12, 1, 6))
+    ship(8, deployment: shipped, first_commit_at: Time.utc(2026, 12, 2, 7))
+
+    get deployment_path(shipped)
+
+    # 2026-12-01 06:00 to 2026-12-02 12:00 is 30 h; 07:00 to 12:00 is 5 h
+    assert_equal [['#7', '30 h'], ['#8', '5 h']], shipped_rows
+    assert_select 'a[href=?]', deployment_path(rollback), text: 'v42'
+  end
+
+  private
+
+  def shipped_rows
+    css_select('#shipped tbody tr').map { |row| [row.at_css('td a').text[/#\d+/], row.css('td').last.text.strip] }
+  end
+
+  def deploy(version, at:, status: 'succeeded', environment: 'production', is_rollback: false)
+    Deployment.create!(external_id: "rel-#{version}", version:, deployed_at: at, status:, environment:, is_rollback:,
+                       commit_sha: "sha#{version}abcdef")
+  end
+
+  def ship(number, deployment:, first_commit_at: Time.utc(2026, 12, 1))
+    Commit.create!(sha: "merge-#{number}", deployment:)
+    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author: 'erin',
+                        opened_at: first_commit_at, first_commit_at:, merged_at: first_commit_at + 1.hour,
+                        merge_commit_sha: "merge-#{number}")
+  end
+end

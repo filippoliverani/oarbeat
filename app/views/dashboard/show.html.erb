@@ -2,30 +2,42 @@
 
 <h1 class="text-lg font-semibold">Delivery</h1>
 
-<section class="panel mt-6 max-w-xl" aria-labelledby="setup-title">
-  <h2 id="setup-title" class="text-md font-semibold">Set up Oarbeat</h2>
-  <p class="mt-1 text-ink-muted">Delivery metrics appear after these three steps.</p>
+<% if @first_run %>
+  <section class="panel mt-6 max-w-xl" aria-labelledby="setup-title">
+    <h2 id="setup-title" class="text-md font-semibold">Set up Oarbeat</h2>
+    <p class="mt-1 text-ink-muted">Delivery metrics appear after these three steps.</p>
 
-  <ol class="mt-4 divide-y divide-hairline border-t border-hairline">
-    <% [
-         ["Connect GitHub", ProviderConnection.for("github").enabled?, edit_settings_provider_connection_path("github")],
-         ["Connect Heroku", ProviderConnection.for("heroku").enabled?, edit_settings_provider_connection_path("heroku")],
-         ["Run a backfill", false, nil]
-       ].each do |step, done, path| %>
-      <li class="flex items-center justify-between gap-4 py-3">
-        <span><%= link_to_if path, step, path, class: "text-accent underline underline-offset-2" %></span>
-        <% if done %>
-          <span class="flex items-center gap-2 text-sm">
-            <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-            Done
-          </span>
-        <% else %>
-          <span class="flex items-center gap-2 text-sm text-ink-muted">
-            <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-            Not done
-          </span>
-        <% end %>
-      </li>
-    <% end %>
-  </ol>
-</section>
+    <ol class="mt-4 divide-y divide-hairline border-t border-hairline">
+      <% [
+           ["Connect GitHub", ProviderConnection.for("github").enabled?, edit_settings_provider_connection_path("github")],
+           ["Connect Heroku", ProviderConnection.for("heroku").enabled?, edit_settings_provider_connection_path("heroku")],
+           ["Run a backfill", Deployment.exists?, nil]
+         ].each do |step, done, path| %>
+        <li class="flex items-center justify-between gap-4 py-3">
+          <span><%= link_to_if path, step, path, class: "text-accent underline underline-offset-2" %></span>
+          <% if done %>
+            <span class="flex items-center gap-2 text-sm">
+              <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              Done
+            </span>
+          <% else %>
+            <span class="flex items-center gap-2 text-sm text-ink-muted">
+              <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              Not done
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+<% else %>
+  <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
+    <%= render "shared/filter_bar", filters: @filters, url: root_path %>
+    <%= render "dashboard/beat_strip", result: @beat_strip, filters: @filters %>
+
+    <div class="panel grid divide-y divide-hairline p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+      <%= render "dashboard/deploys", result: @deploys, previous: @previous_deploys, filters: @filters %>
+      <%= render "dashboard/lead_time", result: @lead_time, previous: @previous_lead_time, filters: @filters %>
+    </div>
+  <% end %>
+<% end %>

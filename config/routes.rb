@@ -31,6 +31,11 @@ Rails.application.routes.draw do
     end
   end
 
+  resource :flow, only: :show, controller: 'flow'
+  resource :code_health, only: :show, controller: 'code_health'
+  resources :deployments, only: %i[index show], path: 'deploys'
+  resources :pull_requests, only: :index
+
   # Defines the root path route ("/")
   root 'dashboard#show'
 end
