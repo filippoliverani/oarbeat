@@ -21,3 +21,7 @@ production:
     class: PollProviderJob
     args: [ "heroku" ]
     schedule: every 15 minutes
+  poll_datadog:
+    class: PollProviderJob
+    args: [ "datadog" ]
+    schedule: every 15 minutes

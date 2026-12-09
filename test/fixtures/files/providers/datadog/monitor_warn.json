@@ -1,0 +1,10 @@
+{
+  "id": "7392610184529109012",
+  "monitor_id": "48213307",
+  "cycle_key": "6118524837461111",
+  "transition": "Warn",
+  "title": "[Warn on {service:web}] Web error rate above 5%",
+  "priority": "P2",
+  "tags": "monitor, env:prod, service:web",
+  "date": "1796293800000"
+}

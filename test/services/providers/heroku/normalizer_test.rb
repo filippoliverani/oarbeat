@@ -46,6 +46,15 @@ module Providers
                      Deployment.sole.values_at(:commit_sha, :status)
       end
 
+      test 'a deployment recorded after the alert of its incident gets the incident linked' do
+        travel_to Time.utc(2026, 12, 3, 18)
+        incident = Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 17, 30))
+
+        normalize 'release:update', fixture('release_update_succeeded')
+
+        assert_equal Deployment.sole, incident.reload.deployment
+      end
+
       private
 
       def normalize(event_type, payload)

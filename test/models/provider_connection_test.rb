@@ -36,4 +36,13 @@ class ProviderConnectionTest < ActiveSupport::TestCase
 
     assert_equal :failed, connection.sync_state
   end
+
+  test 'only a provider-issued key long enough to hide behind four characters has an ending' do
+    connection = ProviderConnection.new(
+      provider: 'datadog', credentials: { 'api_key' => 'dd0123456789abcd', 'app_key' => 'short-key',
+                                          'webhook_token' => 'chosen-by-the-team' }
+    )
+
+    assert_equal(['abcd', nil, nil], %w[api_key app_key webhook_token].map { connection.credential_ending(it) })
+  end
 end

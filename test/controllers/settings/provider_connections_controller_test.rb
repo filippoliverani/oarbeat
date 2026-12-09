@@ -22,6 +22,18 @@ module Settings
       assert_no_match(/ghp_secret_token|whsec_secret/, response.body)
     end
 
+    test 'the edit form names a saved key by its last four characters and a saved secret not at all' do
+      sign_in
+      ProviderConnection.create!(provider: 'github', enabled: true, settings: { repo: 'acme/shop' },
+                                 credentials: { 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_secret' })
+
+      get edit_settings_provider_connection_path('github')
+
+      assert_select '#github_api_token_hint', text: /Saved, ending in oken\. Leave empty to keep it\./
+      assert_select '#github_webhook_secret_hint', text: /Saved\. Leave empty to keep it\./
+      assert_no_match(/ghp_secret_t|whsec/, response.body)
+    end
+
     test 'test connection reports success when the provider answers 200' do
       sign_in
       connect_github
@@ -89,9 +101,9 @@ module Settings
 
     test 'sync now for a provider that has no poller enqueues no poll' do
       sign_in
-      ProviderConnection.create!(provider: 'datadog', enabled: true)
+      ProviderConnection.create!(provider: 'jira', enabled: true)
 
-      post sync_settings_provider_connection_path('datadog')
+      post sync_settings_provider_connection_path('jira')
 
       assert_redirected_to settings_provider_connections_path
       assert_no_enqueued_jobs only: PollProviderJob
@@ -151,7 +163,7 @@ module Settings
       get settings_provider_connections_path
 
       assert_response :success
-      assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL'],
+      assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL', 'Copy Datadog webhook URL'],
                    css_select('button[aria-label$="webhook URL"]').pluck('aria-label')
     end
 

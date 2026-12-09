@@ -17,6 +17,9 @@ class ProviderConnection < ApplicationRecord
     'jira' => %w[site_url project_key in_progress_statuses]
   }.freeze
 
+  PROVIDER_ISSUED_CREDENTIALS = %w[api_key api_token app_key].freeze
+  SHORTEST_CREDENTIAL_WITH_ENDING = 12
+
   REQUIRED_SETTINGS = %w[repo app_name].freeze
   NUMERIC_SETTINGS = %w[pr_size_loc_threshold correlation_window_minutes].freeze
 
@@ -35,6 +38,13 @@ class ProviderConnection < ApplicationRecord
 
   def credential(key)
     credentials[key]
+  end
+
+  def credential_ending(key)
+    return unless PROVIDER_ISSUED_CREDENTIALS.include?(key)
+
+    value = credential(key).to_s
+    value.last(4) if value.length >= SHORTEST_CREDENTIAL_WITH_ENDING
   end
 
   def setting(key, default = nil)

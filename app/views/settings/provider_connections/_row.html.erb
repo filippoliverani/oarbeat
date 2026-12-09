@@ -93,6 +93,24 @@
     </div>
   <% end %>
 
+  <% if provider == "datadog" %>
+    <% payload = Webhooks::DatadogController::PAYLOAD_TEMPLATE %>
+    <div class="flex flex-col gap-1 text-sm" data-controller="clipboard" data-clipboard-text-value="<%= payload %>">
+      <span class="text-ink-muted">Webhook payload</span>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <code class="font-mono break-all"><%= payload %></code>
+        <button type="button" class="btn btn-secondary" aria-label="Copy Datadog webhook payload"
+                data-action="clipboard#copy">Copy</button>
+        <span class="text-ink-muted" role="status" data-clipboard-target="status"></span>
+      </div>
+      <p class="max-w-prose text-ink-muted">
+        In Datadog, paste this payload into the webhook and add the custom header
+        <code class="font-mono break-all">{"<%= Webhooks::DatadogController::TOKEN_HEADER %>":"&lt;webhook token&gt;"}</code>
+        with the webhook token saved on this connection.
+      </p>
+    </div>
+  <% end %>
+
   <% if poller&.class&.backfillable? %>
     <%= form_with url: backfill_settings_provider_connection_path(provider), class: "flex flex-col gap-1" do |form| %>
       <%= form.label :since, "Backfill from", for: "#{provider}_backfill_since", class: "text-sm text-ink-muted" %>

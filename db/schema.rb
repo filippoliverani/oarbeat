@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -53,6 +53,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
     t.index ["commit_sha"], name: "index_deployments_on_commit_sha"
     t.index ["deployed_at"], name: "index_deployments_on_deployed_at"
     t.index ["external_id"], name: "index_deployments_on_external_id", unique: true
+  end
+
+  create_table "incidents", force: :cascade do |t|
+    t.string "external_id", null: false
+    t.string "monitor_id"
+    t.string "monitor_name"
+    t.string "severity"
+    t.string "status"
+    t.datetime "triggered_at"
+    t.datetime "resolved_at"
+    t.bigint "deployment_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deployment_id"], name: "index_incidents_on_deployment_id"
+    t.index ["external_id"], name: "index_incidents_on_external_id", unique: true
+    t.index ["monitor_id"], name: "index_incidents_on_monitor_id"
+    t.index ["triggered_at"], name: "index_incidents_on_triggered_at"
   end
 
   create_table "pr_reviews", force: :cascade do |t|
@@ -321,6 +338,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
 
   add_foreign_key "commits", "deployments"
   add_foreign_key "commits", "pull_requests"
+  add_foreign_key "incidents", "deployments"
   add_foreign_key "pr_reviews", "pull_requests"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

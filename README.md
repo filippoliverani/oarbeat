@@ -13,6 +13,7 @@ Oarbeat is a work in progress. This is what works today:
 - Sign-in with GitHub, limited to one organization or team.
 - Ingestion of GitHub pull requests, reviews and commits, by webhook and by polling every 15 minutes.
 - Ingestion of Heroku releases, by webhook and by polling every 15 minutes.
+- Ingestion of Datadog monitor alerts as incidents, by webhook, with a poll every 15 minutes that resolves incidents whose monitor is back to OK.
 - A backfill of past pull requests and releases from a date you choose.
 - A Settings page to connect the providers, test a connection and start a sync or a backfill.
 - A Delivery page with how often the team deploys, the lead time for changes and the beat strip, a timeline of production deploys.
@@ -20,7 +21,7 @@ Oarbeat is a work in progress. This is what works today:
 - A Code health page with PR size against a threshold you set.
 - A Deploys page that lists each deploy with the pull requests it shipped, and a pull request list behind every number.
 
-Every page filters by date range, and the pages about pull requests also filter by attribution. Until a provider is connected and its first records are stored, the Delivery page shows a setup checklist. The Datadog and Jira connections appear in Settings and do nothing yet.
+Every page filters by date range, and the pages about pull requests also filter by attribution. Until a provider is connected and its first records are stored, the Delivery page shows a setup checklist. The Jira connection appears in Settings and does nothing yet.
 
 ## How it works
 

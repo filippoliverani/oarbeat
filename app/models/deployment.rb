@@ -2,6 +2,7 @@
 
 class Deployment < ApplicationRecord
   has_many :commits, dependent: :nullify
+  has_many :incidents, dependent: :nullify
 
   scope :production_succeeded, -> { where(environment: 'production', status: 'succeeded') }
 

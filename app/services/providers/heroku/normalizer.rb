@@ -17,6 +17,7 @@ module Providers
         return :ignored unless CODE_RELEASE.match?(release['description'])
 
         upsert(Deployment, deployment_attributes(release, payload['slug_commit']), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
+          .tap { IncidentCorrelator.call }
       end
 
       def deployment_attributes(release, commit_sha)

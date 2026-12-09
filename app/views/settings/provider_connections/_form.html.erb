@@ -33,10 +33,14 @@
         <% hint_id = "#{provider}_#{key}_hint" %>
         <div class="flex flex-col gap-1">
           <%= fields.label key, t("settings.provider_connections.fields.#{key}") %>
-          <%= fields.password_field key, class: "field", autocomplete: "off", aria: { describedby: hint_id } %>
+          <%= fields.password_field key, class: "field", autocomplete: "new-password", aria: { describedby: hint_id } %>
           <p id="<%= hint_id %>" class="text-sm text-ink-muted">
             <%= hint %>
-            <%= saved ? "A value is saved; leave this empty to keep it." : "Not set yet." %>
+            <% if (ending = connection.credential_ending(key)) %>
+              Saved, ending in <code class="font-mono"><%= ending %></code>. Leave empty to keep it.
+            <% else %>
+              <%= saved ? "Saved. Leave empty to keep it." : "Not set yet." %>
+            <% end %>
           </p>
         </div>
       <% end %>
