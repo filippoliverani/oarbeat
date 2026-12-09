@@ -37,6 +37,18 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'a[href=?]', deployment_path(rollback), text: 'v42'
   end
 
+  test 'for a member only their own name links to a person on a deploy page' do
+    shipped = deploy(41, at: Time.utc(2026, 12, 2, 12))
+    ship(7, deployment: shipped, author: 'alice')
+    ship(8, deployment: shipped, author: 'bob')
+
+    get deployment_path(shipped)
+
+    assert_select '#shipped a[href^="/people/alice"]'
+    assert_select '#shipped a[href^="/people/bob"]', count: 0
+    assert_select '#shipped td[data-label="Author"]', text: 'bob'
+  end
+
   private
 
   def shipped_rows
@@ -48,9 +60,9 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
                        commit_sha: "sha#{version}abcdef")
   end
 
-  def ship(number, deployment:, first_commit_at: Time.utc(2026, 12, 1))
+  def ship(number, deployment:, first_commit_at: Time.utc(2026, 12, 1), author: 'erin')
     Commit.create!(sha: "merge-#{number}", deployment:)
-    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author: 'erin',
+    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author:,
                         opened_at: first_commit_at, first_commit_at:, merged_at: first_commit_at + 1.hour,
                         merge_commit_sha: "merge-#{number}")
   end

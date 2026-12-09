@@ -11,21 +11,23 @@ module Metrics
       granularity == :week ? date.beginning_of_week(:monday) : date
     end
 
-    def initialize(start_date:, end_date:, attribution: nil, author: nil)
+    def initialize(start_date:, end_date:, attribution: nil, author: nil, contributors_only: false)
       @start_date = start_date
       @end_date = end_date
       @attribution = attribution
       @author = author
+      @contributors_only = contributors_only
     end
 
     protected
 
-    attr_reader :attribution, :author, :end_date, :start_date
+    attr_reader :attribution, :author, :contributors_only, :end_date, :start_date
 
     def scoped_pull_requests
       scope = PullRequest.all
       scope = scope.where(attribution:) if attribution
       scope = scope.where(author:) if author
+      scope = scope.by_contributors if contributors_only
       scope
     end
 

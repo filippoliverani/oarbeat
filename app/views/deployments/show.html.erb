@@ -42,7 +42,7 @@
         <% @pull_requests.each do |pull_request| %>
           <tr>
             <td><%= link_to_pull_request(pull_request) %></td>
-            <td data-label="Author"><%= pull_request.author %></td>
+            <td data-label="Author"><%= person_link(pull_request.author) %></td>
             <td data-label="Lines"><%= number_with_delimiter(pull_request.loc) %></td>
             <td data-label="Lead time"><%= format_duration(pull_request.lead_time_hours * 60) %></td>
           </tr>

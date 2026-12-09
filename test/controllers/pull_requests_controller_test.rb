@@ -116,7 +116,88 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_equal [new_session_url] * 3, locations
   end
 
+  test "author names in the pull request list link to the person page with the current range, and a bot's name " \
+       'is plain text' do
+    sign_in_as_steward(users(:bob))
+    merged(1, loc: 10, author: 'alice', merged_at: Time.utc(2026, 12, 8))
+    merged(2, loc: 10, author: 'dependabot[bot]', merged_at: Time.utc(2026, 12, 8))
+
+    get pull_requests_path(range: '7d')
+
+    assert_select '#pull-requests a[href=?]', '/people/alice?range=7d', text: 'alice'
+    assert_select '#pull-requests td[data-label="Author"]', text: 'dependabot[bot]'
+    assert_select '#pull-requests td[data-label="Author"] a', count: 1
+  end
+
+  test 'the pull request list filtered by reviewer lists the pull requests that person reviewed and not their own' do
+    sign_in_as_steward(users(:bob))
+    review(merged(1, loc: 10, author: 'bob'), 'alice')
+    review(merged(2, loc: 10, author: 'alice'), 'alice')
+    merged(3, loc: 10, author: 'bob')
+
+    get pull_requests_path(range: '30d', reviewer: 'alice')
+
+    assert_equal ['#1'], listed_numbers
+    assert_select 'h1', 'PRs reviewed by alice'
+  end
+
+  test 'the pull request list filtered by reviewer and to opened lists only the opened pull requests ' \
+       'that person reviewed' do
+    sign_in_as_steward(users(:bob))
+    review(merged(1, loc: 10, author: 'bob'), 'alice')
+    merged(2, loc: 10, author: 'bob')
+
+    get pull_requests_path(range: '30d', reviewer: 'alice', opened: true, sort: 'opened_at')
+
+    assert_equal ['#1'], listed_numbers
+  end
+
+  test 'the pull request list filtered to opened shows pull requests opened in the range, merged or not' do
+    sign_in_as(users(:alice))
+    opened(1, at: Time.utc(2026, 12, 1, 10))
+    merged(2, loc: 10, merged_at: Time.utc(2026, 12, 2))
+    PullRequest.create!(external_id: 'pr-3', number: 3, title: 'PR 3', state: 'closed',
+                        opened_at: Time.utc(2026, 9, 1), merged_at: Time.utc(2026, 12, 3))
+
+    get pull_requests_path(range: '30d', opened: true, sort: 'opened_at')
+
+    assert_equal ['#1', '#2'], listed_numbers
+  end
+
+  test 'for a member only their own name links to a person on the pull request list' do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10, author: 'alice')
+    merged(2, loc: 10, author: 'bob')
+
+    get pull_requests_path(range: '30d')
+
+    assert_select '#pull-requests a[href^="/people/alice"]'
+    assert_select '#pull-requests a[href^="/people/bob"]', count: 0
+    assert_select '#pull-requests td[data-label="Author"]', text: 'bob'
+  end
+
+  test 'for a member the pull request list filtered by their own login answers, and by any other login answers 404' do
+    sign_in_as(users(:alice))
+    review(merged(1, loc: 10, author: 'alice'), 'bob')
+    review(merged(2, loc: 10, author: 'bob'), 'alice')
+
+    statuses = [{ author: 'alice' }, { reviewer: 'alice' }, { author: 'bob' }, { reviewer: 'bob' },
+                { author: 'alice', reviewer: 'bob' }, {}].map do |filter|
+      get pull_requests_path(range: '30d', **filter)
+      response.status
+    end
+    get pull_requests_path(range: '30d', author: 'alice')
+
+    assert_equal [200, 200, 404, 404, 404, 200], statuses
+    assert_equal ['#1'], listed_numbers
+  end
+
   private
+
+  def review(pull_request, reviewer)
+    pull_request.pr_reviews.create!(external_id: "review-#{PrReview.count + 1}", reviewer:, state: 'approved',
+                                    submitted_at: pull_request.merged_at - 1.hour)
+  end
 
   def listed_numbers
     css_select('#pull-requests tbody tr td:first-child a').map { it.text[/#\d+/] }
@@ -127,8 +208,8 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
                         first_reviewed_at: (at + first_reviewed_after if first_reviewed_after))
   end
 
-  def merged(number, loc:, merged_at: Time.utc(2026, 12, 2))
-    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", state: 'closed',
+  def merged(number, loc:, merged_at: Time.utc(2026, 12, 2), author: nil)
+    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", state: 'closed', author:,
                         opened_at: merged_at - 1.day, merged_at:, additions: loc, deletions: 0)
   end
 

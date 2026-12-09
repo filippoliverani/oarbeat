@@ -14,7 +14,7 @@ module MetricsHelper
   end
 
   def change_line(current:, previous:, n:, previous_n:, kind:, days:) # rubocop:disable Metrics/ParameterLists, Naming/MethodParameterName -- both periods' values and sample sizes; n is the sample size the tile prints
-    return 'Too few to trend' if too_few_to_trend?(current, previous, n, previous_n)
+    return 'Too few to trend' if too_few_to_trend?(current, previous, n, previous_n, kind)
     return rate_change(current - previous, days) if kind == :rate
 
     pct = (current - previous).fdiv(previous) * 100
@@ -45,8 +45,8 @@ module MetricsHelper
 
   private
 
-  def too_few_to_trend?(current, previous, sample_size, previous_sample_size)
-    current.nil? || previous.nil? || sample_size < 5 || previous_sample_size < 5 || previous.zero?
+  def too_few_to_trend?(current, previous, sample_size, previous_sample_size, kind)
+    current.nil? || previous.nil? || sample_size < 5 || previous_sample_size < 5 || (kind != :rate && previous.zero?)
   end
 
   def duration_change(pct)

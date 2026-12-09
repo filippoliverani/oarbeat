@@ -34,4 +34,10 @@ class MetricsHelperTest < ActionView::TestCase
 
     assert_equal 'Up 2 points on prior 30 days', line
   end
+
+  test 'a rate that rose from zero is reported in points' do
+    line = change_line(current: 25.0, previous: 0.0, n: 30, previous_n: 30, kind: :rate, days: 30)
+
+    assert_equal 'Up 25 points on prior 30 days', line
+  end
 end

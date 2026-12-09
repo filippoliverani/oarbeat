@@ -14,9 +14,9 @@
     <p class="text-sm text-ink-muted"><%= pluralize(review_count, "review") %> by <%= pluralize(reviews_by_reviewer.size, "reviewer") %></p>
 
     <ul class="flex flex-col gap-2 text-sm">
-      <% bars.each do |label, count| %>
+      <% bars.each_with_index do |(label, count), index| %>
         <li class="grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3">
-          <span class="truncate"><%= label %></span>
+          <span class="truncate"><%= contributor_metrics? && index < top.size ? person_link(label) : label %></span>
           <span class="flex items-center gap-2">
             <span class="block h-3 rounded-r-sm bg-ink-muted" style="width: <%= (count / peak * 85).round(1) %>%"></span>
             <span class="tabular"><%= count %></span>

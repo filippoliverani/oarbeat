@@ -1,8 +1,9 @@
-<% content_for :title, "Pull requests" %>
-<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :over_loc, :sort, :dir).to_h %>
+<% title = pull_requests_title(author:, reviewer:) %>
+<% content_for :title, title %>
+<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :author, :reviewer, :sort, :dir).to_h %>
 <% sortable = { "Lines" => "loc", "Opened" => "opened_at", "Merged" => "merged_at", "Lead time" => "lead_time", "First review" => "first_review" } %>
 
-<h1 class="text-lg font-semibold">Pull requests</h1>
+<h1 class="text-lg font-semibold"><%= title %></h1>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
   <%= render "shared/filter_bar", filters: @filters, url: pull_requests_path, providers: %w[github], carry: %>
@@ -36,7 +37,7 @@
           <% @pull_requests.each do |pull_request| %>
             <tr>
               <td class="max-w-80 truncate"><%= link_to_pull_request(pull_request) %></td>
-              <td data-label="Author"><%= pull_request.author %></td>
+              <td data-label="Author"><%= person_link(pull_request.author) %></td>
               <td data-label="Attribution"><%= t("attributions.#{pull_request.attribution}") %></td>
               <td data-label="Lines"><%= number_with_delimiter(pull_request.loc) %></td>
               <td data-label="Opened" class="whitespace-nowrap"><%= pull_request.opened_at&.strftime("%b %-d, %H:%M") %></td>

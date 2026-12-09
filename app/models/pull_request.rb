@@ -26,6 +26,11 @@ class PullRequest < ApplicationRecord
   has_many :commits, dependent: :nullify
   has_many :pr_reviews, dependent: :destroy
 
+  scope :by_contributors, lambda {
+    authored = where.not('pull_requests.author LIKE ?', '%[bot]')
+    excluded_logins = Contributor.excluded_logins
+    excluded_logins.empty? ? authored : authored.where.not('LOWER(pull_requests.author) IN (?)', excluded_logins)
+  }
   scope :merged, -> { where.not(merged_at: nil) }
   scope :reviewed, -> { where.not(first_reviewed_at: nil) }
   scope :awaiting_review, -> { where(state: 'open', draft: false, first_reviewed_at: nil) }

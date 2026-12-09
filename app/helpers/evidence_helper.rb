@@ -18,6 +18,14 @@ module EvidenceHelper
     pull_requests_path(filters.to_query.merge(reviewed: true, sort: 'first_review'))
   end
 
+  def pull_requests_title(author:, reviewer:)
+    return "PRs by #{author}, reviewed by #{reviewer}" if author && reviewer
+    return "PRs by #{author}" if author
+    return "PRs reviewed by #{reviewer}" if reviewer
+
+    'Pull requests'
+  end
+
   private
 
   def github_repo

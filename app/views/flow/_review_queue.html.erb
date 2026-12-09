@@ -27,7 +27,7 @@
               <td class="max-w-64 truncate">
                 <%= link_to_pull_request(pull_request) %>
               </td>
-              <td><%= pull_request.author %></td>
+              <td><%= person_link(pull_request.author) %></td>
               <td class="whitespace-nowrap"><%= pull_request.opened_at.strftime("%b %-d, %H:%M") %></td>
               <td class="whitespace-nowrap"><%= duration_since(pull_request.opened_at) %></td>
             </tr>

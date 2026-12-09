@@ -1,0 +1,108 @@
+<% content_for :title, @login %>
+<% q = @filters.to_query %>
+<% days = @filters.days %>
+<% pr_size, lead_time, review_load, activity = @person.pr_size, @person.lead_time, @person.review_load, @person.reviewer_activity %>
+<% team_pr_size, team_lead_time, team_review_load, team_activity = @team.pr_size, @team.lead_time, @team.review_load, @team.reviewer_activity %>
+<% authored_path = pull_requests_path(q.merge(author: @login)) %>
+<% opened_path = pull_requests_path(q.merge(author: @login, opened: true, sort: "opened_at")) %>
+<% reviewed_path = pull_requests_path(q.merge(reviewer: @login, sort: "opened_at")) %>
+
+<header class="flex flex-col gap-1">
+  <h1 class="text-lg font-semibold">
+    <%= link_to @login, "https://github.com/#{@login}", class: "text-accent underline underline-offset-2" %>
+  </h1>
+  <p class="text-sm text-ink-muted">Context for 1:1s and balancing load. Each number sits beside the team's for the same range.</p>
+</header>
+
+<%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
+  <%= render "shared/filter_bar", filters: @filters, url: person_path(@login) %>
+
+  <section id="as-author" class="panel flex flex-col gap-4" aria-labelledby="as-author-title">
+    <h2 id="as-author-title" class="text-md font-semibold">As author</h2>
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <%= render "people/stat",
+            label: "PRs merged", value: pr_size.count, n: pr_size.count, unit: "PR",
+            team: team_median_per_person(@medians.pull_requests_merged),
+            change: change_line(current: pr_size.count, previous: @previous.pr_size.count, n: pr_size.count,
+                                previous_n: @previous.pr_size.count, kind: :count, days:),
+            evidence_label: "See #{pluralize(pr_size.count, "PR")}", evidence_path: authored_path %>
+
+      <%= render "people/stat",
+            label: "Lead time", n: lead_time.count, unit: "PR",
+            value: (format_duration(lead_time.p50_hours * 60) if lead_time.p50_hours),
+            qualifier: ("median, p90 #{format_duration(lead_time.p90_hours * 60)}" if lead_time.p90_hours),
+            team: ("Team: #{format_duration(team_lead_time.p50_hours * 60)}" if team_lead_time.p50_hours),
+            change: change_line(current: lead_time.p50_hours, previous: @previous.lead_time.p50_hours, n: lead_time.count,
+                                previous_n: @previous.lead_time.count, kind: :duration, days:),
+            evidence_label: "See #{pluralize(lead_time.count, "PR")}",
+            evidence_path: pull_requests_path(q.merge(author: @login, deployed: true, sort: "lead_time")) %>
+
+      <%= render "people/stat",
+            label: "PR size", n: pr_size.count, unit: "PR",
+            value: ("#{number_with_delimiter(pr_size.median_loc.round)} lines" if pr_size.median_loc),
+            qualifier: "#{pr_size.over_threshold_count} over #{threshold} lines",
+            team: ("Team: #{number_with_delimiter(team_pr_size.median_loc.round)} lines" if team_pr_size.median_loc),
+            change: change_line(current: pr_size.median_loc, previous: @previous.pr_size.median_loc, n: pr_size.count,
+                                previous_n: @previous.pr_size.count, kind: :count, days:),
+            evidence_label: "See #{pluralize(pr_size.over_threshold_count, "oversized PR")}",
+            evidence_path: pull_requests_path(q.merge(author: @login, over_loc: threshold, sort: "loc")) %>
+
+      <%= render "people/stat",
+            label: "Time to first review received", n: review_load.reviewed_count, unit: "reviewed PR",
+            value: (format_duration(review_load.median_hours_to_first_review * 60) if review_load.median_hours_to_first_review),
+            team: ("Team: #{format_duration(team_review_load.median_hours_to_first_review * 60)}" if team_review_load.median_hours_to_first_review),
+            change: change_line(current: review_load.median_hours_to_first_review,
+                                previous: @previous.review_load.median_hours_to_first_review,
+                                n: review_load.reviewed_count, previous_n: @previous.review_load.reviewed_count,
+                                kind: :duration, days:),
+            evidence_label: "See #{pluralize(review_load.count, "PR")} opened", evidence_path: opened_path %>
+
+      <%= render "people/stat",
+            label: "Review rounds", n: review_load.reviewed_count, unit: "reviewed PR",
+            value: (number_with_precision(review_load.average_review_cycles, precision: 1) if review_load.average_review_cycles),
+            team: ("Team: #{number_with_precision(team_review_load.average_review_cycles, precision: 1)}" if team_review_load.average_review_cycles),
+            change: change_line(current: review_load.average_review_cycles,
+                                previous: @previous.review_load.average_review_cycles,
+                                n: review_load.reviewed_count, previous_n: @previous.review_load.reviewed_count,
+                                kind: :count, days:),
+            evidence_label: "See #{pluralize(review_load.count, "PR")} opened", evidence_path: opened_path %>
+    </div>
+  </section>
+
+  <section id="as-reviewer" class="panel flex flex-col gap-4" aria-labelledby="as-reviewer-title">
+    <h2 id="as-reviewer-title" class="text-md font-semibold">As reviewer</h2>
+
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <%= render "people/stat",
+            label: "Reviews given", value: activity.reviews_given, n: activity.reviews_given, unit: "review",
+            team: team_median_per_person(@medians.reviews_given),
+            change: change_line(current: activity.reviews_given, previous: @previous.reviewer_activity.reviews_given,
+                                n: activity.reviews_given, previous_n: @previous.reviewer_activity.reviews_given,
+                                kind: :count, days:),
+            evidence_label: "See #{pluralize(activity.pull_requests_reviewed, "PR")}", evidence_path: reviewed_path %>
+
+      <%= render "people/stat",
+            label: "First response", n: activity.first_response_count, unit: "PR",
+            value: (format_duration(activity.median_first_response_hours * 60) if activity.median_first_response_hours),
+            qualifier: "median, from PR opened",
+            team: ("Team: #{format_duration(team_activity.median_first_response_hours * 60)}" if team_activity.median_first_response_hours),
+            change: change_line(current: activity.median_first_response_hours,
+                                previous: @previous.reviewer_activity.median_first_response_hours,
+                                n: activity.first_response_count, previous_n: @previous.reviewer_activity.first_response_count,
+                                kind: :duration, days:),
+            evidence_label: "See #{pluralize(activity.pull_requests_reviewed, "reviewed PR")}", evidence_path: reviewed_path %>
+
+      <%= render "people/stat",
+            label: "Reviews requesting changes", n: activity.reviews_given, unit: "review",
+            value: (number_to_percentage(activity.changes_requested_share, precision: 0) if activity.changes_requested_share),
+            qualifier: "#{activity.changes_requested_count} of #{pluralize(activity.reviews_given, "review")}",
+            team: ("Team: #{number_to_percentage(team_activity.changes_requested_share, precision: 0)}" if team_activity.changes_requested_share),
+            change: change_line(current: activity.changes_requested_share,
+                                previous: @previous.reviewer_activity.changes_requested_share,
+                                n: activity.reviews_given, previous_n: @previous.reviewer_activity.reviews_given,
+                                kind: :rate, days:),
+            evidence_label: "See #{pluralize(activity.pull_requests_reviewed, "PR")}", evidence_path: reviewed_path %>
+    </div>
+  </section>
+<% end %>

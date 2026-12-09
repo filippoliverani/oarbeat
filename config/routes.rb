@@ -36,6 +36,7 @@ Rails.application.routes.draw do
   resource :code_health, only: :show, controller: 'code_health'
   resources :deployments, only: %i[index show], path: 'deploys'
   resources :pull_requests, only: :index
+  get 'people/:login', to: 'people#show', as: :person, constraints: { login: %r{[^/]+} }
 
   # Defines the root path route ("/")
   root 'dashboard#show'

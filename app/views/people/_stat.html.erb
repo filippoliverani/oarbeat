@@ -1,0 +1,30 @@
+<% stat_id = "stat-#{label.parameterize}" %>
+<% few = n < 5 %>
+<section id="<%= stat_id %>" class="flex min-w-0 flex-col gap-1" aria-labelledby="<%= stat_id %>-title">
+  <h3 id="<%= stat_id %>-title" class="text-sm font-semibold"><%= label %></h3>
+
+  <% if n.zero? %>
+    <p class="text-sm text-ink-muted">None in this range</p>
+  <% elsif few %>
+    <p class="figure-sm text-ink-muted"><%= value %></p>
+    <p class="text-sm text-ink-muted">Based on <%= pluralize(n, unit) %></p>
+  <% else %>
+    <p class="figure-sm"><%= value %></p>
+    <p class="text-sm text-ink-muted tabular"><%= pluralize(n, unit) %></p>
+    <% if local_assigns[:qualifier] %>
+      <p class="text-sm text-ink-muted"><%= qualifier %></p>
+    <% end %>
+  <% end %>
+
+  <% if team %>
+    <p class="text-sm text-ink-muted"><%= team %></p>
+  <% end %>
+
+  <% unless few %>
+    <p class="text-sm"><%= change %></p>
+  <% end %>
+
+  <% unless n.zero? %>
+    <p class="text-sm"><%= link_to evidence_label, evidence_path, class: "text-accent underline underline-offset-2" %></p>
+  <% end %>
+</section>
