@@ -92,9 +92,9 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     get root_path(range: '30d')
 
     assert_select '#beat-strip-title ~ svg title', text: 'Dec 3, Feature freeze'
-    assert_equal 2, response.body.scan(marker).size
-    assert_select 'p', text: 'Events: Dec 3 Feature freeze', count: 3
-    assert_select 'table caption', text: 'Events in this range', count: 2
+    assert_equal 3, response.body.scan(marker).size
+    assert_select 'p', text: 'Events: Dec 3 Feature freeze', count: 4
+    assert_select 'table caption', text: 'Events in this range', count: 3
     assert_no_match 'Pricing launch', response.body
   end
 
@@ -121,6 +121,89 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     assert_match '["Dec 3, 2025",0]', response.body
     assert_match '["Dec 3, 2026",1]', response.body
     assert_match(/new Chartkick\["AreaChart"\]\([^;]*"discrete":true/, response.body)
+  end
+
+  test 'the Delivery page shows the failure count next to the failure rate and links to the failed deploys' do
+    connect('github')
+    connect('heroku')
+    (1..5).each { ship(it, lead_time_hours: 5) }
+    Deployment.create!(external_id: 'rel-rollback', deployed_at: Time.utc(2026, 12, 4, 13), status: 'succeeded',
+                       is_rollback: true)
+
+    get root_path(range: '30d')
+
+    # 6 deploys, the one on Dec 4 at 12:00 rolled back: 1 / 6 = 17%
+    assert_select '#tile-change-failure-rate .figure', '17%'
+    assert_select '#tile-change-failure-rate p', text: '1 of 6 deploys'
+    assert_select '#tile-change-failure-rate a[href=?]', '/deploys?failed=true&range=30d', text: 'See 1 failure'
+  end
+
+  test 'with fewer than five deploys the Delivery page still shows the failure count next to the failure rate' do
+    connect('github')
+    connect('heroku')
+    (1..2).each { ship(it, lead_time_hours: 5) }
+    Deployment.create!(external_id: 'rel-rollback', deployed_at: Time.utc(2026, 12, 4, 13), status: 'succeeded',
+                       is_rollback: true)
+
+    get root_path(range: '30d')
+
+    # 3 deploys, the one on Dec 2 at 12:00 rolled back: 1 / 3 = 33%
+    assert_select '#tile-change-failure-rate .figure', '33%'
+    assert_select '#tile-change-failure-rate p', text: '1 of 3 deploys'
+  end
+
+  test 'with Datadog disabled the change failure rate says it counts rollbacks only' do
+    connect('heroku')
+    connect('datadog', enabled: false)
+    (1..5).each { ship(it, lead_time_hours: 5) }
+
+    get root_path(range: '30d')
+
+    assert_select '#tile-change-failure-rate p', text: 'Counting rollbacks only. Connect Datadog to count incidents.'
+  end
+
+  test 'with Datadog disabled the change failure rate drops the rollbacks-only note when incidents linked ' \
+       'before still count as failures' do
+    connect('heroku')
+    connect('datadog', enabled: false)
+    (1..5).each { ship(it, lead_time_hours: 5) }
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 13),
+                     deployment: Deployment.find_by!(external_id: 'rel-2'))
+
+    get root_path(range: '30d')
+
+    # 5 deploys, the one on Dec 3 at 12:00 linked to the incident: 1 / 5 = 20%
+    assert_select '#tile-change-failure-rate .figure', '20%'
+    assert_select '#tile-change-failure-rate p', text: /Counting rollbacks only/, count: 0
+  end
+
+  test 'with no resolved incident in the range the time to restore still names the incidents still open' do
+    connect('heroku')
+    connect('datadog')
+    ship(1, lead_time_hours: 5)
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 13))
+
+    get root_path(range: '30d')
+
+    assert_select '#tile-time-to-restore p', text: /No resolved incidents/
+    assert_select '#tile-time-to-restore p', text: '1 incident still open, not counted'
+  end
+
+  test 'the Delivery page shows the rework count next to the rework rate, states the rule ' \
+       'and links to the rework deploys' do # rubocop:disable Minitest/MultipleAssertions -- the rate, its count, the rule and its link
+    connect('github')
+    connect('heroku')
+    connect('datadog')
+    (1..5).each { ship(it, lead_time_hours: 5) }
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3), resolved_at: Time.utc(2026, 12, 4))
+
+    get root_path(range: '30d')
+
+    # 5 deploys, the one on Dec 3 at 12:00 made during the incident: 1 / 5 = 20%
+    assert_select '#tile-rework-rate .figure', '20%'
+    assert_select '#tile-rework-rate p', text: '1 of 5 deploys'
+    assert_select '#tile-rework-rate p', text: 'Inferred: deploys made while an incident was open'
+    assert_select '#tile-rework-rate a[href=?]', '/deploys?range=30d&rework=true', text: 'See 1 deploy'
   end
 
   test 'with nothing connected the page shows the setup checklist' do

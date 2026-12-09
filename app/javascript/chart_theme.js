@@ -21,7 +21,7 @@ function applyChartTheme() {
     colors: [series, series],
     dataset: { borderWidth: 2 },
     library: {
-      plugins: { legend: { display: false }, tooltip: { titleFont: font, bodyFont: font } },
+      plugins: { legend: { display: false, labels: { color: muted, font } }, tooltip: { titleFont: font, bodyFont: font } },
       scales: { x: axis, y: axis }
     }
   }

@@ -1,0 +1,31 @@
+<% labels = result.series.keys.map { chart_date(it, filters) } %>
+<% failed = result.series.values.pluck(:failed) %>
+<% totals = result.series.values.pluck(:total) %>
+<% rollbacks_only = ProviderConnection.for("datadog").sync_state == :not_connected && !result.counts_incidents %>
+<% failures_of_deploys = "#{result.failed} of #{pluralize(result.total, "deploy")}" %>
+<%= render layout: "metrics/tile", locals: {
+      label: "Change failure rate", provider: "heroku", n: result.total, unit: "deploy",
+      value: (number_to_percentage(result.rate, precision: 0) if result.rate),
+      qualifier: failures_of_deploys, few_qualifier: failures_of_deploys,
+      change: change_line(current: result.rate, previous: previous.rate, n: result.total, previous_n: previous.total,
+                          kind: :rate, days: filters.days),
+      evidence_label: "See #{pluralize(result.failed, "failure")}",
+      evidence_path: deployments_path(filters.to_query.merge(failed: true)),
+      note: [("Counting rollbacks only. Connect Datadog to count incidents." if rollbacks_only),
+             ("Not filtered by attribution" if filters.attribution)],
+      connect_message: "Connect Heroku to measure change failure rate.",
+      empty_message: "No deploys #{between_dates(filters)}."
+    } do %>
+  <%= column_chart [
+        { name: "Failed deploys", data: labels.zip(failed) },
+        { name: "All deploys", data: labels.zip(totals),
+          dataset: { type: "line", borderWidth: 1, borderDash: [3, 3], pointRadius: 0, pointHoverRadius: 3, order: -1 } }
+      ], height: "180px",
+      library: { plugins: { legend: { display: true, position: "bottom" },
+                            annotation: { annotations: chart_markers(annotations, result.series.keys, filters.granularity, scale: :category) } } } %>
+  <%= render "shared/events_line", events: annotations, filters: filters %>
+  <%= render "shared/chart_table", caption: "Failed and total production deploys per #{filters.granularity}",
+        headers: [filters.granularity == :week ? "Week of" : "Day", "Failed", "Deploys"],
+        rows: labels.zip(failed, totals),
+        events: annotations, filters: filters %>
+<% end %>

@@ -32,13 +32,19 @@
   </section>
 <% else %>
   <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-    <%= render "shared/filter_bar", filters: @filters, url: root_path %>
+    <%= render "shared/filter_bar", filters: @filters, url: root_path, providers: %w[github heroku datadog] %>
     <%= render "dashboard/beat_strip", result: @beat_strip, filters: @filters, annotations: @annotations %>
 
-    <div class="panel grid gap-px overflow-hidden bg-hairline p-0 sm:grid-cols-2">
+    <div class="panel grid gap-px overflow-hidden bg-hairline p-0 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">
       <%= render "dashboard/deploys", result: @deploys, previous: @previous_deploys, filters: @filters,
             annotations: @annotations %>
       <%= render "dashboard/lead_time", result: @lead_time, previous: @previous_lead_time, filters: @filters,
+            annotations: @annotations %>
+      <%= render "dashboard/change_failure_rate", result: @change_failure_rate,
+            previous: @previous_change_failure_rate, filters: @filters, annotations: @annotations %>
+      <%= render "dashboard/time_to_restore", result: @time_to_restore, previous: @previous_time_to_restore,
+            filters: @filters, annotations: @annotations %>
+      <%= render "dashboard/rework_rate", result: @rework_rate, previous: @previous_rework_rate, filters: @filters,
             annotations: @annotations %>
     </div>
   <% end %>

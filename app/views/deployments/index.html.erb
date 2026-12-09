@@ -3,16 +3,21 @@
 <h1 class="text-lg font-semibold">Deploys</h1>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-  <%= render "shared/filter_bar", filters: @filters, url: deployments_path, attribution: false, providers: %w[heroku] %>
+  <%= render "shared/filter_bar", filters: @filters, url: deployments_path, attribution: false, providers: %w[heroku],
+        carry: @list_filter ? { @list_filter => true } : {} %>
 
   <section id="deploys" class="panel flex flex-col gap-3" aria-labelledby="deploys-title">
     <h2 id="deploys-title" class="text-md font-semibold">
-      Production deploys <span class="tabular text-ink-muted"><%= @pagy.count %></span>
+      <%= { failed: "Failed deploys", rework: "Deploys made during an incident" }.fetch(@list_filter, "Production deploys") %>
+      <span class="tabular text-ink-muted"><%= @pagy.count %></span>
     </h2>
+    <% if @list_filter %>
+      <p class="text-sm"><%= link_to "See all deploys", deployments_path(@filters.to_query), class: "text-accent underline underline-offset-2" %></p>
+    <% end %>
 
     <% if @deployments.empty? %>
       <p class="text-sm text-ink-muted">
-        No deploys <%= between_dates(@filters) %>.
+        No <%= { failed: "failed deploys", rework: "deploys made during an incident" }.fetch(@list_filter, "deploys") %> <%= between_dates(@filters) %>.
       </p>
     <% else %>
       <table class="table-dense table-stack">
@@ -22,7 +27,7 @@
             <th scope="col">Deployed</th>
             <th scope="col">Commit</th>
             <th scope="col">PRs</th>
-            <th scope="col">Rollback</th>
+            <th scope="col">Flags</th>
           </tr>
         </thead>
         <tbody>
@@ -33,12 +38,26 @@
               <td class="font-mono" data-label="Commit"><%= deployment.commit_sha.to_s.first(7) %></td>
               <td data-label="PRs"><%= @pr_counts.fetch(deployment.id, 0) %></td>
               <td>
-                <% if deployment.is_rollback %>
-                  <span class="flex items-center gap-1">
-                    <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M3 8l4-4M3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-                    Rollback
-                  </span>
-                <% end %>
+                <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <% if deployment.is_rollback %>
+                    <span class="flex items-center gap-1">
+                      <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M3 8l4-4M3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                      Rollback
+                    </span>
+                  <% end %>
+                  <% if @failed_ids.include?(deployment.id) %>
+                    <span class="flex items-center gap-1">
+                      <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                      Failed
+                    </span>
+                  <% end %>
+                  <% if @rework_ids.include?(deployment.id) %>
+                    <span class="flex items-center gap-1">
+                      <svg class="size-4 text-ink-muted" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="6" width="14" height="4" rx="1" fill="currentColor"/></svg>
+                      During incident
+                    </span>
+                  <% end %>
+                </span>
               </td>
             </tr>
           <% end %>

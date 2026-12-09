@@ -7,7 +7,14 @@
   <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
     <span class="tabular"><%= @deployment.deployed_at&.strftime("%b %-d, %Y, %H:%M") %></span>
     <span class="font-mono"><%= @deployment.commit_sha.to_s.first(7) %></span>
-    <span><%= @deployment.status.to_s.humanize %></span>
+    <span class="flex items-center gap-1" data-role="deploy-status">
+      <% if @failed %>
+        <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        Failed
+      <% else %>
+        <%= @deployment.status.to_s.humanize %>
+      <% end %>
+    </span>
     <% if @deployment.is_rollback %>
       <span>Rollback</span>
     <% end %>
@@ -45,6 +52,35 @@
             <td data-label="Author"><%= person_link(pull_request.author) %></td>
             <td data-label="Lines"><%= number_with_delimiter(pull_request.loc) %></td>
             <td data-label="Lead time"><%= format_duration(pull_request.lead_time_hours * 60) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>
+
+<section id="incidents" class="panel mt-6 flex flex-col gap-3" aria-labelledby="incidents-title">
+  <h2 id="incidents-title" class="text-md font-semibold">Incidents</h2>
+
+  <% if @incidents.empty? %>
+    <p class="text-sm text-ink-muted">No incidents linked to this deploy.</p>
+  <% else %>
+    <table class="table-dense table-stack">
+      <thead>
+        <tr>
+          <th scope="col">Monitor</th>
+          <th scope="col">Triggered</th>
+          <th scope="col">Resolved</th>
+          <th scope="col">Time to restore</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @incidents.each do |incident| %>
+          <tr>
+            <td><%= incident.monitor_name %></td>
+            <td data-label="Triggered" class="tabular"><%= incident.triggered_at&.strftime("%b %-d, %H:%M") %></td>
+            <td data-label="Resolved" class="tabular"><%= incident.resolved_at ? incident.resolved_at.strftime("%b %-d, %H:%M") : "Open" %></td>
+            <td data-label="Time to restore"><%= format_duration(incident.minutes_to_restore) || "Still open" %></td>
           </tr>
         <% end %>
       </tbody>

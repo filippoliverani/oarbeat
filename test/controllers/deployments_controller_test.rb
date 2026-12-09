@@ -23,6 +23,32 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
                  css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 3) })
   end
 
+  test 'the deploys list filtered to failed shows only failed deploys' do
+    rolled_back = deploy(1, at: Time.utc(2026, 12, 2, 10))
+    deploy(2, at: Time.utc(2026, 12, 2, 11), is_rollback: true)
+    with_incident = deploy(3, at: Time.utc(2026, 12, 4, 10))
+    deploy(4, at: Time.utc(2026, 12, 5, 10))
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 4, 10, 20), deployment: with_incident)
+
+    get deployments_path(range: '30d', failed: true)
+
+    assert_equal([["v#{with_incident.version}", 'Failed'], ["v#{rolled_back.version}", 'Failed']],
+                 css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 4) })
+  end
+
+  test 'the deploys list filtered to rework shows only deploys made during an incident' do
+    deploy(1, at: Time.utc(2026, 12, 2, 10))
+    during = deploy(2, at: Time.utc(2026, 12, 3, 12))
+    deploy(3, at: Time.utc(2026, 12, 4, 12))
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 11),
+                     resolved_at: Time.utc(2026, 12, 4, 12))
+
+    get deployments_path(range: '30d', rework: true)
+
+    assert_equal([["v#{during.version}", 'During incident']],
+                 css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 4) })
+  end
+
   test 'a deploy page lists the pull requests it shipped with each lead time and links to the deploy ' \
        'that rolled it back' do
     shipped = deploy(41, at: Time.utc(2026, 12, 2, 12))
@@ -35,6 +61,21 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     # 2026-12-01 06:00 to 2026-12-02 12:00 is 30 h; 07:00 to 12:00 is 5 h
     assert_equal [['#7', '30 h'], ['#8', '5 h']], shipped_rows
     assert_select 'a[href=?]', deployment_path(rollback), text: 'v42'
+  end
+
+  test 'a failed deploy page says the deploy failed' do
+    rolled_back = deploy(41, at: Time.utc(2026, 12, 2, 12))
+    deploy(42, at: Time.utc(2026, 12, 3, 9), is_rollback: true)
+    with_incident = deploy(43, at: Time.utc(2026, 12, 4, 10))
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 4, 10, 20), deployment: with_incident)
+    healthy = deploy(44, at: Time.utc(2026, 12, 5, 10))
+
+    statuses = [rolled_back, with_incident, healthy].map do |deployment|
+      get deployment_path(deployment)
+      css_select('[data-role="deploy-status"]').text.strip
+    end
+
+    assert_equal %w[Failed Failed Succeeded], statuses
   end
 
   test 'for a member only their own name links to a person on a deploy page' do

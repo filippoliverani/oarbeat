@@ -20,6 +20,9 @@ class DashboardController < ApplicationController
   def load_tiles
     @deploys, @previous_deploys = both_periods { deployment_frequency(it) }
     @lead_time, @previous_lead_time = both_periods { lead_time(it) }
+    @change_failure_rate, @previous_change_failure_rate = both_periods { change_failure_rate(it) }
+    @time_to_restore, @previous_time_to_restore = both_periods { time_to_restore(it) }
+    @rework_rate, @previous_rework_rate = both_periods { rework_rate(it) }
   end
 
   def both_periods(&)
@@ -32,6 +35,18 @@ class DashboardController < ApplicationController
 
   def lead_time(filters)
     Metrics::LeadTimeForChanges.new(**filters.query_args).call(granularity: filters.granularity)
+  end
+
+  def change_failure_rate(filters)
+    Metrics::ChangeFailureRate.new(**filters.query_args).call(granularity: filters.granularity)
+  end
+
+  def time_to_restore(filters)
+    Metrics::TimeToRestore.new(**filters.query_args).call
+  end
+
+  def rework_rate(filters)
+    Metrics::DeploymentReworkRate.new(**filters.query_args).call(granularity: filters.granularity)
   end
 
   def annotations(filters)

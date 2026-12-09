@@ -3,20 +3,36 @@
 class DeploymentsController < ApplicationController
   def index
     @filters = Metrics::Filters.from_params(params)
-    @pagy, @deployments = pagy(:offset, deployments_in_range.order(deployed_at: :desc), limit: 50)
+    @failed_ids = Deployment.failed_ids(@filters.time_range).to_set
+    @rework_ids = Deployment.rework_ids(@filters.time_range).to_set
+    @list_filter = list_filter
+    @pagy, @deployments = pagy(:offset, listed_deployments.order(deployed_at: :desc), limit: 50)
     @pr_counts = Deployment.pull_request_counts(@deployments.map(&:id))
   end
 
   def show
     @deployment = Deployment.find(params.expect(:id))
     @rolled_back_by = @deployment.rolled_back_by
+    @incidents = @deployment.incidents.order(:triggered_at, :id)
+    @failed = @rolled_back_by.present? || @incidents.any?
     @pull_requests = PullRequest.deployed.where(shipped: { id: @deployment.id })
                                 .order(Arel.sql('lead_time_hours').desc)
   end
 
   private
 
-  def deployments_in_range
-    Deployment.production_succeeded.where(deployed_at: @filters.time_range)
+  def list_filter
+    return :failed if params[:failed] == 'true'
+
+    :rework if params[:rework] == 'true'
+  end
+
+  def listed_deployments
+    scope = Deployment.production_succeeded.where(deployed_at: @filters.time_range)
+    case @list_filter
+    when :failed then scope.where(id: @failed_ids.to_a)
+    when :rework then scope.where(id: @rework_ids.to_a)
+    else scope
+    end
   end
 end
