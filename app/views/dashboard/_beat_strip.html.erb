@@ -26,6 +26,7 @@
             <line x1="<%= x %>" x2="<%= x %>" y1="14" y2="42" class="stroke-ink group-hover:stroke-accent" stroke-width="2" />
             <% if tick.kind == :rollback %>
               <svg x="<%= x %>" y="0" width="1" height="1" class="overflow-visible">
+                <rect x="-12" y="0" width="24" height="42" class="fill-transparent" />
                 <path d="M-4 6h8M-4 6l3-3M-4 6l3 3" fill="none" class="stroke-ink" stroke-width="1.5" />
               </svg>
             <% end %>
