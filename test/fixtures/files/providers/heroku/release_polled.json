@@ -1,0 +1,25 @@
+{
+  "data": {
+    "id": "9f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e51",
+    "version": 87,
+    "description": "Deploy e5bd3914",
+    "status": "succeeded",
+    "current": false,
+    "app": {
+      "id": "01234567-89ab-cdef-0123-456789abcdef",
+      "name": "acme-shop-production"
+    },
+    "slug": {
+      "id": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c01"
+    },
+    "user": {
+      "id": "11111111-2222-4333-8444-555555555555",
+      "email": "carol@acme.example"
+    },
+    "addon_plan_names": ["heroku-postgresql:standard-0"],
+    "output_stream_url": null,
+    "created_at": "2026-12-03T17:00:00Z",
+    "updated_at": "2026-12-03T17:02:30Z"
+  },
+  "slug_commit": "e5bd3914e2e596debea16f433f57875b5b90bcd6"
+}

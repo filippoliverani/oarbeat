@@ -4,9 +4,10 @@
 
 <section class="panel mt-6" aria-labelledby="connections-title">
   <h2 id="connections-title" class="text-md font-semibold">Connections</h2>
+  <p class="mt-1 max-w-prose text-sm text-ink-muted">Oarbeat reads deploys from Heroku and pull requests from GitHub. Connect Heroku first.</p>
 
   <ul class="mt-4 divide-y divide-hairline border-t border-hairline">
     <%= render partial: "row", collection: @connections, as: :connection,
-          locals: { recent_counts: @recent_counts, failed_counts: @failed_counts, unprocessed_counts: @unprocessed_counts } %>
+          locals: { recent_counts: @recent_counts, failed_counts: @failed_counts, unprocessed_counts: @unprocessed_counts, stored_records: @stored_records } %>
   </ul>
 </section>

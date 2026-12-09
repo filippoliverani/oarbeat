@@ -1,0 +1,63 @@
+{
+  "action": "closed",
+  "number": 42,
+  "pull_request": {
+    "url": "https://api.github.com/repos/acme/shop/pulls/42",
+    "id": 2001001,
+    "node_id": "PR_kwDOABCD0s4Ad5Lp",
+    "html_url": "https://github.com/acme/shop/pull/42",
+    "number": 42,
+    "state": "closed",
+    "locked": false,
+    "title": "Add express checkout",
+    "user": {
+      "login": "carol",
+      "id": 1003,
+      "node_id": "MDQ6VXNlcjEwMDM=",
+      "type": "User"
+    },
+    "body": "Adds the express checkout button to the cart page.",
+    "created_at": "2026-12-01T09:00:00Z",
+    "updated_at": "2026-12-03T16:00:00Z",
+    "closed_at": "2026-12-03T16:00:00Z",
+    "merged_at": "2026-12-03T16:00:00Z",
+    "merge_commit_sha": "e5bd3914e2e596debea16f433f57875b5b90bcd6",
+    "draft": false,
+    "head": {
+      "label": "acme:SHOP-123-express-checkout",
+      "ref": "SHOP-123-express-checkout",
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+    },
+    "base": {
+      "label": "acme:main",
+      "ref": "main",
+      "sha": "9049f1265b7d61be4a8904a9a27120d2064dab3b"
+    },
+    "merged": true,
+    "merged_by": {
+      "login": "bob",
+      "id": 1002,
+      "node_id": "MDQ6VXNlcjEwMDI=",
+      "type": "User"
+    },
+    "comments": 2,
+    "review_comments": 3,
+    "commits": 2,
+    "additions": 120,
+    "deletions": 30,
+    "changed_files": 7
+  },
+  "repository": {
+    "id": 1296269,
+    "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5",
+    "name": "shop",
+    "full_name": "acme/shop",
+    "private": true
+  },
+  "sender": {
+    "login": "bob",
+    "id": 1002,
+    "node_id": "MDQ6VXNlcjEwMDI=",
+    "type": "User"
+  }
+}

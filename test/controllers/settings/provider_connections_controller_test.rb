@@ -3,7 +3,7 @@
 require 'test_helper'
 
 module Settings
-  class ProviderConnectionsControllerTest < ActionDispatch::IntegrationTest
+  class ProviderConnectionsControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- one test class per controller, one test per Settings action
     test 'saving credentials stores them and does not echo them back in the edit page' do
       sign_in
 
@@ -54,14 +54,116 @@ module Settings
       assert_enqueued_with job: ReplayProviderEventsJob, args: %w[heroku all]
     end
 
+    test 'sync now during a running backfill enqueues no poll and says the sync was skipped' do
+      sign_in
+      connect_github.update!(backfill_started_at: 1.hour.ago)
+
+      post sync_settings_provider_connection_path('github')
+
+      assert_redirected_to settings_provider_connections_path
+      assert_no_enqueued_jobs only: PollProviderJob
+      assert_equal 'Backfill running; sync skipped', flash[:notice]
+    end
+
+    test 'sync now with no backfill running enqueues a poll' do
+      sign_in
+      connect_github
+
+      post sync_settings_provider_connection_path('github')
+
+      assert_redirected_to settings_provider_connections_path
+      assert_enqueued_with job: PollProviderJob, args: %w[github]
+      assert_equal 'Sync started', flash[:notice]
+    end
+
+    test 'sync now on a disabled connection enqueues no poll and asks to enable it' do
+      sign_in
+      connect_github.update!(enabled: false)
+
+      post sync_settings_provider_connection_path('github')
+
+      assert_redirected_to settings_provider_connections_path
+      assert_no_enqueued_jobs only: PollProviderJob
+      assert_equal 'Enable the GitHub connection first', flash[:alert]
+    end
+
+    test 'sync now for a provider that has no poller enqueues no poll' do
+      sign_in
+      ProviderConnection.create!(provider: 'datadog', enabled: true)
+
+      post sync_settings_provider_connection_path('datadog')
+
+      assert_redirected_to settings_provider_connections_path
+      assert_no_enqueued_jobs only: PollProviderJob
+    end
+
+    test 'start backfill with a date enqueues a backfill that reads its first page from that day' do
+      sign_in
+      poller = FakePoller.new(connect_github)
+      Rails.application.config.x.poller_for = ->(_connection) { poller }
+
+      post backfill_settings_provider_connection_path('github'), params: { since: '2026-11-04' }
+      perform_enqueued_jobs only: BackfillProviderJob
+
+      assert_redirected_to settings_provider_connections_path
+      assert_equal Time.utc(2026, 11, 4), poller.asked_since.first
+    end
+
+    test 'start backfill without a date enqueues nothing and asks for one' do
+      sign_in
+      connect_github
+
+      post backfill_settings_provider_connection_path('github'), params: { since: '' }
+
+      assert_redirected_to settings_provider_connections_path
+      assert_no_enqueued_jobs only: BackfillProviderJob
+      assert_equal 'Pick a start date', flash[:alert]
+    end
+
+    test 'start backfill on a disabled connection enqueues nothing and asks to enable it' do
+      sign_in
+      connect_github.update!(enabled: false)
+
+      post backfill_settings_provider_connection_path('github'), params: { since: '2026-11-04' }
+
+      assert_redirected_to settings_provider_connections_path
+      assert_no_enqueued_jobs only: BackfillProviderJob
+      assert_equal 'Enable the GitHub connection first', flash[:alert]
+    end
+
+    test 'changing the excluded logins enqueues a review stats refresh' do
+      sign_in
+      connect_github
+
+      patch settings_provider_connection_path('github'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_token: '', webhook_secret: '' },
+          settings: { repo: 'acme/shop', excluded_logins: 'renovate-helper' }
+        }
+      }
+
+      assert_enqueued_jobs 1, only: RefreshReviewStatsJob
+    end
+
     test 'index offers a webhook URL only for providers that have a webhook endpoint' do
       sign_in
 
       get settings_provider_connections_path
 
       assert_response :success
-      assert_select 'button[aria-label="Copy GitHub webhook URL"]'
-      assert_select 'button[aria-label$="webhook URL"]', count: 1
+      assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL'],
+                   css_select('button[aria-label$="webhook URL"]').pluck('aria-label')
+    end
+
+    test 'index offers sync now and backfill only on enabled connections' do
+      sign_in
+      connect_github
+      ProviderConnection.create!(provider: 'heroku', enabled: false, settings: { 'app_name' => 'acme-shop' })
+
+      get settings_provider_connections_path
+
+      assert_equal ['Sync now for GitHub', 'Start backfill for GitHub'],
+                   css_select('[aria-label^="Sync now"], [aria-label^="Start backfill"]').pluck('aria-label')
     end
 
     test 'settings require authentication' do

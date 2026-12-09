@@ -17,6 +17,7 @@ Rails.application.routes.draw do
 
   namespace :webhooks do
     post :github, to: 'github#create'
+    post :heroku, to: 'heroku#create'
   end
 
   namespace :settings do
@@ -24,6 +25,8 @@ Rails.application.routes.draw do
       member do
         post :test
         post :replay
+        post :sync
+        post :backfill
       end
     end
   end

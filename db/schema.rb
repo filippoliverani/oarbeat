@@ -10,9 +10,56 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_200322) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "commits", force: :cascade do |t|
+    t.string "sha", null: false
+    t.bigint "pull_request_id"
+    t.bigint "deployment_id"
+    t.string "author"
+    t.text "message"
+    t.datetime "authored_at"
+    t.integer "attribution", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["authored_at"], name: "index_commits_on_authored_at"
+    t.index ["deployment_id"], name: "index_commits_on_deployment_id"
+    t.index ["pull_request_id"], name: "index_commits_on_pull_request_id"
+    t.index ["sha"], name: "index_commits_on_sha", unique: true
+  end
+
+  create_table "deployments", force: :cascade do |t|
+    t.string "external_id", null: false
+    t.string "environment", default: "production", null: false
+    t.integer "version"
+    t.string "commit_sha"
+    t.string "status"
+    t.boolean "is_rollback", default: false, null: false
+    t.string "description"
+    t.datetime "deployed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["commit_sha"], name: "index_deployments_on_commit_sha"
+    t.index ["deployed_at"], name: "index_deployments_on_deployed_at"
+    t.index ["external_id"], name: "index_deployments_on_external_id", unique: true
+  end
+
+  create_table "pr_reviews", force: :cascade do |t|
+    t.string "external_id", null: false
+    t.bigint "pull_request_id", null: false
+    t.string "reviewer"
+    t.string "state"
+    t.string "commit_sha"
+    t.datetime "submitted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_id"], name: "index_pr_reviews_on_external_id", unique: true
+    t.index ["pull_request_id"], name: "index_pr_reviews_on_pull_request_id"
+    t.index ["reviewer"], name: "index_pr_reviews_on_reviewer"
+    t.index ["submitted_at"], name: "index_pr_reviews_on_submitted_at"
+  end
 
   create_table "provider_connections", force: :cascade do |t|
     t.string "provider", null: false
@@ -41,6 +88,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_200322) do
     t.index ["created_at"], name: "index_provider_events_on_created_at"
     t.index ["provider", "external_id"], name: "index_provider_events_on_provider_and_external_id", unique: true
     t.index ["provider", "processed_at"], name: "index_provider_events_on_provider_and_processed_at"
+  end
+
+  create_table "pull_requests", force: :cascade do |t|
+    t.string "external_id", null: false
+    t.integer "number"
+    t.string "title"
+    t.string "author"
+    t.string "state"
+    t.string "head_branch"
+    t.string "merge_commit_sha"
+    t.integer "additions"
+    t.integer "deletions"
+    t.integer "changed_files"
+    t.boolean "draft", default: false, null: false
+    t.integer "review_cycles", default: 0, null: false
+    t.string "jira_issue_key"
+    t.integer "attribution", default: 0, null: false
+    t.datetime "opened_at"
+    t.datetime "first_reviewed_at"
+    t.datetime "first_commit_at"
+    t.datetime "merged_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author"], name: "index_pull_requests_on_author"
+    t.index ["external_id"], name: "index_pull_requests_on_external_id", unique: true
+    t.index ["jira_issue_key"], name: "index_pull_requests_on_jira_issue_key"
+    t.index ["merge_commit_sha"], name: "index_pull_requests_on_merge_commit_sha"
+    t.index ["merged_at"], name: "index_pull_requests_on_merged_at"
+    t.index ["number"], name: "index_pull_requests_on_number"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -234,6 +310,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_200322) do
     t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'steward'::character varying]::text[])", name: "users_role_check"
   end
 
+  add_foreign_key "commits", "deployments"
+  add_foreign_key "commits", "pull_requests"
+  add_foreign_key "pr_reviews", "pull_requests"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

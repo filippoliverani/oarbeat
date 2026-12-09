@@ -3,6 +3,7 @@
 module Settings
   class ProviderConnectionsController < ApplicationController
     before_action :set_connection, except: :index
+    before_action :require_syncable_connection, only: %i[sync backfill]
 
     def index
       connections = ProviderConnection.where(provider: ProviderConnection::PROVIDERS).index_by(&:provider)
@@ -11,6 +12,7 @@ module Settings
       @recent_counts = ProviderEvent.recent.group(:provider).count
       @failed_counts = ProviderEvent.failed.group(:provider).count
       @unprocessed_counts = ProviderEvent.unprocessed.group(:provider).count
+      @stored_records = stored_records
     end
 
     def edit; end
@@ -19,6 +21,7 @@ module Settings
       @connection.assign_credentials(connection_params.fetch(:credentials, {}))
       @connection.assign_attributes(enabled: connection_params[:enabled], settings: merged_settings)
       @connection.save!
+      RefreshReviewStatsJob.perform_later if excluded_logins_changed?
 
       redirect_to settings_provider_connections_path, notice: "#{provider_name} connection saved."
     end
@@ -38,12 +41,35 @@ module Settings
       redirect_to settings_provider_connections_path, notice: replay_notice(scope)
     end
 
+    def sync
+      return redirect_to(settings_provider_connections_path, notice: t('.skipped')) if @connection.backfilling?
+
+      PollProviderJob.perform_later(@connection.provider)
+      redirect_to settings_provider_connections_path, notice: t('.started')
+    end
+
+    def backfill
+      since = Date.iso8601(params[:since].to_s).beginning_of_day
+      BackfillProviderJob.perform_later(@connection.provider, since.iso8601)
+
+      redirect_to settings_provider_connections_path, notice: t('.started')
+    rescue Date::Error
+      redirect_to settings_provider_connections_path, alert: t('.missing_date')
+    end
+
     private
 
     def set_connection
       return head :not_found unless ProviderConnection::PROVIDERS.include?(params[:provider])
 
       @connection = ProviderConnection.for(params[:provider])
+    end
+
+    def require_syncable_connection
+      return if @connection.enabled? && Providers.poller_for(@connection)
+
+      redirect_to settings_provider_connections_path,
+                  alert: t('settings.provider_connections.not_enabled', provider: provider_name)
     end
 
     def connection_params
@@ -56,12 +82,24 @@ module Settings
       )
     end
 
+    def stored_records
+      {
+        'github' => { noun: 'pull request', count: PullRequest.count, since: PullRequest.minimum(:opened_at) },
+        'heroku' => { noun: 'deploy', count: Deployment.count, since: Deployment.minimum(:deployed_at) }
+      }
+    end
+
     def provider_name
       t("providers.#{@connection.provider}")
     end
 
     def merged_settings
       @connection.settings.merge(connection_params.fetch(:settings, {}).to_h)
+    end
+
+    def excluded_logins_changed?
+      before, after = @connection.saved_change_to_settings
+      before.to_h['excluded_logins'] != after.to_h['excluded_logins']
     end
 
     def replay_notice(scope)

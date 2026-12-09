@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+class PullRequest < ApplicationRecord
+  include Attributable
+
+  JIRA_ISSUE_KEY = /[A-Z][A-Z0-9]+-\d+/i
+
+  SHIPPED_TO_PRODUCTION = "shipped.environment = 'production' AND shipped.status = 'succeeded'"
+
+  DEPLOYED_COLUMNS = <<~SQL.squish
+    pull_requests.*,
+    shipped.deployed_at AS deployed_at,
+    shipped.id AS shipped_deployment_id,
+    (EXTRACT(EPOCH FROM shipped.deployed_at - COALESCE(pull_requests.first_commit_at, pull_requests.opened_at))
+      / 3600.0)::float AS lead_time_hours
+  SQL
+
+  SHIPPED = <<~SQL.squish
+    EXISTS (
+      SELECT 1 FROM commits merge_commits
+      INNER JOIN deployments shipped ON shipped.id = merge_commits.deployment_id
+      WHERE merge_commits.sha = pull_requests.merge_commit_sha AND #{SHIPPED_TO_PRODUCTION}
+    )
+  SQL
+
+  has_many :commits, dependent: :nullify
+  has_many :pr_reviews, dependent: :destroy
+
+  scope :merged, -> { where.not(merged_at: nil) }
+  scope :awaiting_review, -> { where(state: 'open', draft: false, first_reviewed_at: nil) }
+  scope :deployed, lambda {
+    joins('INNER JOIN commits merge_commits ON merge_commits.sha = pull_requests.merge_commit_sha')
+      .joins('INNER JOIN deployments shipped ON shipped.id = merge_commits.deployment_id')
+      .where(SHIPPED_TO_PRODUCTION)
+      .select(DEPLOYED_COLUMNS)
+  }
+  scope :undeployed, -> { merged.where.not(SHIPPED) }
+
+  def self.extract_jira_issue_key(head_branch, title)
+    (head_branch.to_s[JIRA_ISSUE_KEY] || title.to_s[JIRA_ISSUE_KEY])&.upcase
+  end
+
+  def refresh_review_stats!
+    counted = pr_reviews.given
+    update_columns(first_reviewed_at: counted.minimum(:submitted_at), review_cycles: review_rounds(counted)) # rubocop:disable Rails/SkipsModelValidations -- must write nil, which upsert drops
+  end
+
+  def refresh_first_commit_at!
+    update!(first_commit_at: commits.minimum(:authored_at))
+  end
+
+  def loc
+    additions.to_i + deletions.to_i
+  end
+
+  private
+
+  def review_rounds(counted)
+    return 0 unless counted.exists?
+
+    [counted.distinct.count(:commit_sha), 1].max
+  end
+end

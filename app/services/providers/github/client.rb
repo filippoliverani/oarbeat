@@ -4,6 +4,7 @@ module Providers
   module Github
     class Client
       API_URL = 'https://api.github.com'
+      PER_PAGE = 100
 
       def initialize(connection, http: Providers.http)
         @connection = connection
@@ -14,12 +15,42 @@ module Providers
         get(repo_path).success?
       end
 
+      def pull_requests(page:)
+        get("#{repo_path}/pulls", state: 'all', sort: 'updated', direction: 'desc', per_page: PER_PAGE, page:).json
+      end
+
+      def pull_request(number)
+        get("#{repo_path}/pulls/#{number}").json
+      end
+
+      def pull_request_commits(number)
+        all_pages { |page| get("#{repo_path}/pulls/#{number}/commits", per_page: PER_PAGE, page:).json }
+      end
+
+      def pull_request_reviews(number)
+        all_pages { |page| get("#{repo_path}/pulls/#{number}/reviews", per_page: PER_PAGE, page:).json }
+      end
+
+      def compare(base_sha, head_sha)
+        all_pages do |page|
+          get("#{repo_path}/compare/#{base_sha}...#{head_sha}", per_page: PER_PAGE, page:).json['commits']
+        end
+      end
+
       private
 
       attr_reader :connection, :http
 
       def repo_path
         "/repos/#{connection.setting('repo')}"
+      end
+
+      def all_pages
+        1.step.each_with_object([]) do |page, items|
+          batch = yield page
+          items.concat(batch)
+          break items if batch.size < PER_PAGE
+        end
       end
 
       def get(path, params = {})

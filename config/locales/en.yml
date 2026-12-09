@@ -41,6 +41,28 @@ en:
     jira: "Jira"
   settings:
     provider_connections:
+      sync:
+        started: "Sync started"
+        skipped: "Backfill running; sync skipped"
+      backfill:
+        started: "Backfill started"
+        missing_date: "Pick a start date"
+      not_enabled: "Enable the %{provider} connection first"
+      backfill_hints:
+        github: "Run the Heroku backfill first: pull requests are linked to the deploys already stored."
+        heroku: "Fetches the releases created since this date. Run it before the GitHub backfill."
+      hints:
+        github:
+          repo: "Required. Written as owner/name, for example acme/shop. Events from other repositories are ignored."
+          pr_size_loc_threshold: "In lines changed."
+          excluded_logins: "Comma-separated GitHub logins. Their reviews don't count toward review time or review rounds. Bots are always left out."
+          api_token: "A personal access token that can read the repository and its pull requests."
+          webhook_secret: "The secret entered on the webhook in GitHub."
+        heroku:
+          app_name: "Required. The Heroku app that serves production, for example acme-shop-production."
+          environment: "Leave empty for production."
+          api_token: "A Heroku API key that can read the app's releases."
+          webhook_secret: "The secret entered on the webhook in Heroku."
       fields:
         api_token: "API token"
         webhook_secret: "Webhook secret"
@@ -48,10 +70,10 @@ en:
         app_key: "Application key"
         webhook_token: "Webhook token"
         email: "Account email"
-        repo: "Repository (owner/name)"
-        pr_size_loc_threshold: "Oversized PR threshold (lines changed)"
-        excluded_logins: "Excluded logins (comma-separated)"
-        app_name: "Production app name"
+        repo: "Repository"
+        pr_size_loc_threshold: "Oversized PR threshold"
+        excluded_logins: "Excluded logins"
+        app_name: "Production app"
         environment: "Environment"
         site: "Datadog site"
         prod_tags: "Production tags (comma-separated)"

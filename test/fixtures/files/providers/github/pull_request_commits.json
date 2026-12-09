@@ -1,0 +1,78 @@
+{
+  "pull_request": {
+    "id": 2001001,
+    "number": 42
+  },
+  "commits": [
+    {
+      "sha": "7638417db6d59f3c431d3e1f261cc637155684cd",
+      "node_id": "C_kwDOABCD0toAKDc2Mzg0MTdkYjZkNTlmM2M0MzFkM2UxZjI2MWNjNjM3MTU1Njg0Y2Q",
+      "commit": {
+        "author": {
+          "name": "Carol Diaz",
+          "email": "carol@acme.example",
+          "date": "2026-11-30T14:20:00Z"
+        },
+        "committer": {
+          "name": "Carol Diaz",
+          "email": "carol@acme.example",
+          "date": "2026-11-30T14:20:00Z"
+        },
+        "message": "Add express checkout button",
+        "comment_count": 0
+      },
+      "author": {
+        "login": "carol",
+        "id": 1003,
+        "node_id": "MDQ6VXNlcjEwMDM=",
+        "type": "User"
+      },
+      "committer": {
+        "login": "carol",
+        "id": 1003,
+        "node_id": "MDQ6VXNlcjEwMDM=",
+        "type": "User"
+      },
+      "parents": [
+        {
+          "sha": "9049f1265b7d61be4a8904a9a27120d2064dab3b"
+        }
+      ]
+    },
+    {
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "node_id": "C_kwDOABCD0toAKDZkY2IwOWI1YjU3ODc1ZjMzNGY2MWFlYmVkNjk1ZTJlNDE5M2RiNWU",
+      "commit": {
+        "author": {
+          "name": "Carol Diaz",
+          "email": "carol@acme.example",
+          "date": "2026-12-02T11:05:00Z"
+        },
+        "committer": {
+          "name": "Carol Diaz",
+          "email": "carol@acme.example",
+          "date": "2026-12-02T11:05:00Z"
+        },
+        "message": "Rename button label after review",
+        "comment_count": 0
+      },
+      "author": {
+        "login": "carol",
+        "id": 1003,
+        "node_id": "MDQ6VXNlcjEwMDM=",
+        "type": "User"
+      },
+      "committer": {
+        "login": "carol",
+        "id": 1003,
+        "node_id": "MDQ6VXNlcjEwMDM=",
+        "type": "User"
+      },
+      "parents": [
+        {
+          "sha": "7638417db6d59f3c431d3e1f261cc637155684cd"
+        }
+      ]
+    }
+  ]
+}

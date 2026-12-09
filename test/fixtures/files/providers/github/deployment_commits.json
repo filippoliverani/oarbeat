@@ -1,0 +1,78 @@
+{
+  "deployment_external_id": "01234567-89ab-cdef-0123-456789abcdef",
+  "commits": [
+    {
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "node_id": "C_kwDOABCD0toAKDZkY2IwOWI1YjU3ODc1ZjMzNGY2MWFlYmVkNjk1ZTJlNDE5M2RiNWU",
+      "commit": {
+        "author": {
+          "name": "Carol Diaz",
+          "email": "carol@acme.example",
+          "date": "2026-12-02T11:05:00Z"
+        },
+        "committer": {
+          "name": "Carol Diaz",
+          "email": "carol@acme.example",
+          "date": "2026-12-02T11:05:00Z"
+        },
+        "message": "Rename button label after review",
+        "comment_count": 0
+      },
+      "author": {
+        "login": "carol",
+        "id": 1003,
+        "node_id": "MDQ6VXNlcjEwMDM=",
+        "type": "User"
+      },
+      "committer": {
+        "login": "carol",
+        "id": 1003,
+        "node_id": "MDQ6VXNlcjEwMDM=",
+        "type": "User"
+      },
+      "parents": [
+        {
+          "sha": "7638417db6d59f3c431d3e1f261cc637155684cd"
+        }
+      ]
+    },
+    {
+      "sha": "e5bd3914e2e596debea16f433f57875b5b90bcd6",
+      "node_id": "C_kwDOABCD0toAKGU1YmQzOTE0ZTJlNTk2ZGViZWExNmY0MzNmNTc4NzViNWI5MGJjZDY",
+      "commit": {
+        "author": {
+          "name": "Bob Kim",
+          "email": "bob@acme.example",
+          "date": "2026-12-03T16:00:00Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-03T16:00:00Z"
+        },
+        "message": "Merge pull request #42 from acme/SHOP-123-express-checkout\n\nAdd express checkout",
+        "comment_count": 0
+      },
+      "author": {
+        "login": "bob",
+        "id": 1002,
+        "node_id": "MDQ6VXNlcjEwMDI=",
+        "type": "User"
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "type": "User"
+      },
+      "parents": [
+        {
+          "sha": "9049f1265b7d61be4a8904a9a27120d2064dab3b"
+        },
+        {
+          "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+        }
+      ]
+    }
+  ]
+}

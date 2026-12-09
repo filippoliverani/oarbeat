@@ -17,6 +17,9 @@ class ProviderConnection < ApplicationRecord
     'jira' => %w[site_url project_key in_progress_statuses]
   }.freeze
 
+  REQUIRED_SETTINGS = %w[repo app_name].freeze
+  NUMERIC_SETTINGS = %w[pr_size_loc_threshold correlation_window_minutes].freeze
+
   serialize :credentials, coder: JSON, type: Hash
   encrypts :credentials
 

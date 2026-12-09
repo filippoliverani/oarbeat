@@ -1,6 +1,74 @@
-# README
+# Oarbeat
 
 <img src="public/icon.png" alt="Oarbeat icon" width="128">
+
+Oarbeat shows a team how its software delivery is going. It reads pull requests from GitHub and releases from Heroku, links each merged pull request to the deploy that shipped it, to measure how often the team deploys and how long a change takes to reach production.
+
+You host it yourself, for one team and one repository. People sign in with GitHub, and only members of the organisation or team you name can get in.
+
+## Status
+
+Oarbeat is a work in progress. This is what works today:
+
+- Sign-in with GitHub, limited to one organisation or team.
+- Ingestion of GitHub pull requests, reviews and commits, by webhook and by polling every 15 minutes.
+- Ingestion of Heroku releases, by webhook and by polling every 15 minutes.
+- A backfill of past pull requests and releases from a date you choose.
+- A Settings page to connect the providers, test a connection and start a sync or a backfill.
+
+The pages that chart the metrics are the next step, so the Delivery page only shows a setup checklist for now. The Datadog and Jira connections appear in Settings and do nothing yet.
+
+## How it works
+
+Every webhook delivery and every polled record is stored as an event first, then turned into deploys, pull requests, commits and reviews by a background job. An event that fails stays stored, and you can reprocess it from Settings after a fix. Jobs run on Solid Queue inside the web process, so the app needs only a web dyno and a PostgreSQL database.
+
+## Requirements
+
+- Ruby 4.0.10
+- PostgreSQL
+- A GitHub OAuth app for sign-in
+- A GitHub token that can read the repository, and a Heroku API key that can read the production app
+
+## Running it locally
+
+The repository includes `config/credentials.yml.enc`, which only its key can open. Replace it with your own before the first run. The second command prints an `active_record_encryption` block. Paste it into the editor that the third command opens:
+
+```sh
+rm config/credentials.yml.enc
+bin/rails db:encryption:init
+bin/rails credentials:edit
+```
+
+Create a GitHub OAuth app with the callback URL `http://localhost:3000/auth/github/callback`, then export its client ID and secret together with the organisation whose members can sign in:
+
+```sh
+export GITHUB_CLIENT_ID=...
+export GITHUB_CLIENT_SECRET=...
+export ALLOWED_GITHUB_ORG=...
+```
+
+Install the gems, prepare the database and start the server on `http://localhost:3000`:
+
+```sh
+bin/setup
+```
+
+Run the linters, the security checks and the tests with one command:
+
+```sh
+bin/ci
+```
+
+## Connecting GitHub and Heroku
+
+Open Settings after you sign in, then set up each connection with the Set up button on its row.
+
+1. Heroku: enter the name of the production app and an API key, then enable the connection.
+2. GitHub: enter the repository as `owner/name` and a token that can read it, then enable the connection. Events from other repositories are ignored.
+3. Press "Test connection" on each row.
+4. Start the Heroku backfill, then the GitHub backfill. The order matters, because pull requests are linked to the deploys already stored.
+
+To receive events as they happen, add a webhook in GitHub and in Heroku with the URL shown on each row and the webhook secret you saved. Polling covers both providers every 15 minutes without the webhooks.
 
 ## Deploying to Heroku
 
