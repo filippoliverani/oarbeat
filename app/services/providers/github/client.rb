@@ -11,12 +11,16 @@ module Providers
       end
 
       def verify # rubocop:disable Naming/PredicateMethod -- contract name shared by every provider client; raises instead of returning false
-        get("/repos/#{connection.setting('repo')}").success?
+        get(repo_path).success?
       end
 
       private
 
       attr_reader :connection, :http
+
+      def repo_path
+        "/repos/#{connection.setting('repo')}"
+      end
 
       def get(path, params = {})
         response = http.get("#{API_URL}#{path}", headers:, params:)

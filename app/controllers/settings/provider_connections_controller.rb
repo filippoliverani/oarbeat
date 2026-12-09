@@ -17,10 +17,7 @@ module Settings
 
     def update
       @connection.assign_credentials(connection_params.fetch(:credentials, {}))
-      @connection.assign_attributes(
-        enabled: connection_params[:enabled],
-        settings: @connection.settings.merge(connection_params.fetch(:settings, {}).to_h)
-      )
+      @connection.assign_attributes(enabled: connection_params[:enabled], settings: merged_settings)
       @connection.save!
 
       redirect_to settings_provider_connections_path, notice: "#{provider_name} connection saved."
@@ -61,6 +58,10 @@ module Settings
 
     def provider_name
       t("providers.#{@connection.provider}")
+    end
+
+    def merged_settings
+      @connection.settings.merge(connection_params.fetch(:settings, {}).to_h)
     end
 
     def replay_notice(scope)
