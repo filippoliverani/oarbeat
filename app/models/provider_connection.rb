@@ -29,6 +29,10 @@ class ProviderConnection < ApplicationRecord
     find_or_initialize_by(provider:)
   end
 
+  def self.pr_size_threshold
+    self.for('github').setting('pr_size_loc_threshold', 400).to_i
+  end
+
   def credential(key)
     credentials[key]
   end
