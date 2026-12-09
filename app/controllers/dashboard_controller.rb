@@ -6,8 +6,7 @@ class DashboardController < ApplicationController
     @first_run = first_run?
     return if @first_run
 
-    @deploys, @previous_deploys = [@filters, @filters.previous].map { deployment_frequency(it) }
-    @lead_time, @previous_lead_time = [@filters, @filters.previous].map { lead_time(it) }
+    load_tiles
     @beat_strip = Metrics::BeatStrip.new(**@filters.query_args).call
     @annotations = annotations(@filters)
   end
@@ -16,6 +15,15 @@ class DashboardController < ApplicationController
 
   def first_run?
     ProviderConnection.where(enabled: true).none? || (Deployment.none? && PullRequest.none?)
+  end
+
+  def load_tiles
+    @deploys, @previous_deploys = both_periods { deployment_frequency(it) }
+    @lead_time, @previous_lead_time = both_periods { lead_time(it) }
+  end
+
+  def both_periods(&)
+    [@filters, @filters.previous].map(&)
   end
 
   def deployment_frequency(filters)
