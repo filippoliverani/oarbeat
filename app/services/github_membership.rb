@@ -8,9 +8,9 @@ class GithubMembership
 
   def self.gate_description
     return "Members of the #{allowed_team} GitHub team" if allowed_team.present?
-    return "Members of the #{allowed_org} GitHub organisation" if allowed_org.present?
+    return "Members of the #{allowed_org} GitHub organization" if allowed_org.present?
 
-    'Sign-in is disabled: no organisation is configured.'
+    'Sign-in is disabled: no organization is configured.'
   end
 
   def self.denial_message

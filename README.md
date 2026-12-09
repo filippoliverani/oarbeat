@@ -4,13 +4,13 @@
 
 Oarbeat shows a team how its software delivery is going. It reads pull requests from GitHub and releases from Heroku, links each merged pull request to the deploy that shipped it, to measure how often the team deploys and how long a change takes to reach production.
 
-You host it yourself, for one team and one repository. People sign in with GitHub, and only members of the organisation or team you name can get in.
+You host it yourself, for one team and one repository. People sign in with GitHub, and only members of the organization or team you name can get in.
 
 ## Status
 
 Oarbeat is a work in progress. This is what works today:
 
-- Sign-in with GitHub, limited to one organisation or team.
+- Sign-in with GitHub, limited to one organization or team.
 - Ingestion of GitHub pull requests, reviews and commits, by webhook and by polling every 15 minutes.
 - Ingestion of Heroku releases, by webhook and by polling every 15 minutes.
 - A backfill of past pull requests and releases from a date you choose.
@@ -39,7 +39,7 @@ bin/rails db:encryption:init
 bin/rails credentials:edit
 ```
 
-Create a GitHub OAuth app with the callback URL `http://localhost:3000/auth/github/callback`, then export its client ID and secret together with the organisation whose members can sign in:
+Create a GitHub OAuth app with the callback URL `http://localhost:3000/auth/github/callback`, then export its client ID and secret together with the organization whose members can sign in:
 
 ```sh
 export GITHUB_CLIENT_ID=...
@@ -84,7 +84,7 @@ The GitHub OAuth app's callback URL is `https://<app>.herokuapp.com/auth/github/
 - `SOLID_QUEUE_IN_PUMA=true`: starts Solid Queue inside Puma.
 - `WEB_CONCURRENCY=0`: 0 runs Puma in single mode. Solid Queue runs inside that one process and does not start with 1 or more workers.
 - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: from the GitHub OAuth app.
-- `ALLOWED_GITHUB_ORG` or `ALLOWED_GITHUB_TEAM`: who can sign in. The organisation's login, or a team written as `<org>/<team-slug>`. With neither set, nobody can sign in.
+- `ALLOWED_GITHUB_ORG` or `ALLOWED_GITHUB_TEAM`: who can sign in. The organization's login, or a team written as `<org>/<team-slug>`. With neither set, nobody can sign in.
 
 ### Commands
 
