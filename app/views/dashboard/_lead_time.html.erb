@@ -1,4 +1,4 @@
-<% labels = result.series.keys.map { it.strftime("%b %-d") } %>
+<% labels = result.series.keys.map { chart_date(it, filters) } %>
 <% p50s = result.series.values.map { it[:p50]&.round(1) } %>
 <% p90s = result.series.values.map { it[:p90]&.round(1) } %>
 <% undeployed_note = capture do %>
@@ -20,8 +20,11 @@
   <%= area_chart [
         { name: "Median", data: labels.zip(p50s), dataset: { fill: false } },
         { name: "p90", data: labels.zip(p90s), dataset: { fill: "-1", borderWidth: 0, pointRadius: 0, pointHoverRadius: 0 } }
-      ], height: "120px", suffix: " h", points: false, curve: false, library: { spanGaps: true } %>
+      ], height: "180px", suffix: " h", points: false, curve: false, discrete: true,
+      library: { spanGaps: true, plugins: { annotation: { annotations: chart_markers(annotations, result.series.keys, filters.granularity, scale: :category) } } } %>
+  <%= render "shared/events_line", events: annotations, filters: filters %>
   <%= render "shared/chart_table", caption: "Lead time per #{filters.granularity}",
         headers: [filters.granularity == :week ? "Week of" : "Day", "Median", "p90"],
-        rows: labels.zip(p50s, p90s).map { |label, p50, p90| [label, format_duration(p50&.*(60)) || "None", format_duration(p90&.*(60)) || "None"] } %>
+        rows: labels.zip(p50s, p90s).map { |label, p50, p90| [label, format_duration(p50&.*(60)) || "None", format_duration(p90&.*(60)) || "None"] },
+        events: annotations, filters: filters %>
 <% end %>

@@ -29,6 +29,7 @@ Rails.application.routes.draw do
         post :backfill
       end
     end
+    resources :annotations, only: %i[index create update destroy]
   end
 
   resource :flow, only: :show, controller: 'flow'

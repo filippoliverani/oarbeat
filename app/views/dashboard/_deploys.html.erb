@@ -10,8 +10,11 @@
       connect_message: "Connect Heroku to measure deploys.",
       empty_message: "No deploys #{between_dates(filters)}."
     } do %>
-  <%= column_chart result.series.transform_keys { it.strftime("%b %-d") }, height: "120px" %>
+  <%= column_chart result.series.transform_keys { chart_date(it, filters) }, height: "180px",
+        library: { plugins: { annotation: { annotations: chart_markers(annotations, result.series.keys, filters.granularity, scale: :category) } } } %>
+  <%= render "shared/events_line", events: annotations, filters: filters %>
   <%= render "shared/chart_table", caption: "Production deploys per #{filters.granularity}",
         headers: [bucket_label, "Deploys"],
-        rows: result.series.map { |date, count| [date.strftime("%b %-d"), count] } %>
+        rows: result.series.map { |date, count| [chart_date(date, filters), count] },
+        events: annotations, filters: filters %>
 <% end %>

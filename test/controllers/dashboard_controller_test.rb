@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class DashboardControllerTest < ActionDispatch::IntegrationTest
+class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- one test class for the Delivery page
   setup do
     travel_to Time.utc(2026, 12, 9, 12)
     sign_in_as(users(:alice))
@@ -78,6 +78,49 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_select '#tile-deploys', text: /Connect Heroku to measure deploys\./
     assert_select '#tile-deploys .figure', 0
+  end
+
+  test 'an event in the range is drawn on the beat strip, passed to the charts, named under each chart ' \
+       'and listed in the table views, and one outside the range is not' do # rubocop:disable Minitest/MultipleAssertions -- one event, five places it shows
+    connect('github')
+    connect('heroku')
+    (1..5).each { ship(it, lead_time_hours: 5) }
+    Annotation.create!(occurred_on: Date.new(2026, 12, 3), label: 'Feature freeze')
+    Annotation.create!(occurred_on: Date.new(2025, 12, 3), label: 'Pricing launch')
+    marker = '"annotation":{"annotations":{"event0":{"type":"line","scaleID":"x","value":23}}}'
+
+    get root_path(range: '30d')
+
+    assert_select '#beat-strip-title ~ svg title', text: 'Dec 3, Feature freeze'
+    assert_equal 2, response.body.scan(marker).size
+    assert_select 'p', text: 'Events: Dec 3 Feature freeze', count: 3
+    assert_select 'table caption', text: 'Events in this range', count: 2
+    assert_no_match 'Pricing launch', response.body
+  end
+
+  test 'with no event in the range the Delivery page shows no events line' do
+    connect('github')
+    connect('heroku')
+    (1..5).each { ship(it, lead_time_hours: 5) }
+    Annotation.create!(occurred_on: Date.new(2025, 12, 3), label: 'Pricing launch')
+
+    get root_path(range: '30d')
+
+    assert_select '#tile-deploys .figure', '5'
+    assert_select 'p', text: /\AEvents:/, count: 0
+  end
+
+  test 'in a range longer than a year each day is named with its year and the lead time chart reads names ' \
+       'as labels, not dates, so the same day a year apart keeps its own bucket' do
+    connect('github')
+    connect('heroku')
+    (1..5).each { ship(it, lead_time_hours: 5) }
+
+    get root_path(range: 'custom', start_date: '2025-11-01', end_date: '2026-12-09', granularity: 'day')
+
+    assert_match '["Dec 3, 2025",0]', response.body
+    assert_match '["Dec 3, 2026",1]', response.body
+    assert_match(/new Chartkick\["AreaChart"\]\([^;]*"discrete":true/, response.body)
   end
 
   test 'with nothing connected the page shows the setup checklist' do

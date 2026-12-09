@@ -11,3 +11,10 @@
           locals: { recent_counts: @recent_counts, failed_counts: @failed_counts, unprocessed_counts: @unprocessed_counts, stored_records: @stored_records } %>
   </ul>
 </section>
+
+<section class="panel mt-6" aria-labelledby="event-markers-title">
+  <h2 id="event-markers-title" class="text-md font-semibold">
+    <%= link_to "Event markers", settings_annotations_path, class: "text-accent underline underline-offset-2" %>
+  </h2>
+  <p class="mt-1 max-w-prose text-sm text-ink-muted">Dated events drawn on every trend chart: a release freeze, a launch, a process change.</p>
+</section>

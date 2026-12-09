@@ -39,6 +39,10 @@ module MetricsHelper
     "between #{filters.start_date.strftime('%b %-d')} and #{filters.end_date.strftime('%b %-d')}"
   end
 
+  def chart_date(date, filters)
+    date.strftime(filters.longer_than_a_year? ? '%b %-d, %Y' : '%b %-d')
+  end
+
   private
 
   def too_few_to_trend?(current, previous, sample_size, previous_sample_size)

@@ -1,3 +1,4 @@
+<% events = local_assigns.fetch(:events, []) %>
 <details class="text-sm">
   <summary class="w-fit cursor-pointer py-3.5 text-ink-muted hover:text-ink sm:py-2">Show as table</summary>
   <div class="max-h-80 overflow-y-auto">
@@ -20,5 +21,26 @@
         <% end %>
       </tbody>
     </table>
+    <% if events.any? %>
+      <table class="table-dense mt-4">
+        <caption>Events in this range</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Event</th>
+            <th scope="col">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% events.each do |event| %>
+            <tr>
+              <td><%= chart_date(event.occurred_on, filters) %></td>
+              <td><%= event.label %></td>
+              <td><%= event.note %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
   </div>
 </details>

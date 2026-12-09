@@ -1,6 +1,6 @@
 <% state = tile_state(provider:, n:) %>
 <% tile_id = "tile-#{label.parameterize}" %>
-<section id="<%= tile_id %>" class="flex min-w-0 flex-col gap-1 p-4" aria-labelledby="<%= tile_id %>-title">
+<section id="<%= tile_id %>" class="flex min-w-0 flex-col gap-1 bg-surface p-4" aria-labelledby="<%= tile_id %>-title">
   <h2 id="<%= tile_id %>-title" class="text-md font-semibold"><%= label %></h2>
 
   <% case state %>

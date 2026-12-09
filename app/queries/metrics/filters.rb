@@ -12,6 +12,14 @@ module Metrics
           attribution: params[:attribution].presence_in(PullRequest.attributions.keys))
     end
 
+    def date_range
+      start_date..end_date
+    end
+
+    def longer_than_a_year?
+      days > 365
+    end
+
     def previous
       with(start_date: start_date - days, end_date: start_date - 1, preset: 'custom')
     end

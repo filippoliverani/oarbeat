@@ -33,11 +33,13 @@
 <% else %>
   <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
     <%= render "shared/filter_bar", filters: @filters, url: root_path %>
-    <%= render "dashboard/beat_strip", result: @beat_strip, filters: @filters %>
+    <%= render "dashboard/beat_strip", result: @beat_strip, filters: @filters, annotations: @annotations %>
 
-    <div class="panel grid divide-y divide-hairline p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-      <%= render "dashboard/deploys", result: @deploys, previous: @previous_deploys, filters: @filters %>
-      <%= render "dashboard/lead_time", result: @lead_time, previous: @previous_lead_time, filters: @filters %>
+    <div class="panel grid gap-px overflow-hidden bg-hairline p-0 sm:grid-cols-2">
+      <%= render "dashboard/deploys", result: @deploys, previous: @previous_deploys, filters: @filters,
+            annotations: @annotations %>
+      <%= render "dashboard/lead_time", result: @lead_time, previous: @previous_lead_time, filters: @filters,
+            annotations: @annotations %>
     </div>
   <% end %>
 <% end %>

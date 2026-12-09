@@ -44,7 +44,18 @@ en:
     human: "Human"
     ai_assisted: "AI-assisted"
     agent: "Agent"
+  activerecord:
+    attributes:
+      annotation:
+        occurred_on: "Date"
   settings:
+    annotations:
+      create:
+        created: "Event added"
+      update:
+        updated: "Event saved"
+      destroy:
+        deleted: "Event deleted"
     provider_connections:
       sync:
         started: "Sync started"

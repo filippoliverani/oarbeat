@@ -9,6 +9,7 @@ class DashboardController < ApplicationController
     @deploys, @previous_deploys = [@filters, @filters.previous].map { deployment_frequency(it) }
     @lead_time, @previous_lead_time = [@filters, @filters.previous].map { lead_time(it) }
     @beat_strip = Metrics::BeatStrip.new(**@filters.query_args).call
+    @annotations = annotations(@filters)
   end
 
   private
@@ -23,5 +24,9 @@ class DashboardController < ApplicationController
 
   def lead_time(filters)
     Metrics::LeadTimeForChanges.new(**filters.query_args).call(granularity: filters.granularity)
+  end
+
+  def annotations(filters)
+    Annotation.in_range(filters.date_range).load
   end
 end

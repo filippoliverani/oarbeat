@@ -2,5 +2,6 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 import "chartkick"
-import "chart_theme"
 import "Chart.bundle"
+import "chartjs-plugin-annotation"
+import "chart_theme"

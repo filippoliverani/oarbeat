@@ -1,6 +1,9 @@
 import { Turbo } from "@hotwired/turbo-rails"
 
 const darkScheme = window.matchMedia("(prefers-color-scheme: dark)")
+const lineAnnotation = window.Chart.defaults.elements.lineAnnotation
+
+if (!lineAnnotation) console.warn("chartjs-plugin-annotation did not load: event markers are not drawn")
 
 function token(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -22,6 +25,8 @@ function applyChartTheme() {
       scales: { x: axis, y: axis }
     }
   }
+
+  if (lineAnnotation) Object.assign(lineAnnotation, { borderColor: muted, borderWidth: 1, borderDash: [4, 4] })
 }
 
 applyChartTheme()

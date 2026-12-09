@@ -10,9 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_100003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "annotations", force: :cascade do |t|
+    t.date "occurred_on", null: false
+    t.string "label", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["occurred_on"], name: "index_annotations_on_occurred_on"
+  end
 
   create_table "commits", force: :cascade do |t|
     t.string "sha", null: false
