@@ -32,10 +32,13 @@ class PeopleController < ApplicationController
 
   def stats(filters, login: nil)
     args = filters.query_args
-    authored = { **args, author: login, contributors_only: true }
-    Stats.new(pr_size: Metrics::PrSize.new(**authored).call(threshold:),
-              lead_time: Metrics::LeadTimeForChanges.new(**authored).call,
-              review_load: Metrics::ReviewLoad.new(**authored).call,
+    Stats.new(**authored_stats(**args, author: login, contributors_only: true),
               reviewer_activity: Metrics::ReviewerActivity.new(**args, reviewer: login).call)
+  end
+
+  def authored_stats(**authored)
+    { pr_size: Metrics::PrSize.new(**authored).call(threshold:),
+      lead_time: Metrics::LeadTimeForChanges.new(**authored).call,
+      review_load: Metrics::ReviewLoad.new(**authored).call }
   end
 end

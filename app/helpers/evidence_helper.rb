@@ -19,14 +19,17 @@ module EvidenceHelper
   end
 
   def pull_requests_title(author:, reviewer:)
-    return "PRs by #{author}, reviewed by #{reviewer}" if author && reviewer
-    return "PRs by #{author}" if author
-    return "PRs reviewed by #{reviewer}" if reviewer
-
-    'Pull requests'
+    pull_requests_people_title(author:, reviewer:) || 'Pull requests'
   end
 
   private
+
+  def pull_requests_people_title(author:, reviewer:)
+    return "PRs by #{author}, reviewed by #{reviewer}" if author && reviewer
+    return "PRs by #{author}" if author
+
+    "PRs reviewed by #{reviewer}" if reviewer
+  end
 
   def github_repo
     @github_repo ||= ProviderConnection.for('github').setting('repo')

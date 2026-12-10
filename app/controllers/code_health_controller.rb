@@ -4,8 +4,12 @@ class CodeHealthController < ApplicationController
   def show
     @filters = Metrics::Filters.from_params(params)
     @threshold = ProviderConnection.pr_size_threshold
-    @pr_size, @previous_pr_size = [@filters, @filters.previous].map do |filters|
-      Metrics::PrSize.new(**filters.query_args).call(threshold: @threshold)
-    end
+    @pr_size, @previous_pr_size = both_periods { Metrics::PrSize.new(**it.query_args).call(threshold: @threshold) }
+  end
+
+  private
+
+  def both_periods(&)
+    [@filters, @filters.previous].map(&)
   end
 end

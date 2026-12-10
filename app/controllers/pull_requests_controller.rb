@@ -82,11 +82,15 @@ class PullRequestsController < ApplicationController
 
   def sort_key
     key = params[:sort]
-    return 'merged_at' unless %w[loc opened_at lead_time first_review].include?(key)
-    return 'merged_at' if key == 'lead_time' && !deployed?
-    return 'merged_at' if key == 'first_review' && !reviewed?
+    sortable?(key) ? key : 'merged_at'
+  end
 
-    key
+  def sortable?(key)
+    case key
+    when 'lead_time' then deployed?
+    when 'first_review' then reviewed?
+    else %w[loc opened_at].include?(key)
+    end
   end
 
   def sort_direction
