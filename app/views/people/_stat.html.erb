@@ -1,7 +1,10 @@
 <% stat_id = "stat-#{label.parameterize}" %>
 <% few = n < 5 %>
 <section id="<%= stat_id %>" class="flex min-w-0 flex-col gap-1" aria-labelledby="<%= stat_id %>-title">
-  <h3 id="<%= stat_id %>-title" class="text-sm font-semibold"><%= label %></h3>
+  <%= content_tag local_assigns.fetch(:heading, :h3), label, id: "#{stat_id}-title", class: "text-sm font-semibold" %>
+  <% if local_assigns[:definition] %>
+    <p class="text-sm text-ink-muted"><%= definition %></p>
+  <% end %>
 
   <% if n.zero? %>
     <p class="text-sm text-ink-muted">None in this range</p>
@@ -20,7 +23,7 @@
     <p class="text-sm text-ink-muted"><%= team %></p>
   <% end %>
 
-  <% unless few %>
+  <% if !few && change %>
     <p class="text-sm"><%= change %></p>
   <% end %>
 

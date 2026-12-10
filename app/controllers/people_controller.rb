@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class PeopleController < ApplicationController
-  Stats = Data.define(:pr_size, :lead_time, :review_load, :reviewer_activity)
+  Stats = Data.define(:pr_size, :lead_time, :review_load, :reviewer_activity, :cycle_time, :churn, :attribution)
 
   before_action { head :not_found unless sees_person?(params[:login]) }
 
@@ -16,9 +16,16 @@ class PeopleController < ApplicationController
     @previous = stats(@filters.previous, login: @login)
     @team = stats(@filters)
     @medians = Metrics::ContributorMedians.new(**@filters.query_args).call
+    load_settings_state
   end
 
   private
+
+  def load_settings_state
+    @jira_connected = ProviderConnection.for('jira').sync_state != :not_connected
+    @jira_matched = JiraIdentity.mapped_to(@login).exists?
+    @rules_exist = AttributionRule.exists?
+  end
 
   def contributor?
     return false if Contributor.excluded?(@login)
@@ -39,6 +46,9 @@ class PeopleController < ApplicationController
   def authored_stats(**authored)
     { pr_size: Metrics::PrSize.new(**authored).call(threshold:),
       lead_time: Metrics::LeadTimeForChanges.new(**authored).call,
-      review_load: Metrics::ReviewLoad.new(**authored).call }
+      review_load: Metrics::ReviewLoad.new(**authored).call,
+      cycle_time: Metrics::CycleTimeBreakdown.new(**authored).call,
+      churn: Metrics::CodeChurn.new(**authored).call,
+      attribution: Metrics::AttributionShare.new(**authored).call }
   end
 end

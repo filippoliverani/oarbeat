@@ -4,8 +4,12 @@
 <% pr_size, lead_time, review_load, activity = @person.pr_size, @person.lead_time, @person.review_load, @person.reviewer_activity %>
 <% team_pr_size, team_lead_time, team_review_load, team_activity = @team.pr_size, @team.lead_time, @team.review_load, @team.reviewer_activity %>
 <% authored_path = pull_requests_path(q.merge(author: @login)) %>
+<% cycle_time, team_cycle_time, churn, team_churn = @person.cycle_time, @team.cycle_time, @person.churn, @team.churn %>
+<% attribution, team_attribution = @person.attribution, @team.attribution %>
+<% attribution_order = %w[human ai_assisted agent unknown] %>
 <% opened_path = pull_requests_path(q.merge(author: @login, opened: true, sort: "opened_at")) %>
 <% reviewed_path = pull_requests_path(q.merge(reviewer: @login, sort: "opened_at")) %>
+<% past_window_path = pull_requests_path(q.merge(author: @login, past_churn_window: true)) %>
 
 <header class="flex flex-col gap-1">
   <h1 class="text-lg font-semibold">
@@ -67,7 +71,66 @@
                                 n: review_load.reviewed_count, previous_n: @previous.review_load.reviewed_count,
                                 kind: :count, days:),
             evidence_label: "See #{pluralize(review_load.count, "PR")} opened", evidence_path: opened_path %>
+
+      <%= render "people/stat",
+            label: "14-day churn", n: churn.count, unit: "PR",
+            definition: "Proxy: lines a PR added that later PRs deleted from the same files within 14 days",
+            value: (churn.churn_percent ? number_to_percentage(churn.churn_percent, precision: 0) : "None"),
+            qualifier: "past their 14-day window",
+            team: ("Team: #{number_to_percentage(team_churn.churn_percent, precision: 0)}" if team_churn.churn_percent),
+            change: change_line(current: churn.churn_percent, previous: @previous.churn.churn_percent, n: churn.count,
+                                previous_n: @previous.churn.count, kind: :rate, days:),
+            evidence_label: "See #{pluralize(churn.count, "PR")}", evidence_path: past_window_path %>
+
+      <section id="stat-attribution" class="flex min-w-0 flex-col gap-1" aria-labelledby="stat-attribution-title">
+        <h3 id="stat-attribution-title" class="text-sm font-semibold">Attribution</h3>
+        <% if !@rules_exist %>
+          <p class="text-sm text-ink-muted">
+            Every PR is Unknown until attribution rules exist.
+            <%= link_to "Attribution rules", settings_attribution_rules_path, class: "text-accent underline underline-offset-2" %>
+          </p>
+        <% elsif attribution.total.zero? %>
+          <p class="text-sm text-ink-muted">None in this range</p>
+        <% else %>
+          <p class="text-sm tabular"><%= attribution_order.map { "#{t("attributions.#{it}")} #{attribution.counts[it]}" }.join(", ") %></p>
+          <p class="text-sm text-ink-muted tabular"><%= pluralize(attribution.total, "merged PR") %></p>
+          <% if team_attribution.total.positive? %>
+            <p class="text-sm text-ink-muted">
+              Team: <%= attribution_order.map { "#{t("attributions.#{it}")} #{number_to_percentage(team_attribution.percent(it), precision: 0)}" }.join(", ") %>
+            </p>
+          <% end %>
+          <p class="text-sm"><%= link_to "See #{pluralize(attribution.total, "PR")}", authored_path, class: "text-accent underline underline-offset-2" %></p>
+        <% end %>
+      </section>
     </div>
+
+    <section id="cycle-time" class="flex flex-col gap-4 border-t border-hairline pt-4" aria-labelledby="cycle-time-title">
+      <div>
+        <h3 id="cycle-time-title" class="text-sm font-semibold">Cycle time</h3>
+        <p class="text-sm text-ink-muted">Stage medians over merged PRs. They don't add up to a total.</p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <% Metrics::CycleTimeBreakdown::STAGES.each do |stage| %>
+          <% label = t("stages.#{stage}") %>
+          <% if stage == "coding" && @jira_connected && !@jira_matched %>
+            <% match_link = link_to("Match in Settings", settings_jira_identities_path, class: "text-accent underline underline-offset-2") if contributor_metrics? %>
+            <% unmatched = safe_join(["No Jira account is matched to #{@login}, so coding time starts at the first commit.", match_link].compact, " ") %>
+          <% end %>
+          <% hours = cycle_time.public_send(:"#{stage}_hours") %>
+          <% team_hours = team_cycle_time.public_send(:"#{stage}_hours") %>
+          <% n = cycle_time.stage_counts[stage] %>
+          <%= render "people/stat",
+                label:, heading: :h4, n:, unit: "PR", definition: unmatched,
+                value: (format_duration(hours * 60) if hours),
+                team: ("Team: #{format_duration(team_hours * 60)}" if team_hours),
+                change: change_line(current: hours, previous: @previous.cycle_time.public_send(:"#{stage}_hours"), n:,
+                                    previous_n: @previous.cycle_time.stage_counts[stage], kind: :duration, days:),
+                evidence_label: "See #{pluralize(n, "PR")}",
+                evidence_path: pull_requests_path(q.merge(author: @login, stage:)) %>
+        <% end %>
+      </div>
+    </section>
   </section>
 
   <section id="as-reviewer" class="panel flex flex-col gap-4" aria-labelledby="as-reviewer-title">

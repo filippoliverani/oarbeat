@@ -107,6 +107,75 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     assert_equal [404, 404], statuses
   end
 
+  test "a person page shows churn on the person's pull requests beside the team's" do
+    with_files(merged('alice', 1..1, merged_at: Time.utc(2026, 11, 15)), 'a.rb' => [100, 0])
+    with_files(merged('bob', 2..2, merged_at: Time.utc(2026, 11, 15)), 'b.rb' => [100, 0])
+    with_files(merged('bob', 3..3, merged_at: Time.utc(2026, 11, 18)), 'a.rb' => [0, 30])
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#stat-14-day-churn .figure-sm', '30%'
+    assert_select '#stat-14-day-churn', text: /Team: 15%/
+  end
+
+  test "the churn evidence link opens only the person's pull requests past their 14-day window" do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 11, 15))
+    merged('alice', 2..2, merged_at: Time.utc(2026, 12, 6))
+    get person_path('alice', range: '30d')
+    link = css_select('#stat-14-day-churn a').sole
+
+    get link['href']
+
+    assert_equal ['See 1 PR', ['#1']], [link.text, listed_numbers]
+  end
+
+  test "a person page shows the person's coding time beside the team's when their Jira account is matched" do # rubocop:disable Minitest/MultipleAssertions -- the figure, its n, the team value and the evidence link
+    alice_coding_records(matched: true)
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#stat-coding .figure-sm', '6 h'
+    assert_select '#stat-coding', text: /Based on 1 PR/
+    assert_select '#stat-coding', text: /Team: 13 h/
+    assert_select '#stat-coding a[href*="author=alice"][href*="stage=coding"]'
+  end
+
+  test 'a person with no matched Jira account sees coding time from their first commits and is told why' do
+    alice_coding_records(matched: false)
+    PullRequest.find_each { it.update!(first_commit_at: it.opened_at - 3.hours) }
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#stat-coding .figure-sm', '3 h'
+    assert_select '#stat-coding', text: /No Jira account is matched to alice, so coding time starts at the first commit/
+    assert_select '#stat-coding a[href=?]', settings_jira_identities_path, text: 'Match in Settings'
+  end
+
+  test 'a person page shows coding time from first commits when Jira is not connected' do
+    PullRequest.create!(external_id: 'pr-1', number: 1, title: 'PR 1', author: 'alice', state: 'closed',
+                        first_commit_at: Time.utc(2026, 11, 20, 8), opened_at: Time.utc(2026, 11, 20, 12),
+                        merged_at: Time.utc(2026, 11, 20, 17))
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#stat-coding .figure-sm', '4 h'
+    assert_select '#stat-coding', text: /Jira/, count: 0
+  end
+
+  test 'a member sees cycle time, churn and attribution on their own page, with no link to the Jira accounts page' do # rubocop:disable Minitest/MultipleAssertions -- each M4 block, then the missing link
+    alice_coding_records(matched: false)
+    AttributionRule.create!(matcher: 'pr_label', pattern: 'ai-assisted', attribution: :ai_assisted)
+    sign_in_as(users(:alice))
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#stat-pickup .figure-sm', '2 h'
+    assert_select '#stat-14-day-churn', text: /Team:/
+    assert_select '#stat-attribution', text: /Unknown 2/
+    assert_select '#stat-coding', text: /No Jira account is matched/
+    assert_select 'a[href=?]', settings_jira_identities_path, count: 0
+  end
+
   private
 
   def assert_lead_time_beside_the_team
@@ -137,10 +206,38 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
   end
 
   def merged(author, numbers, merged_at:)
-    numbers.each do |number|
+    numbers.map do |number|
       PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author:, state: 'closed',
                           opened_at: merged_at - 1.day, merged_at:, additions: 10, deletions: 0)
     end
+  end
+
+  def with_files(pull_requests, files)
+    files.each do |path, (additions, deletions)|
+      pull_requests.each { it.pull_request_files.create!(path:, additions:, deletions:) }
+    end
+  end
+
+  # alice merges two PRs: 6 h of coding on an issue assigned to her, 20 h on one assigned to bob.
+  def alice_coding_records(matched:)
+    ProviderConnection.create!(provider: 'jira', enabled: true)
+    JiraIdentity.create!(account_id: 'acc-alice', github_login: 'alice') if matched
+    JiraIdentity.create!(account_id: 'acc-bob', github_login: 'bob')
+    coded(1, coding_hours: 6, assignee_account_id: 'acc-alice')
+    coded(2, coding_hours: 20, assignee_account_id: 'acc-bob')
+  end
+
+  def coded(number, coding_hours:, assignee_account_id:)
+    opened_at = Time.utc(2026, 11, 20, 12)
+    Issue.create!(external_id: "OAR-#{number}", started_at: opened_at - coding_hours.hours, assignee_account_id:)
+    pull_request = PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author: 'alice',
+                                       state: 'closed', opened_at:, first_reviewed_at: opened_at + 2.hours,
+                                       merged_at: opened_at + 5.hours, jira_issue_key: "OAR-#{number}")
+    pull_request.pull_request_files.create!(path: "app/file_#{number}.rb", additions: 10)
+  end
+
+  def listed_numbers
+    css_select('#pull-requests tbody tr td:first-child a').map { it.text[/#\d+/] }
   end
 
   def review(pull_request, reviewer)
