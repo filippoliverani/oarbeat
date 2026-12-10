@@ -9,13 +9,18 @@
       <% ProviderConnection::SETTING_KEYS.fetch(provider).each do |key| %>
         <% hint = t("settings.provider_connections.hints.#{provider}.#{key}", default: "") %>
         <% hint_id = "#{provider}_#{key}_hint" %>
+        <% error = connection.errors.messages_for(key).to_sentence.presence %>
         <div class="flex flex-col gap-1">
           <%= fields.label key, t("settings.provider_connections.fields.#{key}") %>
           <%= fields.text_field key, value: connection.settings[key], class: "field", autocomplete: "off",
                 required: ProviderConnection::REQUIRED_SETTINGS.include?(key),
                 inputmode: ("numeric" if ProviderConnection::NUMERIC_SETTINGS.include?(key)),
-                aria: { describedby: (hint_id if hint.present?) } %>
-          <% if hint.present? %>
+                autofocus: error.present?,
+                aria: { invalid: error.present? || nil,
+                        describedby: (error ? "#{provider}_#{key}_error" : (hint_id if hint.present?)) } %>
+          <% if error %>
+            <p id="<%= provider %>_<%= key %>_error" class="text-sm text-critical-text"><%= error %></p>
+          <% elsif hint.present? %>
             <p id="<%= hint_id %>" class="text-sm text-ink-muted"><%= hint %></p>
           <% end %>
         </div>

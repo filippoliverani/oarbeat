@@ -102,6 +102,7 @@ module Settings
     test 'sync now for a provider that has no poller enqueues no poll' do
       sign_in
       ProviderConnection.create!(provider: 'jira', enabled: true)
+      Rails.application.config.x.poller_for = ->(_connection) {}
 
       post sync_settings_provider_connection_path('jira')
 
@@ -157,13 +158,34 @@ module Settings
       assert_enqueued_jobs 1, only: RefreshReviewStatsJob
     end
 
+    test 'saving a Jira site URL that is not https stores nothing and says it must start with https://' do
+      sign_in
+      ProviderConnection.create!(provider: 'jira', enabled: true,
+                                 settings: { 'site_url' => 'https://acme.atlassian.net' },
+                                 credentials: { 'api_token' => 'jira-old-token-a1b2' })
+
+      patch settings_provider_connection_path('jira'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_token: 'jira-new-token-9f3k' },
+          settings: { site_url: 'http://acme.atlassian.net' }
+        }
+      }
+      stored = ProviderConnection.find_by!(provider: 'jira')
+
+      assert_equal [422, 'https://acme.atlassian.net', 'jira-old-token-a1b2'],
+                   [response.status, stored.setting('site_url'), stored.credential('api_token')]
+      assert_select 'p', 'The Jira site URL must start with https://'
+      assert_no_match(/9f3k/, response.body)
+    end
+
     test 'index offers a webhook URL only for providers that have a webhook endpoint' do
       sign_in
 
       get settings_provider_connections_path
 
       assert_response :success
-      assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL', 'Copy Datadog webhook URL'],
+      assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL', 'Copy Datadog webhook URL',
+                    'Copy Jira webhook URL'],
                    css_select('button[aria-label$="webhook URL"]').pluck('aria-label')
     end
 

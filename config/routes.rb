@@ -19,6 +19,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
     post :github, to: 'github#create'
     post :heroku, to: 'heroku#create'
     post :datadog, to: 'datadog#create'
+    post :jira, to: 'jira#create'
   end
 
   namespace :settings do
@@ -31,6 +32,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
       end
     end
     resources :annotations, only: %i[index create update destroy]
+    resources :jira_identities, only: %i[index update]
   end
 
   resource :flow, only: :show, controller: 'flow'

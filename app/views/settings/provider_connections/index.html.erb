@@ -18,3 +18,12 @@
   </h2>
   <p class="mt-1 max-w-prose text-sm text-ink-muted">Dated events drawn on every trend chart: a release freeze, a launch, a process change.</p>
 </section>
+
+<% if contributor_metrics? %>
+  <section class="panel mt-6" aria-labelledby="jira-accounts-title">
+    <h2 id="jira-accounts-title" class="text-md font-semibold">
+      <%= link_to "Jira accounts", settings_jira_identities_path, class: "text-accent underline underline-offset-2" %>
+    </h2>
+    <p class="mt-1 max-w-prose text-sm text-ink-muted">Match each Jira assignee to a GitHub login, so a person's coding time can start when their issue does.</p>
+  </section>
+<% end %>

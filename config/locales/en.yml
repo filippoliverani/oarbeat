@@ -56,6 +56,10 @@ en:
         updated: "Event saved"
       destroy:
         deleted: "Event deleted"
+    jira_identities:
+      update:
+        saved: "Match saved"
+        unknown_login: "Pick a login from the list"
     provider_connections:
       sync:
         started: "Sync started"

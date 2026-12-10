@@ -8,6 +8,7 @@ module Providers
     when 'github' then Providers::Github::Normalizer
     when 'heroku' then Providers::Heroku::Normalizer
     when 'datadog' then Providers::Datadog::Normalizer
+    when 'jira' then Providers::Jira::Normalizer
     end
   end
 
@@ -18,6 +19,7 @@ module Providers
     when 'github' then Providers::Github::Poller.new(connection)
     when 'heroku' then Providers::Heroku::Poller.new(connection)
     when 'datadog' then Providers::Datadog::Poller.new(connection)
+    when 'jira' then Providers::Jira::Poller.new(connection)
     end
   end
 
@@ -26,6 +28,7 @@ module Providers
     when 'github' then Providers::Github::Client.new(connection)
     when 'heroku' then Providers::Heroku::Client.new(connection)
     when 'datadog' then Providers::Datadog::Client.new(connection)
+    when 'jira' then Providers::Jira::Client.new(connection)
     end
   end
 end

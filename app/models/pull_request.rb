@@ -23,6 +23,7 @@ class PullRequest < ApplicationRecord
     )
   SQL
 
+  belongs_to :issue, foreign_key: :jira_issue_key, primary_key: :external_id, optional: true, inverse_of: false
   has_many :commits, dependent: :nullify
   has_many :pr_reviews, dependent: :destroy
 

@@ -27,6 +27,7 @@ class ProviderConnection < ApplicationRecord
   encrypts :credentials
 
   validates :provider, inclusion: { in: PROVIDERS }, uniqueness: true
+  validate :site_url_uses_https
 
   def self.for(provider)
     find_or_initialize_by(provider:)
@@ -65,5 +66,14 @@ class ProviderConnection < ApplicationRecord
 
   def backfilling?
     backfill_started_at.present?
+  end
+
+  private
+
+  def site_url_uses_https
+    url = setting('site_url')
+    return if url.nil? || url.match?(%r{\Ahttps://}i)
+
+    errors.add(:site_url, 'The Jira site URL must start with https://')
   end
 end

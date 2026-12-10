@@ -20,7 +20,8 @@ module Settings
     def update
       @connection.assign_credentials(connection_params.fetch(:credentials, {}))
       @connection.assign_attributes(enabled: connection_params[:enabled], settings: merged_settings)
-      @connection.save!
+      return render_unsaved unless @connection.save
+
       RefreshReviewStatsJob.perform_later if excluded_logins_changed?
 
       redirect_to settings_provider_connections_path, notice: "#{provider_name} connection saved."
@@ -104,6 +105,11 @@ module Settings
 
     def replay_notice(scope)
       scope == 'all' ? "Reprocessing all #{provider_name} events." : "Replaying unprocessed #{provider_name} events."
+    end
+
+    def render_unsaved
+      @connection.restore_attributes(%i[credentials])
+      render :edit, status: :unprocessable_content
     end
 
     def render_test_result(outcome, error = nil)

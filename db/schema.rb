@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,6 +70,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.index ["external_id"], name: "index_incidents_on_external_id", unique: true
     t.index ["monitor_id"], name: "index_incidents_on_monitor_id"
     t.index ["triggered_at"], name: "index_incidents_on_triggered_at"
+  end
+
+  create_table "issues", force: :cascade do |t|
+    t.string "external_id", null: false
+    t.string "issue_type"
+    t.string "status"
+    t.string "title"
+    t.string "assignee"
+    t.string "assignee_account_id"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assignee_account_id"], name: "index_issues_on_assignee_account_id"
+    t.index ["external_id"], name: "index_issues_on_external_id", unique: true
+  end
+
+  create_table "jira_identities", force: :cascade do |t|
+    t.string "account_id", null: false
+    t.string "display_name"
+    t.string "github_login"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_jira_identities_on_account_id", unique: true
+    t.index ["github_login"], name: "index_jira_identities_on_github_login"
   end
 
   create_table "pr_reviews", force: :cascade do |t|
