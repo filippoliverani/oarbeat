@@ -31,6 +31,10 @@ module Providers
         all_pages { |page| get("#{repo_path}/pulls/#{number}/reviews", per_page: PER_PAGE, page:).json }
       end
 
+      def pull_request_files(number)
+        all_pages { |page| get("#{repo_path}/pulls/#{number}/files", per_page: PER_PAGE, page:).json }
+      end
+
       def compare(base_sha, head_sha)
         all_pages do |page|
           get("#{repo_path}/compare/#{base_sha}...#{head_sha}", per_page: PER_PAGE, page:).json['commits']

@@ -1,6 +1,6 @@
 <% title = pull_requests_title(author:, reviewer:, stage:) %>
 <% content_for :title, title %>
-<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :author, :reviewer, :stage, :sort, :dir).to_h %>
+<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :past_churn_window, :author, :reviewer, :stage, :sort, :dir).to_h %>
 <% sortable = { "Lines" => "loc", "Opened" => "opened_at", "Merged" => "merged_at", "Lead time" => "lead_time", "First review" => "first_review" } %>
 <% sortable["#{stage.capitalize} time"] = "stage" if stage %>
 

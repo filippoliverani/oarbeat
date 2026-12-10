@@ -133,6 +133,21 @@ module Providers
         assert_equal [earlier.id], Commit.distinct.pluck(:deployment_id)
       end
 
+      test 'pull_request_files events store per-file stats once on replay' do
+        normalize 'pull_request', fixture('pull_request_merged')
+
+        2.times { normalize 'pull_request_files', files_payload }
+
+        assert_equal [['app/models/order.rb', 40, 10], ['test/models/order_test.rb', 25, 0]],
+                     PullRequestFile.order(:path).pluck(:path, :additions, :deletions)
+      end
+
+      test 'a pull_request_files event arriving before its pull request creates a stub and stores the files' do
+        normalize 'pull_request_files', files_payload
+
+        assert_equal [42, 2], [PullRequest.sole.number, PullRequest.sole.pull_request_files.count]
+      end
+
       private
 
       def deployment_commits(deployment)
@@ -150,6 +165,14 @@ module Providers
         fixture('pull_request_review_submitted').tap do |payload|
           payload['pull_request'] = payload['pull_request'].slice('id', 'number')
         end
+      end
+
+      def files_payload
+        {
+          'pull_request' => fixture('pull_request_merged')['pull_request'].slice('id', 'number'),
+          'files' => [{ 'filename' => 'app/models/order.rb', 'additions' => 40, 'deletions' => 10 },
+                      { 'filename' => 'test/models/order_test.rb', 'additions' => 25, 'deletions' => 0 }]
+        }
       end
 
       def normalize(event_type, payload)

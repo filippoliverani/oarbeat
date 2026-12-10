@@ -7,6 +7,7 @@ module Providers
       handle 'pull_request_review', with: :pull_request_review
       handle 'pull_request_commits', with: :pull_request_commits
       handle 'deployment_commits', with: :deployment_commits
+      handle 'pull_request_files', with: :pull_request_files
 
       def call(event)
         return :ignored if foreign_repository?(event.payload)
@@ -40,6 +41,15 @@ module Providers
         pull_request = upsert_pull_request(payload['pull_request'])
         payload['commits'].each { |commit| upsert_commit(commit, pull_request_id: pull_request.id) }
         pull_request.refresh_first_commit_at!
+      end
+
+      def pull_request_files(payload)
+        pull_request = upsert_pull_request(payload['pull_request'])
+        rows = payload['files'].map do |file|
+          { pull_request_id: pull_request.id, path: file['filename'], additions: file['additions'].to_i,
+            deletions: file['deletions'].to_i }
+        end
+        PullRequestFile.upsert_all(rows, unique_by: %i[pull_request_id path]) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- one statement per PR's file list
       end
 
       def deployment_commits(payload)

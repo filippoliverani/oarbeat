@@ -44,6 +44,7 @@ class PullRequest < ApplicationRecord
   belongs_to :issue, foreign_key: :jira_issue_key, primary_key: :external_id, optional: true, inverse_of: false
   has_many :commits, dependent: :nullify
   has_many :pr_reviews, dependent: :destroy
+  has_many :pull_request_files, dependent: :delete_all
 
   scope :by_contributors, lambda {
     authored = where.not('pull_requests.author LIKE ?', '%[bot]')
@@ -51,6 +52,7 @@ class PullRequest < ApplicationRecord
     excluded_logins.empty? ? authored : authored.where.not('LOWER(pull_requests.author) IN (?)', excluded_logins)
   }
   scope :merged, -> { where.not(merged_at: nil) }
+  scope :past_churn_window, -> { where(merged_at: ..Metrics::CodeChurn::WINDOW.ago) }
   scope :reviewed, -> { where.not(first_reviewed_at: nil) }
   scope :awaiting_review, -> { where(state: 'open', draft: false, first_reviewed_at: nil) }
   scope :deployed, lambda {

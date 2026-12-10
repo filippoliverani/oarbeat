@@ -4,7 +4,7 @@ require 'test_helper'
 
 module Providers
   module Github
-    class PollerTest < ActiveSupport::TestCase
+    class PollerTest < ActiveSupport::TestCase # rubocop:disable Metrics/ClassLength -- one test class for the poller's pull request and compare phases
       API = 'https://api.github.com/repos/acme/shop'
 
       setup do
@@ -23,6 +23,18 @@ module Providers
                      envelopes.pluck(:event_type)
         assert_equal ["#{API}/pulls", "#{API}/pulls/41", "#{API}/pulls/41/commits", "#{API}/pulls/41/reviews"],
                      fake_http.requests.map(&:first)
+      end
+
+      test 'a merged pull request also emits the line stats of each of its files' do
+        stub_pull_request_page(merged_at: '2026-12-08T09:00:00Z')
+        fake_http.stub_get("#{API}/pulls/41/files",
+                           body: [{ 'filename' => 'app/models/order.rb', 'additions' => 40, 'deletions' => 10,
+                                    'patch' => '@@' }])
+
+        files = poll(since: Time.utc(2026, 12, 7)).find { it[:event_type] == 'pull_request_files' }
+
+        assert_equal [{ 'filename' => 'app/models/order.rb', 'additions' => 40, 'deletions' => 10 }],
+                     files[:payload]['files']
       end
 
       test 'polling twice with unchanged data ingests nothing new and makes no follow-up requests' do
@@ -94,9 +106,9 @@ module Providers
         end
       end
 
-      def stub_pull_request_page
+      def stub_pull_request_page(merged_at: nil)
         fake_http.stub_get("#{API}/pulls", body: [
-                             pull(41, updated_at: '2026-12-08T10:00:00Z'),
+                             pull(41, updated_at: '2026-12-08T10:00:00Z').merge('merged_at' => merged_at),
                              pull(40, updated_at: '2026-12-01T10:00:00Z')
                            ])
         fake_http.stub_get("#{API}/pulls/41",

@@ -38,8 +38,10 @@ class PullRequestsController < ApplicationController
   def merged_relation
     return PullRequest.undeployed.where(merged_at: range) if params[:deployed] == 'false'
 
-    deployed? ? deployed_in_range : PullRequest.merged.where(merged_at: range)
+    deployed? ? deployed_in_range : PullRequest.merged.where(merged_at: range).merge(churn_window)
   end
+
+  def churn_window = params[:past_churn_window] == 'true' ? PullRequest.past_churn_window : PullRequest.all
 
   def stage_relation
     PullRequest.with_stages(for_author: author).where(merged_at: range)

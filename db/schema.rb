@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -139,6 +139,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100001) do
     t.index ["created_at"], name: "index_provider_events_on_created_at"
     t.index ["provider", "external_id"], name: "index_provider_events_on_provider_and_external_id", unique: true
     t.index ["provider", "processed_at"], name: "index_provider_events_on_provider_and_processed_at"
+  end
+
+  create_table "pull_request_files", force: :cascade do |t|
+    t.bigint "pull_request_id", null: false
+    t.string "path", null: false
+    t.integer "additions", default: 0, null: false
+    t.integer "deletions", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["path"], name: "index_pull_request_files_on_path"
+    t.index ["pull_request_id", "path"], name: "index_pull_request_files_on_pull_request_id_and_path", unique: true
   end
 
   create_table "pull_requests", force: :cascade do |t|
@@ -365,6 +376,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100001) do
   add_foreign_key "commits", "pull_requests"
   add_foreign_key "incidents", "deployments"
   add_foreign_key "pr_reviews", "pull_requests"
+  add_foreign_key "pull_request_files", "pull_requests"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

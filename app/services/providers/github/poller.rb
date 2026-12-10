@@ -26,7 +26,7 @@ module Providers
 
       def pull_request_envelopes(pulls, since)
         pulls.select { updated_at(it) >= since }
-             .flat_map { [*detail_envelopes(it), *commits_envelopes(it), *reviews_envelopes(it)] }
+             .flat_map { [*detail_envelopes(it), *commits_envelopes(it), *reviews_envelopes(it), *files_envelopes(it)] }
       end
 
       def detail_envelopes(pull)
@@ -53,6 +53,17 @@ module Providers
         reviews = client.pull_request_reviews(pull['number']).map { review_envelope(it, pull) }
         polled = { 'pull_request' => pull.slice('id', 'number') }
         [*reviews, envelope('pull_request_reviews_polled', external_id, polled, pull['updated_at'])]
+      end
+
+      def files_envelopes(pull)
+        return [] unless pull['merged_at']
+
+        external_id = "poll:pull_request_files:#{pull['id']}:#{pull.dig('head', 'sha')}"
+        return [] if seen?(external_id)
+
+        files = client.pull_request_files(pull['number']).map { it.slice('filename', 'additions', 'deletions') }
+        payload = { 'pull_request' => pull.slice('id', 'number'), 'files' => files }
+        [envelope('pull_request_files', external_id, payload, pull['updated_at'])]
       end
 
       def review_envelope(review, pull)
