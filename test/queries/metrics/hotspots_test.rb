@@ -1,0 +1,113 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+module Metrics
+  class HotspotsTest < ActiveSupport::TestCase
+    setup do
+      travel_to Time.utc(2026, 12, 10, 12)
+    end
+
+    test 'ranks files by lines changed across the pull requests merged in the range' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [50, 10] })
+      merged_with_files(2, Time.utc(2026, 11, 12), files: { 'a.rb' => [40, 20] })
+      merged_with_files(3, Time.utc(2026, 11, 20), files: { 'b.rb' => [200, 100] })
+      merged_with_files(4, Time.utc(2026, 10, 20), files: { 'a.rb' => [500, 0] })
+
+      result = hotspots.call
+
+      assert_equal([['b.rb', 300, 1], ['a.rb', 120, 2]],
+                   result.rows.map { [it.path, it.lines_changed, it.pull_request_count] })
+      assert_equal [3, 2], [result.count, result.file_count]
+    end
+
+    test 'leaves generated files out of the ranking and the file count' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: {
+                          'Gemfile.lock' => [400, 300], 'web/yarn.lock' => [900, 800], 'db/schema.rb' => [200, 100],
+                          'vendor/javascript/chart.js' => [5000, 0], 'app/services/vendor_sync.rb' => [30, 10]
+                        })
+
+      result = hotspots.call
+
+      assert_equal ['app/services/vendor_sync.rb'], result.rows.map(&:path)
+      assert_equal [1, 1], [result.count, result.file_count]
+    end
+
+    test 'counts a failed deploy once for a file however many of its pull requests that deploy shipped' do
+      deployment = deploy('rel-1', at: Time.utc(2026, 11, 15))
+      Incident.create!(external_id: 'mon-1:cycle-1', triggered_at: Time.utc(2026, 11, 15, 1), deployment:)
+      shipped(merged_with_files(1, Time.utc(2026, 11, 10), files: { 'a.rb' => [10, 0] }), deployment)
+      shipped(merged_with_files(2, Time.utc(2026, 11, 11), files: { 'a.rb' => [10, 0] }), deployment)
+
+      row = hotspots.call.rows.sole
+
+      assert_equal [2, 1, 1], [row.pull_request_count, row.deploy_count, row.failed_deploy_count]
+    end
+
+    test 'a file shipped only by healthy deploys reports zero failed deploys, and one whose pull request is not ' \
+         'deployed reports zero deploys' do
+      shipped(merged_with_files(1, Time.utc(2026, 11, 10), files: { 'a.rb' => [100, 0] }),
+              deploy('rel-1', at: Time.utc(2026, 11, 15)))
+      merged_with_files(2, Time.utc(2026, 11, 11), files: { 'b.rb' => [10, 0] })
+
+      result = hotspots.call
+
+      assert_equal([['a.rb', 1, 0], ['b.rb', 0, 0]],
+                   result.rows.map { [it.path, it.deploy_count, it.failed_deploy_count] })
+    end
+
+    test 'counts a failed deploy that happened after the range ended' do
+      deployment = deploy('rel-1', at: Time.utc(2026, 12, 3))
+      deploy('rel-2', at: Time.utc(2026, 12, 3, 1), is_rollback: true)
+      shipped(merged_with_files(1, Time.utc(2026, 11, 28), files: { 'a.rb' => [10, 0] }), deployment)
+
+      row = hotspots.call.rows.sole
+
+      assert_equal [1, 1], [row.deploy_count, row.failed_deploy_count]
+    end
+
+    test 'applies the attribution filter' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [100, 0] }, attribution: :agent)
+      merged_with_files(2, Time.utc(2026, 11, 6), files: { 'b.rb' => [300, 0] }, attribution: :human)
+
+      result = hotspots(attribution: 'agent').call
+
+      assert_equal ['a.rb'], result.rows.map(&:path)
+      assert_equal [1, 1], [result.count, result.file_count]
+    end
+
+    test 'counts the pull requests merged in the range under the filters, with or without file data' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [10, 0] }, attribution: :agent)
+      merged_with_files(2, Time.utc(2026, 11, 6), files: {}, attribution: :agent)
+      merged_with_files(3, Time.utc(2026, 11, 7), files: { 'b.rb' => [10, 0] }, attribution: :human)
+      merged_with_files(4, Time.utc(2026, 10, 20), files: {}, attribution: :agent)
+
+      result = hotspots(attribution: 'agent').call
+
+      assert_equal [2, 1], [result.merged_count, result.count]
+    end
+
+    private
+
+    def hotspots(**scope)
+      Hotspots.new(start_date: Date.new(2026, 11, 1), end_date: Date.new(2026, 11, 30), **scope)
+    end
+
+    def merged_with_files(number, merged_at, files:, **attributes)
+      pull_request = PullRequest.create!(external_id: "pr-#{number}", number:, opened_at: merged_at - 1.day,
+                                         merged_at:, merge_commit_sha: "merge-#{number}", **attributes)
+      files.each do |path, (additions, deletions)|
+        pull_request.pull_request_files.create!(path:, additions:, deletions:)
+      end
+      pull_request
+    end
+
+    def deploy(external_id, at:, is_rollback: false)
+      Deployment.create!(external_id:, deployed_at: at, status: 'succeeded', is_rollback:)
+    end
+
+    def shipped(pull_request, deployment)
+      Commit.create!(sha: pull_request.merge_commit_sha, deployment:)
+    end
+  end
+end

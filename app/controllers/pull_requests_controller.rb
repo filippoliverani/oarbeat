@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-class PullRequestsController < ApplicationController
+class PullRequestsController < ApplicationController # rubocop:disable Metrics/ClassLength -- one controller for every filter and sort of the PR list
   LOC_SQL = 'COALESCE(pull_requests.additions, 0) + COALESCE(pull_requests.deletions, 0)'
 
-  helper_method :sort_key, :sort_direction, :deployed?, :reviewed?, :author, :reviewer, :stage
+  helper_method :sort_key, :sort_direction, :deployed?, :reviewed?, :author, :path, :reviewer, :stage
 
   before_action do
     head :not_found unless [params[:author], params[:reviewer]].compact_blank.all? { |login| sees_person?(login) }
@@ -16,12 +16,13 @@ class PullRequestsController < ApplicationController
 
   private
 
-  def pull_requests
+  def pull_requests # rubocop:disable Metrics/AbcSize -- one line per list filter
     relation = base_relation
     relation = relation.where(attribution: @filters.attribution) if @filters.attribution
     relation = relation.where(author:) if author
     relation = relation.where(id: reviewed_by_reviewer) if reviewer
     relation = relation.where("#{LOC_SQL} > ?", over_loc) if over_loc
+    relation = relation.where(id: touching_path) if path
     relation
   end
 
@@ -52,6 +53,10 @@ class PullRequestsController < ApplicationController
     PrReview.given.where(reviewer:, submitted_at: range).select(:pull_request_id)
   end
 
+  def touching_path
+    PullRequestFile.where(path:).select(:pull_request_id)
+  end
+
   def deployed_in_range
     PullRequest.merged.deployed.where('shipped.deployed_at BETWEEN ? AND ?', range.begin, range.end)
   end
@@ -66,6 +71,10 @@ class PullRequestsController < ApplicationController
 
   def reviewer
     string_param(:reviewer)
+  end
+
+  def path
+    string_param(:path)
   end
 
   def string_param(key)

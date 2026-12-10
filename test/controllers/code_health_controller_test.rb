@@ -57,6 +57,54 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest
     assert_select '#attribution-split a', text: 'Add a rule', count: 0
   end
 
+  test 'the Code health page lists hotspots with a link to the pull requests touching each file' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    merged_pull_request(1, loc: 40).pull_request_files.create!(path: 'app/models/user.rb', additions: 30)
+    merged_pull_request(2, loc: 40).pull_request_files.create!(path: 'app/models/user.rb', additions: 20)
+    merged_pull_request(3, loc: 40).pull_request_files.create!(path: 'README.md', additions: 10)
+
+    get code_health_path
+
+    assert_select '#hotspots tbody tr:first-child td:first-child', 'app/models/user.rb'
+    assert_select '#hotspots a[href=?]', '/pull_requests?path=app%2Fmodels%2Fuser.rb&range=30d', text: 'See 2 PRs'
+  end
+
+  test 'Hotspots says no PRs merged in the range, not to run a backfill, when none merged' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+
+    get code_health_path
+
+    assert_select '#hotspots p', text: 'No merged PRs between Nov 10 and Dec 9.'
+    assert_select '#hotspots p', text: /backfill/, count: 0
+  end
+
+  test 'Hotspots points to a GitHub backfill when PRs merged but none has file data' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    merged_pull_request(1, loc: 40)
+
+    get code_health_path
+
+    assert_select '#hotspots p', text: /No file data yet\. Run a GitHub backfill/
+  end
+
+  test 'Hotspots says only generated files changed, not to run a backfill, when merged PRs touched nothing else' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    merged_pull_request(1, loc: 40).pull_request_files.create!(path: 'Gemfile.lock', additions: 40)
+
+    get code_health_path
+
+    assert_select '#hotspots p', text: /Only generated files .* changed in PRs merged between Nov 10 and Dec 9\./
+    assert_select '#hotspots p', text: /backfill/, count: 0
+  end
+
   private
 
   def merged_pull_request(number, loc:)

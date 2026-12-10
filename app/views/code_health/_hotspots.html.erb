@@ -1,0 +1,72 @@
+<% state = tile_state(provider: "github", n: result.rows.size) %>
+<% peak = result.rows.first&.lines_changed.to_f %>
+<section id="hotspots" class="panel flex flex-col gap-3" aria-labelledby="hotspots-title">
+  <div>
+    <h2 id="hotspots-title" class="text-md font-semibold">Hotspots</h2>
+    <p class="text-sm text-ink-muted">Files changed most in this range, with the failed deploys that shipped a change to them. A link to look into, not a cause.</p>
+  </div>
+
+  <% case state %>
+  <% when :not_connected %>
+    <p class="text-sm text-ink-muted">
+      Connect GitHub to see hotspots.
+      <%= link_to "Open Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %>
+    </p>
+  <% when :empty %>
+    <% if result.merged_count.zero? %>
+      <p class="text-sm text-ink-muted">No merged PRs <%= between_dates(filters) %>.</p>
+    <% elsif result.stored_file_count.positive? %>
+      <p class="text-sm text-ink-muted">Only generated files (lockfiles, vendored code, schema dumps) changed in PRs merged <%= between_dates(filters) %>.</p>
+    <% else %>
+      <p class="text-sm text-ink-muted">
+        No file data yet. Run a GitHub backfill from
+        <%= link_to "Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %>.
+      </p>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-ink-muted">Top <%= result.rows.size %> of <%= pluralize(result.file_count, "file") %>, from <%= pluralize(result.count, "PR") %></p>
+    <table class="table-dense table-stack">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col" class="sm:text-end">Lines changed</th>
+          <th scope="col">PRs</th>
+          <th scope="col" class="sm:text-end">Deploys</th>
+          <th scope="col" class="sm:text-end">Failed deploys</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% result.rows.each do |row| %>
+          <% directory, file = File.split(row.path) %>
+          <tr>
+            <td class="font-mono break-all"><% unless directory == "." %><span class="text-ink-muted"><%= directory %>/</span><% end %><%= file %></td>
+            <td data-label="Lines changed" class="sm:text-end">
+              <span class="inline-flex items-center gap-2">
+                <span class="block w-16" aria-hidden="true">
+                  <span class="block h-2 rounded-r-sm bg-ink-muted" style="width: <%= peak.zero? ? 0 : (row.lines_changed / peak * 100).round(1) %>%"></span>
+                </span>
+                <span class="tabular min-w-14 text-end"><%= number_with_delimiter(row.lines_changed) %></span>
+              </span>
+            </td>
+            <td class="whitespace-nowrap">
+              <%= link_to "See #{pluralize(row.pull_request_count, "PR")}", pull_requests_path(filters.to_query.merge(path: row.path)),
+                    class: "text-accent underline underline-offset-2" %>
+            </td>
+            <td data-label="Deploys" class="tabular sm:text-end"><%= row.deploy_count %></td>
+            <td data-label="Failed deploys" class="sm:text-end">
+              <span class="inline-flex items-center gap-2">
+                <span class="tabular"><%= row.failed_deploy_count %></span>
+                <span class="flex w-16 items-center gap-1">
+                  <% if row.failed_deploy_count.positive? %>
+                    <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                    Failed
+                  <% end %>
+                </span>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

@@ -25,4 +25,6 @@
 
   <%= render "code_health/attribution", result: @attribution, rules_exist: @rules_exist, annotations: @annotations,
         filters: @filters %>
+
+  <%= render "code_health/hotspots", result: @hotspots, filters: @filters %>
 <% end %>

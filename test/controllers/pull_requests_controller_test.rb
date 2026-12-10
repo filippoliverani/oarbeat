@@ -225,6 +225,18 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_equal ['#1'], listed_numbers
   end
 
+  test 'the pull request list filtered by path shows only pull requests that touched that file' do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10).pull_request_files.create!(path: 'app/models/user.rb', additions: 10)
+    merged(2, loc: 10).pull_request_files.create!(path: 'app/models/team.rb', additions: 10)
+    merged(3, loc: 10)
+
+    get pull_requests_path(range: '30d', path: 'app/models/user.rb')
+
+    assert_equal ['#1'], listed_numbers
+    assert_select 'h1', 'PRs that changed app/models/user.rb'
+  end
+
   private
 
   def review(pull_request, reviewer)
