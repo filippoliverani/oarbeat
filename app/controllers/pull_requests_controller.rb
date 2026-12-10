@@ -61,14 +61,14 @@ class PullRequestsController < ApplicationController
   end
 
   def author
-    login_param(:author)
+    string_param(:author)
   end
 
   def reviewer
-    login_param(:reviewer)
+    string_param(:reviewer)
   end
 
-  def login_param(key)
+  def string_param(key)
     params[key].presence if params[key].is_a?(String)
   end
 
