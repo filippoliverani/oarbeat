@@ -1,7 +1,8 @@
-<% title = pull_requests_title(author:, reviewer:) %>
+<% title = pull_requests_title(author:, reviewer:, stage:) %>
 <% content_for :title, title %>
-<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :author, :reviewer, :sort, :dir).to_h %>
+<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :author, :reviewer, :stage, :sort, :dir).to_h %>
 <% sortable = { "Lines" => "loc", "Opened" => "opened_at", "Merged" => "merged_at", "Lead time" => "lead_time", "First review" => "first_review" } %>
+<% sortable["#{stage.capitalize} time"] = "stage" if stage %>
 
 <h1 class="text-lg font-semibold"><%= title %></h1>
 
@@ -47,6 +48,9 @@
               <% end %>
               <% if reviewed? %>
                 <td data-label="First review" class="whitespace-nowrap"><%= format_duration((pull_request.first_reviewed_at - pull_request.opened_at) / 60) %></td>
+              <% end %>
+              <% if stage %>
+                <td data-label="<%= stage.capitalize %> time" class="whitespace-nowrap"><%= format_duration(pull_request["#{stage}_hours"] * 60) %></td>
               <% end %>
             </tr>
           <% end %>

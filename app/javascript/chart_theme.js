@@ -29,6 +29,19 @@ function applyChartTheme() {
   if (lineAnnotation) Object.assign(lineAnnotation, { borderColor: muted, borderWidth: 1, borderDash: [4, 4] })
 }
 
+const tokenColorKeys = ["borderColor", "backgroundColor", "pointBackgroundColor", "pointHoverBackgroundColor"]
+
+window.Chart.register({
+  id: "tokenColors",
+  beforeUpdate(chart) {
+    chart.data.datasets.forEach((dataset) => {
+      tokenColorKeys.forEach((key) => {
+        if (typeof dataset[key] === "string" && dataset[key].startsWith("--")) dataset[key] = token(dataset[key])
+      })
+    })
+  }
+})
+
 applyChartTheme()
 
 darkScheme.addEventListener("change", () => {

@@ -18,8 +18,11 @@ module EvidenceHelper
     pull_requests_path(filters.to_query.merge(reviewed: true, sort: 'first_review'))
   end
 
-  def pull_requests_title(author:, reviewer:)
-    pull_requests_people_title(author:, reviewer:) || 'Pull requests'
+  def pull_requests_title(author:, reviewer:, stage:)
+    people = pull_requests_people_title(author:, reviewer:)
+    return "#{t("stages.#{stage}")} time of #{people || 'merged PRs'}" if stage
+
+    people || 'Pull requests'
   end
 
   private

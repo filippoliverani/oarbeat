@@ -3,7 +3,7 @@
 class PullRequestsController < ApplicationController
   LOC_SQL = 'COALESCE(pull_requests.additions, 0) + COALESCE(pull_requests.deletions, 0)'
 
-  helper_method :sort_key, :sort_direction, :deployed?, :reviewed?, :author, :reviewer
+  helper_method :sort_key, :sort_direction, :deployed?, :reviewed?, :author, :reviewer, :stage
 
   before_action do
     head :not_found unless [params[:author], params[:reviewer]].compact_blank.all? { |login| sees_person?(login) }
@@ -26,6 +26,7 @@ class PullRequestsController < ApplicationController
   end
 
   def base_relation
+    return stage_relation if stage
     return PullRequest.awaiting_review if params[:awaiting_review] == 'true'
     return PullRequest.reviewed.where(opened_at: range) if reviewed?
     return PullRequest.where(opened_at: range) if opened?
@@ -38,6 +39,11 @@ class PullRequestsController < ApplicationController
     return PullRequest.undeployed.where(merged_at: range) if params[:deployed] == 'false'
 
     deployed? ? deployed_in_range : PullRequest.merged.where(merged_at: range)
+  end
+
+  def stage_relation
+    PullRequest.with_stages(for_author: author).where(merged_at: range)
+               .where.not(PullRequest::STAGE_COLUMNS.fetch(stage) => nil)
   end
 
   def reviewed_by_reviewer
@@ -64,6 +70,10 @@ class PullRequestsController < ApplicationController
     params[key].presence if params[key].is_a?(String)
   end
 
+  def stage
+    params[:stage] if PullRequest::STAGE_COLUMNS.key?(params[:stage])
+  end
+
   def opened?
     params[:opened] == 'true'
   end
@@ -73,24 +83,29 @@ class PullRequestsController < ApplicationController
   end
 
   def deployed?
-    params[:deployed] == 'true' && params[:awaiting_review] != 'true' && !reviewed? && !opened? && !reviewer
+    params[:deployed] == 'true' && params[:awaiting_review] != 'true' && !reviewed? && !opened? && !reviewer && !stage
   end
 
   def reviewed?
-    params[:reviewed] == 'true' && params[:awaiting_review] != 'true'
+    params[:reviewed] == 'true' && params[:awaiting_review] != 'true' && !stage
   end
 
   def sort_key
     key = params[:sort]
-    sortable?(key) ? key : 'merged_at'
+    sortable?(key) ? key : default_sort_key
   end
 
   def sortable?(key)
     case key
     when 'lead_time' then deployed?
     when 'first_review' then reviewed?
+    when 'stage' then stage.present?
     else %w[loc opened_at].include?(key)
     end
+  end
+
+  def default_sort_key
+    stage ? 'stage' : 'merged_at'
   end
 
   def sort_direction
@@ -108,6 +123,7 @@ class PullRequestsController < ApplicationController
     when 'opened_at' then 'pull_requests.opened_at'
     when 'lead_time' then 'lead_time_hours'
     when 'first_review' then 'pull_requests.first_reviewed_at - pull_requests.opened_at'
+    when 'stage' then PullRequest::STAGE_COLUMNS.fetch(stage)
     else 'pull_requests.merged_at'
     end
   end

@@ -192,11 +192,50 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_equal ['#1'], listed_numbers
   end
 
+  test 'the pull request list for a stage lists pull requests by that stage\'s duration, slowest first' do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10).update!(first_reviewed_at: Time.utc(2026, 12, 1, 20))
+    merged(2, loc: 10).update!(first_reviewed_at: Time.utc(2026, 12, 1, 4))
+    merged(3, loc: 10)
+
+    get pull_requests_path(range: '30d', stage: 'review')
+
+    assert_equal ['#2', '#1'], listed_numbers
+  end
+
+  test 'the pull request list for a stage is titled by that stage' do
+    sign_in_as(users(:alice))
+
+    get pull_requests_path(range: '30d', stage: 'review')
+
+    assert_select 'h1', 'Review time of merged PRs'
+    assert_select 'title', /Review time of merged PRs/
+  end
+
+  test 'the pull request list for a person\'s coding stage lists only the pull requests whose issue is ' \
+       'assigned to them' do
+    sign_in_as(users(:alice))
+    JiraIdentity.create!(account_id: 'acc-alice', github_login: 'alice')
+    JiraIdentity.create!(account_id: 'acc-bob', github_login: 'bob')
+    started(merged(1, loc: 10, author: 'alice'), assignee_account_id: 'acc-alice')
+    started(merged(2, loc: 10, author: 'alice'), assignee_account_id: 'acc-bob')
+
+    get pull_requests_path(range: '30d', author: 'alice', stage: 'coding')
+
+    assert_equal ['#1'], listed_numbers
+  end
+
   private
 
   def review(pull_request, reviewer)
     pull_request.pr_reviews.create!(external_id: "review-#{PrReview.count + 1}", reviewer:, state: 'approved',
                                     submitted_at: pull_request.merged_at - 1.hour)
+  end
+
+  def started(pull_request, assignee_account_id:)
+    key = "OAR-#{pull_request.number}"
+    Issue.create!(external_id: key, started_at: pull_request.merged_at - 2.days, assignee_account_id:)
+    pull_request.update!(jira_issue_key: key)
   end
 
   def listed_numbers

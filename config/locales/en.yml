@@ -44,6 +44,11 @@ en:
     human: "Human"
     ai_assisted: "AI-assisted"
     agent: "Agent"
+  stages:
+    coding: "Coding"
+    pickup: "Pickup"
+    review: "Review"
+    deploy: "Deploy"
   activerecord:
     attributes:
       annotation:

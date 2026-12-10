@@ -3,7 +3,9 @@
 <h1 class="text-lg font-semibold">Flow</h1>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-  <%= render "shared/filter_bar", filters: @filters, url: flow_path, providers: %w[github] %>
+  <%= render "shared/filter_bar", filters: @filters, url: flow_path, providers: %w[github jira] %>
+  <%= render "flow/cycle_time", result: @cycle_time, previous: @previous_cycle_time,
+        slowest_pull_requests: @slowest_pull_requests, annotations: @annotations, filters: @filters %>
   <%= render "flow/review_load", result: @review_load, previous: @previous_review_load, filters: @filters %>
 
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">

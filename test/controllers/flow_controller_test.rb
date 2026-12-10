@@ -66,6 +66,17 @@ class FlowControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Reviewed one|Draft one|Merged one/, response.body)
   end
 
+  test 'the cycle time panel shows coding time from first commits when Jira is not connected' do
+    sign_in_as(users(:bob))
+    pull_request(1, first_commit_at: Time.utc(2026, 12, 1, 8), opened_at: Time.utc(2026, 12, 1, 12),
+                    merged_at: Time.utc(2026, 12, 1, 20), state: 'closed')
+
+    get flow_path
+
+    assert_select '#cycle-time dd.figure-sm', '4 h'
+    assert_select '#cycle-time', text: /Connect Jira/, count: 0
+  end
+
   private
 
   def reviewed_by_carol_and_dave

@@ -18,7 +18,7 @@ Oarbeat is a work in progress. This is what works today:
 - A backfill of past pull requests and releases from a date you choose.
 - A Settings page to connect the providers, test a connection and start a sync or a backfill.
 - A Delivery page with how often the team deploys, the lead time for changes, the change failure rate, the time to restore, the rework rate and the beat strip, a timeline of production deploys and incidents.
-- A Flow page with time to first review, review rounds, reviewer load and the PRs waiting for a review.
+- A Flow page with the cycle time breakdown (coding, pickup, review and deploy), time to first review, review rounds, reviewer load and the PRs waiting for a review.
 - A Code health page with PR size against a threshold you set.
 - A Deploys page that lists each deploy with the pull requests it shipped, and a pull request list behind every number.
 
@@ -78,7 +78,7 @@ To receive events as they happen, add a webhook in GitHub and in Heroku with the
 
 Datadog is optional. Without it, the change failure rate counts rollbacks only. To count incidents, enter an API key, an application key and a webhook token on the Datadog row, and the tags that mark a production alert (for example `env:prod`). Then add a webhook in Datadog with the URL, the payload and the custom header shown on that row, and mention it in the monitors that should count. Datadog has no backfill: incidents start with the first alert the webhook receives.
 
-Jira is optional. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
+Jira is optional. Coding time runs from the first commit to the PR being opened; with Jira it starts when the issue moves to an in-progress status, if that is earlier. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
 
 ## Deploying to Heroku
 

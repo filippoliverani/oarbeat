@@ -2,15 +2,36 @@
 
 class FlowController < ApplicationController
   REVIEW_QUEUE_LIMIT = 25
+  SLOWEST_LIMIT = 10
 
   def show
     @filters = Metrics::Filters.from_params(params)
+    load_cycle_time
     @review_load = Metrics::ReviewLoad.new(**@filters.query_args).call(named: contributor_metrics?)
     @previous_review_load = Metrics::ReviewLoad.new(**@filters.previous.query_args).call
     @review_queue = review_queue.order(:opened_at).limit(REVIEW_QUEUE_LIMIT)
   end
 
   private
+
+  def load_cycle_time
+    @cycle_time, @previous_cycle_time = [@filters, @filters.previous].map { cycle_time(it) }
+    @slowest_pull_requests = slowest_pull_requests(@cycle_time.slowest_stage)
+    @annotations = Annotation.in_range(@filters.date_range).load
+  end
+
+  def cycle_time(filters)
+    Metrics::CycleTimeBreakdown.new(**filters.query_args).call(granularity: filters.granularity)
+  end
+
+  def slowest_pull_requests(stage)
+    return PullRequest.none unless stage
+
+    column = PullRequest::STAGE_COLUMNS.fetch(stage)
+    slowest = PullRequest.with_stages.where(merged_at: @filters.time_range).where.not(column => nil)
+    slowest = slowest.where(attribution: @filters.attribution) if @filters.attribution
+    slowest.order(column => :desc, id: :desc).limit(SLOWEST_LIMIT)
+  end
 
   def review_queue
     queue = PullRequest.awaiting_review

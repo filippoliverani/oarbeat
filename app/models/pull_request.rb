@@ -23,6 +23,24 @@ class PullRequest < ApplicationRecord
     )
   SQL
 
+  STAGE_JOINS = <<~SQL.squish
+    LEFT JOIN issues ON issues.external_id = pull_requests.jira_issue_key
+    LEFT JOIN commits merge_commits ON merge_commits.sha = pull_requests.merge_commit_sha
+    LEFT JOIN deployments shipped ON shipped.id = merge_commits.deployment_id AND #{SHIPPED_TO_PRODUCTION}
+  SQL
+
+  CODING_SQL = ->(issue_started) { "pull_requests.opened_at - LEAST(#{issue_started}, pull_requests.first_commit_at)" }
+  STAGE_HOURS_SQL = lambda { |interval|
+    "CASE WHEN #{interval} IS NOT NULL THEN GREATEST(EXTRACT(EPOCH FROM #{interval}) / 3600.0, 0)::float END"
+  }
+  STAGE_SQL = {
+    'coding' => CODING_SQL['issues.started_at'],
+    'pickup' => 'pull_requests.first_reviewed_at - pull_requests.opened_at',
+    'review' => 'pull_requests.merged_at - pull_requests.first_reviewed_at',
+    'deploy' => 'shipped.deployed_at - pull_requests.merged_at'
+  }.transform_values(&STAGE_HOURS_SQL).freeze
+  STAGE_COLUMNS = STAGE_SQL.keys.index_with { "#{it}_hours" }.freeze
+
   belongs_to :issue, foreign_key: :jira_issue_key, primary_key: :external_id, optional: true, inverse_of: false
   has_many :commits, dependent: :nullify
   has_many :pr_reviews, dependent: :destroy
@@ -46,6 +64,26 @@ class PullRequest < ApplicationRecord
   def self.extract_jira_issue_key(head_branch, title)
     (head_branch.to_s[JIRA_ISSUE_KEY] || title.to_s[JIRA_ISSUE_KEY])&.upcase
   end
+
+  def self.with_stages(for_author: nil)
+    inner = merged.joins(STAGE_JOINS)
+    inner = for_author ? own_stages(inner, for_author) : inner.select('pull_requests.*', *stage_columns(STAGE_SQL))
+    unscoped.from(inner, :pull_requests)
+  end
+
+  def self.own_stages(inner, login)
+    own_issue_started = 'CASE WHEN jira_identities.github_login = pull_requests.author THEN issues.started_at END'
+    own_coding = STAGE_HOURS_SQL[CODING_SQL[own_issue_started]]
+    inner.where(author: login)
+         .joins('LEFT JOIN jira_identities ON jira_identities.account_id = issues.assignee_account_id')
+         .select('pull_requests.*', *stage_columns(STAGE_SQL.merge('coding' => own_coding)))
+  end
+  private_class_method :own_stages
+
+  def self.stage_columns(stage_sql)
+    stage_sql.map { |stage, sql| "#{sql} AS #{stage}_hours" }
+  end
+  private_class_method :stage_columns
 
   def refresh_review_stats!
     counted = pr_reviews.given
