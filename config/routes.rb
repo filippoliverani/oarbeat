@@ -33,6 +33,11 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
     end
     resources :annotations, only: %i[index create update destroy]
     resources :jira_identities, only: %i[index update]
+    resources :attribution_rules, only: %i[index create update destroy] do
+      member do
+        post :move
+      end
+    end
   end
 
   resource :flow, only: :show, controller: 'flow'

@@ -19,6 +19,13 @@
   <p class="mt-1 max-w-prose text-sm text-ink-muted">Dated events drawn on every trend chart: a release freeze, a launch, a process change.</p>
 </section>
 
+<section class="panel mt-6" aria-labelledby="attribution-rules-title">
+  <h2 id="attribution-rules-title" class="text-md font-semibold">
+    <%= link_to "Attribution rules", settings_attribution_rules_path, class: "text-accent underline underline-offset-2" %>
+  </h2>
+  <p class="mt-1 max-w-prose text-sm text-ink-muted">Rules that mark each PR as human, AI-assisted or agent work. Every PR is Unknown until a rule matches it.</p>
+</section>
+
 <% if contributor_metrics? %>
   <section class="panel mt-6" aria-labelledby="jira-accounts-title">
     <h2 id="jira-accounts-title" class="text-md font-semibold">

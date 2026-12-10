@@ -36,7 +36,7 @@ module Settings
       assert_redirected_to new_session_url
     end
 
-    test 'the Jira accounts page answers 404 to a member, and Settings does not link to it' do
+    test 'the Jira accounts page answers 404 to a member, and Settings does not link to it' do # rubocop:disable Minitest/MultipleAssertions -- the page, the write and the Settings link
       sign_in_as users(:bob)
 
       get settings_jira_identities_path
@@ -48,6 +48,7 @@ module Settings
       assert_equal [404, 404], [page_status, write_status]
       assert_nil @identity.reload.github_login
       assert_select 'a[href=?]', settings_jira_identities_path, count: 0
+      assert_select 'a[href=?]', settings_attribution_rules_path
     end
   end
 end

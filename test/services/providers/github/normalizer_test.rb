@@ -133,6 +133,19 @@ module Providers
         assert_equal [earlier.id], Commit.distinct.pluck(:deployment_id)
       end
 
+      test 'a pull_request event stores its label names, and reprocessing it fills the labels of a pull request ' \
+           'stored without them' do
+        event = ProviderEvent.create!(provider: 'github', event_type: 'pull_request', external_id: 'delivery-1',
+                                      payload: fixture('pull_request_merged'), occurred_at: Time.current)
+        ProcessProviderEventJob.perform_now(event)
+        stored = PullRequest.sole.labels
+        PullRequest.sole.update_columns(labels: []) # rubocop:disable Rails/SkipsModelValidations -- stands in for a PR stored before labels existed
+
+        ProcessProviderEventJob.perform_now(event, force: true)
+
+        assert_equal [%w[enhancement ai-assisted], %w[enhancement ai-assisted]], [stored, PullRequest.sole.labels]
+      end
+
       test 'pull_request_files events store per-file stats once on replay' do
         normalize 'pull_request', fixture('pull_request_merged')
 

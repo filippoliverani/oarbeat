@@ -18,7 +18,9 @@ module Providers
       private
 
       def pull_request(payload)
-        upsert_pull_request(payload['pull_request']).refresh_review_stats!
+        pull_request = upsert_pull_request(payload['pull_request'])
+        pull_request.refresh_review_stats!
+        AttributionClassifier.new.apply(pull_request)
       end
 
       def pull_request_review(payload)
@@ -41,6 +43,7 @@ module Providers
         pull_request = upsert_pull_request(payload['pull_request'])
         payload['commits'].each { |commit| upsert_commit(commit, pull_request_id: pull_request.id) }
         pull_request.refresh_first_commit_at!
+        AttributionClassifier.new.apply(pull_request)
       end
 
       def pull_request_files(payload)
@@ -74,7 +77,7 @@ module Providers
         upsert(PullRequest, pull_request_attributes(pull_request), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
       end
 
-      def pull_request_attributes(pull_request) # rubocop:disable Metrics/MethodLength -- one entry per mapped column
+      def pull_request_attributes(pull_request) # rubocop:disable Metrics/MethodLength, Metrics/AbcSize -- one entry per mapped column
         merged_at = pull_request['merged_at']
         head_branch = pull_request.dig('head', 'ref')
         {
@@ -83,7 +86,7 @@ module Providers
           merge_commit_sha: (pull_request['merge_commit_sha'] if merged_at), merged_at:,
           additions: pull_request['additions'], deletions: pull_request['deletions'],
           changed_files: pull_request['changed_files'], opened_at: pull_request['created_at'],
-          draft: pull_request['draft'],
+          draft: pull_request['draft'], labels: pull_request['labels']&.pluck('name'),
           jira_issue_key: PullRequest.extract_jira_issue_key(head_branch, pull_request['title'])
         }
       end

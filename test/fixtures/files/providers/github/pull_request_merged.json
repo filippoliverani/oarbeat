@@ -23,6 +23,10 @@
     "merged_at": "2026-12-03T16:00:00Z",
     "merge_commit_sha": "e5bd3914e2e596debea16f433f57875b5b90bcd6",
     "draft": false,
+    "labels": [
+      { "id": 208045946, "node_id": "MDU6TGFiZWwyMDgwNDU5NDY=", "url": "https://api.github.com/repos/acme/shop/labels/enhancement", "name": "enhancement", "description": "New feature or request", "color": "a2eeef", "default": true },
+      { "id": 208045947, "node_id": "MDU6TGFiZWwyMDgwNDU5NDc=", "url": "https://api.github.com/repos/acme/shop/labels/ai-assisted", "name": "ai-assisted", "description": "Written with an AI assistant", "color": "f29513", "default": false }
+    ],
     "head": {
       "label": "acme:SHOP-123-express-checkout",
       "ref": "SHOP-123-express-checkout",

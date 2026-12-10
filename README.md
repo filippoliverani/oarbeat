@@ -19,7 +19,8 @@ Oarbeat is a work in progress. This is what works today:
 - A Settings page to connect the providers, test a connection and start a sync or a backfill.
 - A Delivery page with how often the team deploys, the lead time for changes, the change failure rate, the time to restore, the rework rate and the beat strip, a timeline of production deploys and incidents.
 - A Flow page with the cycle time breakdown (coding, pickup, review and deploy), time to first review, review rounds, reviewer load and the PRs waiting for a review.
-- A Code health page with PR size against a threshold you set and 14-day churn.
+- A Code health page with PR size against a threshold you set, 14-day churn and the attribution split.
+- Attribution rules in Settings that mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins.
 - A Deploys page that lists each deploy with the pull requests it shipped, and a pull request list behind every number.
 
 Every page filters by date range, and the pages about pull requests also filter by attribution. Until a provider is connected and its first records are stored, the Delivery page shows a setup checklist.
@@ -80,7 +81,7 @@ Datadog is optional. Without it, the change failure rate counts rollbacks only. 
 
 Jira is optional. Coding time runs from the first commit to the PR being opened; with Jira it starts when the issue moves to an in-progress status, if that is earlier. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
 
-Pull requests stored before 14-day churn existed have no file stats. Run the GitHub backfill again to fetch them.
+Pull requests stored before 14-day churn and PR labels existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
 
 ## Deploying to Heroku
 

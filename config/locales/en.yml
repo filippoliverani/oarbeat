@@ -53,6 +53,14 @@ en:
     attributes:
       annotation:
         occurred_on: "Date"
+      attribution_rule:
+        matcher: "Match on"
+        pattern: "Pattern"
+        attribution: "Attribution"
+  attribution_rule_matchers:
+    commit_trailer: "Co-authored-by trailer"
+    pr_label: "PR label"
+    author_login: "Author login"
   settings:
     annotations:
       create:
@@ -65,6 +73,15 @@ en:
       update:
         saved: "Match saved"
         unknown_login: "Pick a login from the list"
+    attribution_rules:
+      create:
+        created: "Rule added"
+      update:
+        updated: "Rule saved"
+      destroy:
+        deleted: "Rule deleted"
+      move:
+        moved: "Rule moved"
     provider_connections:
       sync:
         started: "Sync started"
