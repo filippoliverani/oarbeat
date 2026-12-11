@@ -19,8 +19,9 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
 
     get deployments_path(range: '30d')
 
-    assert_equal([%w[v2 2], %w[v1 0]],
-                 css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 3) })
+    rows = css_select('#deploys tbody tr:has(td)')
+
+    assert_equal([%w[v2 2], %w[v1 0]], rows.map { |row| row.css('td').map { it.text.strip }.values_at(0, 3) })
   end
 
   test 'the deploys list filtered to failed shows only failed deploys' do
@@ -33,7 +34,7 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     get deployments_path(range: '30d', failed: true)
 
     assert_equal([["v#{with_incident.version}", 'Failed'], ["v#{rolled_back.version}", 'Failed']],
-                 css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 4) })
+                 css_select('#deploys tbody tr:has(td)').map { |row| deploy_row(row) })
   end
 
   test 'the deploys list filtered to rework shows only deploys made during an incident' do
@@ -46,7 +47,7 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     get deployments_path(range: '30d', rework: true)
 
     assert_equal([["v#{during.version}", 'During incident']],
-                 css_select('#deploys tbody tr').map { |row| row.css('td').map { it.text.strip }.values_at(0, 4) })
+                 css_select('#deploys tbody tr:has(td)').map { |row| deploy_row(row) })
   end
 
   test 'a deploy page lists the pull requests it shipped with each lead time and links to the deploy ' \
@@ -106,5 +107,9 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author:,
                         opened_at: first_commit_at, first_commit_at:, merged_at: first_commit_at + 1.hour,
                         merge_commit_sha: "merge-#{number}")
+  end
+
+  def deploy_row(row)
+    [row.at_css('td a').text, row.at_css('[data-role="deploy-flags"]')&.text]
   end
 end

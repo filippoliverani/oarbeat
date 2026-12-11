@@ -24,44 +24,50 @@
         <thead>
           <tr>
             <th scope="col">Version</th>
-            <th scope="col">Deployed</th>
+            <th scope="col">Time</th>
+            <th scope="col" class="w-full">Shipped</th>
+            <th scope="col" class="sm:text-end">PRs</th>
+            <th scope="col" class="sm:text-end">Lines</th>
             <th scope="col">Commit</th>
-            <th scope="col">PRs</th>
-            <th scope="col">Flags</th>
           </tr>
         </thead>
-        <tbody>
-          <% @deployments.each do |deployment| %>
+        <% @deployments.group_by { it.deployed_at.to_date }.each do |day, deployments| %>
+          <tbody>
             <tr>
-              <td><%= link_to "v#{deployment.version}", deployment_path(deployment), class: "text-accent underline underline-offset-2" %></td>
-              <td data-label="Deployed"><%= deployment.deployed_at.strftime("%b %-d, %H:%M") %></td>
-              <td class="font-mono" data-label="Commit"><%= deployment.commit_sha.to_s.first(7) %></td>
-              <td data-label="PRs"><%= @pr_counts.fetch(deployment.id, 0) %></td>
-              <td>
-                <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <% if deployment.is_rollback %>
-                    <span class="flex items-center gap-1">
-                      <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M3 8l4-4M3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-                      Rollback
-                    </span>
-                  <% end %>
-                  <% if @failed_ids.include?(deployment.id) %>
-                    <span class="flex items-center gap-1">
-                      <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-                      Failed
-                    </span>
-                  <% end %>
-                  <% if @rework_ids.include?(deployment.id) %>
-                    <span class="flex items-center gap-1">
-                      <svg class="size-4 text-ink-muted" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="6" width="14" height="4" rx="1" fill="currentColor"/></svg>
-                      During incident
-                    </span>
-                  <% end %>
+              <th scope="rowgroup" colspan="6" class="bg-ground font-medium">
+                <span class="flex items-baseline justify-between gap-3">
+                  <span><%= deploy_day_label(day) %></span>
+                  <span class="tabular font-normal text-ink-muted"><%= pluralize(deployments.size, "deploy") %></span>
                 </span>
-              </td>
+              </th>
             </tr>
-          <% end %>
-        </tbody>
+            <% deployments.each do |deployment| %>
+              <% flags = deploy_flags(deployment, failed_ids: @failed_ids, rework_ids: @rework_ids) %>
+              <% pull_requests = @shipped.fetch(deployment.id, []) %>
+              <tr>
+                <td class="whitespace-nowrap">
+                  <%= deploy_glyph(flags.first || :deploy, extra_class: "me-2 inline-block align-[-3px]") %><%= link_to "v#{deployment.version}", deployment_path(deployment), class: "text-accent underline underline-offset-2" %>
+                  <% if flags.any? %>
+                    <span class="ms-2 font-medium" data-role="deploy-flags"><%= deploy_flags_label(flags) %></span>
+                  <% end %>
+                </td>
+                <td data-label="Time" class="tabular whitespace-nowrap">
+                  <time datetime="<%= deployment.deployed_at.iso8601 %>" title="<%= deployment.deployed_at.strftime("%b %-d, %Y, %H:%M") %>"><%= deployment.deployed_at.strftime("%H:%M") %></time>
+                </td>
+                <td data-label="Shipped" class="max-w-0 max-sm:max-w-none">
+                  <% if pull_requests.any? %>
+                    <span class="block sm:truncate" title="<%= pull_requests.first.title %>"><%= pull_requests.first.title %></span>
+                  <% else %>
+                    <span class="text-ink-muted">No PRs linked</span>
+                  <% end %>
+                </td>
+                <td data-label="PRs" class="sm:text-end"><%= pull_requests.size %></td>
+                <td data-label="Lines" class="sm:text-end"><%= number_with_delimiter(pull_requests.sum(&:loc)) if pull_requests.any? %></td>
+                <td data-label="Commit" class="font-mono text-ink-muted"><%= deployment.commit_sha.to_s.first(7) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        <% end %>
       </table>
 
       <%= render "shared/pagination", pagy: @pagy %>
