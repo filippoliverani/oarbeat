@@ -213,6 +213,58 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     assert_select 'turbo-frame#dashboard', 0
   end
 
+  test 'the first-run steps link to the connection forms for an admin only' do
+    get root_path
+
+    assert_select 'section[aria-labelledby="setup-title"] a', count: 0
+
+    sign_in_as_admin
+    get root_path
+
+    assert_select 'section[aria-labelledby="setup-title"] a', count: 2
+  end
+
+  test 'on a first run, a member is told an admin sets up Oarbeat in Settings' do
+    get root_path
+
+    assert_select 'section[aria-labelledby="setup-title"] p', text: /An admin sets them up in Settings\./
+
+    sign_in_as_admin
+    get root_path
+
+    assert_select 'section[aria-labelledby="setup-title"] p', text: /An admin/, count: 0
+  end
+
+  test 'a member sees a failed sync and an unconnected Heroku ' \
+       'with no link to Settings' do # rubocop:disable Minitest/MultipleAssertions -- both states for a member, then both links for an admin
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago,
+                               last_sync_error: 'Bad credentials', last_sync_error_at: 1.hour.ago)
+    PullRequest.create!(external_id: 'pr-1', number: 1, opened_at: Time.utc(2026, 12, 1))
+    get root_path
+
+    assert_select '#beat-strip-title ~ p', text: /Connect Heroku to see each deploy\./
+    assert_select 'span', text: /GitHub sync failed at \d\d:\d\d:\s+Bad credentials\./
+    assert_select 'a[href^="/settings"]', count: 0
+
+    sign_in_as_admin
+    get root_path
+
+    assert_select 'a[href=?]', edit_settings_provider_connection_path('github'), text: 'Fix in Settings'
+    assert_select '#beat-strip-title ~ p a', text: 'Open Settings'
+  end
+
+  test 'the nav links to Settings for an admin only' do
+    sign_in_as users(:bob)
+    get root_path
+
+    assert_select 'nav a[href=?]', settings_provider_connections_path, count: 0
+
+    sign_in_as_admin users(:bob)
+    get root_path
+
+    assert_select 'nav a[href=?]', settings_provider_connections_path
+  end
+
   private
 
   def connect(provider, enabled: true)

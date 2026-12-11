@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Settings
-  class ProviderConnectionsController < ApplicationController
+  class ProviderConnectionsController < BaseController
     before_action :set_connection, except: :index
     before_action :require_syncable_connection, only: %i[sync backfill]
 

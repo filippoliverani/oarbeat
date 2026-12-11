@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Settings
-  class AttributionRulesController < ApplicationController
+  class AttributionRulesController < BaseController
     PREVIEW_SIZE = 200
 
     before_action :require_steward, only: %i[create update destroy move]

@@ -5,7 +5,7 @@
 <% if @first_run %>
   <section class="panel mt-6 max-w-xl" aria-labelledby="setup-title">
     <h2 id="setup-title" class="text-md font-semibold">Set up Oarbeat</h2>
-    <p class="mt-1 text-ink-muted">Delivery metrics appear after these three steps.</p>
+    <p class="mt-1 text-ink-muted">Delivery metrics appear after these three steps.<%= " An admin sets them up in Settings." unless admin? %></p>
 
     <ol class="mt-4 divide-y divide-hairline border-t border-hairline">
       <% [
@@ -14,7 +14,7 @@
            ["Run a backfill", Deployment.exists?, nil]
          ].each do |step, done, path| %>
         <li class="flex items-center justify-between gap-4 py-3">
-          <span><%= link_to_if path, step, path, class: "text-accent underline underline-offset-2" %></span>
+          <span><%= link_to_if path && admin?, step, path, class: "text-accent underline underline-offset-2" %></span>
           <% if done %>
             <span class="flex items-center gap-2 text-sm">
               <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>

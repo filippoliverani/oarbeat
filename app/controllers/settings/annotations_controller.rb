@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Settings
-  class AnnotationsController < ApplicationController
+  class AnnotationsController < BaseController
     before_action :set_annotation, only: %i[update destroy]
 
     def index

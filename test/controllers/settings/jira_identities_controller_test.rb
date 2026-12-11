@@ -10,7 +10,7 @@ module Settings
     end
 
     test 'saving a GitHub login for a Jira account stores it, and choosing Not matched clears it' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
 
       patch settings_jira_identity_path(@identity), params: { jira_identity: { github_login: 'alice' } }
       matched = @identity.reload.github_login
@@ -21,7 +21,7 @@ module Settings
     end
 
     test 'a login that is not a known author is rejected with the error shown' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
 
       patch settings_jira_identity_path(@identity), params: { jira_identity: { github_login: 'mallory' } }
 
@@ -36,8 +36,8 @@ module Settings
       assert_redirected_to new_session_url
     end
 
-    test 'the Jira accounts page answers 404 to a member, and Settings does not link to it' do # rubocop:disable Minitest/MultipleAssertions -- the page, the write and the Settings link
-      sign_in_as users(:bob)
+    test 'the Jira accounts page answers 404 to an admin who is not a steward, and Settings does not link to it' do # rubocop:disable Minitest/MultipleAssertions -- the page, the write and the Settings link
+      sign_in_as_admin users(:bob)
 
       get settings_jira_identities_path
       page_status = response.status

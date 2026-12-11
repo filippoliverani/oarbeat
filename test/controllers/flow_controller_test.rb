@@ -77,6 +77,20 @@ class FlowControllerTest < ActionDispatch::IntegrationTest
     assert_select '#cycle-time', text: /Connect Jira/, count: 0
   end
 
+  test 'a member is asked to connect GitHub with no link to Settings' do
+    ProviderConnection.for('github').update!(enabled: false)
+    sign_in_as(users(:bob))
+    get flow_path
+
+    assert_select '#cycle-time p', text: /Connect GitHub to measure cycle time\./
+    assert_select 'a[href^="/settings"]', count: 0
+
+    sign_in_as_admin users(:bob)
+    get flow_path
+
+    assert_select '#cycle-time p a', text: 'Open Settings'
+  end
+
   private
 
   def reviewed_by_carol_and_dave

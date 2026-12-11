@@ -87,7 +87,7 @@
         <% if !@rules_exist %>
           <p class="text-sm text-ink-muted">
             Every PR is Unknown until attribution rules exist.
-            <%= link_to "Attribution rules", settings_attribution_rules_path, class: "text-accent underline underline-offset-2" %>
+            <%= link_to "Attribution rules", settings_attribution_rules_path, class: "text-accent underline underline-offset-2" if admin? %>
           </p>
         <% elsif attribution.total.zero? %>
           <p class="text-sm text-ink-muted">None in this range</p>
@@ -114,7 +114,7 @@
         <% Metrics::CycleTimeBreakdown::STAGES.each do |stage| %>
           <% label = t("stages.#{stage}") %>
           <% if stage == "coding" && @jira_connected && !@jira_matched %>
-            <% match_link = link_to("Match in Settings", settings_jira_identities_path, class: "text-accent underline underline-offset-2") if contributor_metrics? %>
+            <% match_link = link_to("Match in Settings", settings_jira_identities_path, class: "text-accent underline underline-offset-2") if contributor_metrics? && admin? %>
             <% unmatched = safe_join(["No Jira account is matched to #{@login}, so coding time starts at the first commit.", match_link].compact, " ") %>
           <% end %>
           <% hours = cycle_time.public_send(:"#{stage}_hours") %>

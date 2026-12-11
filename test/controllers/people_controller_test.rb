@@ -143,12 +143,23 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
   test 'a person with no matched Jira account sees coding time from their first commits and is told why' do
     alice_coding_records(matched: false)
     PullRequest.find_each { it.update!(first_commit_at: it.opened_at - 3.hours) }
+    users(:bob).update!(admin: true)
 
     get person_path('alice', range: '30d')
 
     assert_select '#stat-coding .figure-sm', '3 h'
     assert_select '#stat-coding', text: /No Jira account is matched to alice, so coding time starts at the first commit/
     assert_select '#stat-coding a[href=?]', settings_jira_identities_path, text: 'Match in Settings'
+  end
+
+  test 'a steward who is not an admin is told about the missing Jira match with no link to Settings' do
+    alice_coding_records(matched: false)
+    PullRequest.find_each { it.update!(first_commit_at: it.opened_at - 3.hours) }
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#stat-coding', text: /No Jira account is matched to alice, so coding time starts at the first commit/
+    assert_select '#stat-coding a[href=?]', settings_jira_identities_path, count: 0
   end
 
   test 'a person page shows coding time from first commits when Jira is not connected' do

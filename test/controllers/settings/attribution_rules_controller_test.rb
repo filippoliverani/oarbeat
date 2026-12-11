@@ -5,7 +5,7 @@ require 'test_helper'
 module Settings
   class AttributionRulesControllerTest < ActionDispatch::IntegrationTest
     test 'creating a rule with an invalid regex is rejected with the error shown' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
 
       assert_no_difference -> { AttributionRule.count } do
         post settings_attribution_rules_path,
@@ -17,7 +17,7 @@ module Settings
     end
 
     test 'saving a rule with an invalid regex is rejected with the error shown' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
       login_rule = rule(:author_login, 'carol')
       PullRequest.create!(external_id: 'pr-1', number: 1, author: 'carol', merged_at: 1.day.ago)
 
@@ -28,7 +28,7 @@ module Settings
     end
 
     test 'creating a rule with an unknown attribution is rejected' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
 
       assert_no_difference -> { AttributionRule.count } do
         post settings_attribution_rules_path, params: { attribution_rule: new_rule_params.merge(attribution: 'robot') }
@@ -38,7 +38,7 @@ module Settings
     end
 
     test 'creating a rule enqueues a reclassification' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
 
       post settings_attribution_rules_path,
            params: { attribution_rule: { matcher: 'commit_trailer', pattern: 'claude', attribution: 'ai_assisted' } }
@@ -48,7 +48,7 @@ module Settings
     end
 
     test 'moving a rule up swaps it with the rule above' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
       first = rule(:author_login, 'carol', position: 1)
       second = rule(:commit_trailer, 'claude', position: 2)
 
@@ -58,7 +58,7 @@ module Settings
     end
 
     test 'the rule preview counts merged pull requests only' do
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
       rule(:author_login, '\Acarol\z')
       PullRequest.create!(external_id: 'pr-1', number: 1, author: 'carol', merged_at: 1.day.ago)
       PullRequest.create!(external_id: 'pr-2', number: 2, author: 'carol', state: 'open')
@@ -68,8 +68,8 @@ module Settings
       assert_match 'Matches 1 of the last 200 merged PRs', response.body
     end
 
-    test 'a member cannot create, edit, delete or move any attribution rule' do
-      sign_in_as users(:bob)
+    test 'an admin who is not a steward cannot create, edit, delete or move any attribution rule' do
+      sign_in_as_admin users(:bob)
       login_rule = rule(:author_login, 'carol', position: 1)
       trailer_rule = rule(:commit_trailer, 'claude', position: 2)
 
@@ -91,7 +91,7 @@ module Settings
       assert_no_enqueued_jobs only: ReclassifyAttributionJob
     end
 
-    test 'a member sees the rules without any match count, and a steward sees every count' do # rubocop:disable Minitest/MultipleAssertions -- the member's page and the steward's page
+    test 'an admin who is not a steward sees the rules without any match count, and a steward sees every count' do # rubocop:disable Minitest/MultipleAssertions -- the member's page and the steward's page
       rule(:author_login, '\Acarol\z')
       rule(:commit_trailer, 'claude')
       carol_pull_requests = Array.new(2) do |index|
@@ -99,11 +99,11 @@ module Settings
       end
       carol_pull_requests.first.commits.create!(sha: 'abc',
                                                 message: "Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
-      sign_in_as users(:bob)
+      sign_in_as_admin users(:bob)
 
       get settings_attribution_rules_path
       member_body = response.body
-      sign_in_as_steward
+      sign_in_as_steward(admin: true)
       get settings_attribution_rules_path
 
       assert_match 'carol', member_body
@@ -112,6 +112,17 @@ module Settings
       assert_no_match 'Save rule', member_body
       assert_match 'Matches 2 of', response.body
       assert_match 'Matches 1 of', response.body
+    end
+
+    test 'attribution rules answer 404 to a member' do
+      sign_in_as users(:bob)
+
+      get settings_attribution_rules_path
+      index_status = response.status
+      post settings_attribution_rules_path, params: { attribution_rule: new_rule_params }
+      create_status = response.status
+
+      assert_equal [404, 404], [index_status, create_status]
     end
 
     private

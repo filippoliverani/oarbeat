@@ -3,8 +3,8 @@
 <% bin_width = 100.0 / bins.size %>
 <% threshold_bin = Metrics::PrSize::BINS.values.index { it.end && it.cover?(threshold) } %>
 <% threshold_note = capture do %>
-  Threshold <%= threshold %> lines,
-  <%= link_to "set in Settings", edit_settings_provider_connection_path("github"), class: "underline underline-offset-2" %>
+  Threshold <%= threshold %> lines<% if admin? %>,
+  <%= link_to "set in Settings", edit_settings_provider_connection_path("github"), class: "underline underline-offset-2" %><% end %>
 <% end %>
 <%= render layout: "metrics/tile", locals: {
       label: "PR size", provider: "github", n: result.count, unit: "merged PR",

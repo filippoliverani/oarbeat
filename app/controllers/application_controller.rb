@@ -10,9 +10,17 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
-  helper_method :contributor_metrics?, :sees_person?
+  helper_method :admin?, :contributor_metrics?, :sees_person?
 
   private
+
+  def admin?
+    Current.user&.admin? || false
+  end
+
+  def require_admin
+    head :not_found unless admin?
+  end
 
   def contributor_metrics?
     Current.user&.steward? || false

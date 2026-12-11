@@ -34,7 +34,7 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
   test 'the Code health page shows the add-a-rule notice in place of the chart when no rules exist' do
     travel_to Time.utc(2026, 12, 9, 12)
-    sign_in_as_steward
+    sign_in_as_steward(admin: true)
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
     merged_pull_request(1, loc: 40)
 
@@ -43,6 +43,18 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
     assert_select '#attribution-split .notice', text: /Every PR is Unknown until you add attribution rules/
     assert_select '#attribution-split a[href=?]', '/settings/attribution_rules', text: 'Add a rule'
     assert_select '#attribution-split script', count: 0
+  end
+
+  test 'a steward who is not an admin gets no Add a rule button' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as_steward
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    merged_pull_request(1, loc: 40)
+
+    get code_health_path
+
+    assert_select '#attribution-split a', text: 'Add a rule', count: 0
+    assert_select '#attribution-split a[href=?]', settings_attribution_rules_path, count: 0
   end
 
   test 'the add-a-rule notice has no Add a rule button for a member, who cannot add rules' do
@@ -84,13 +96,33 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
   test 'Hotspots points to a GitHub backfill when PRs merged but none has file data' do
     travel_to Time.utc(2026, 12, 9, 12)
-    sign_in_as(users(:alice))
+    sign_in_as_admin
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
     merged_pull_request(1, loc: 40)
 
     get code_health_path
 
     assert_select '#hotspots p', text: /No file data yet\. Run a GitHub backfill/
+  end
+
+  test 'a member told there is no file data yet gets no backfill hint ' \
+       'and no link to Settings' do # rubocop:disable Minitest/MultipleAssertions -- both notes for a member, then the admin's hint
+    travel_to Time.utc(2026, 12, 9, 12)
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    PullRequest.create!(external_id: 'pr-1', number: 1, opened_at: Time.utc(2026, 11, 18), additions: 40,
+                        deletions: 0, merged_at: Time.utc(2026, 11, 20), state: 'closed')
+    sign_in_as(users(:bob))
+    get code_health_path
+
+    assert_select '#hotspots p', text: 'No file data yet.'
+    assert_select '#tile-14-day-churn p', text: 'No file data for these PRs yet.'
+    assert_select 'a[href^="/settings"]', count: 0
+
+    sign_in_as_admin users(:bob)
+    get code_health_path
+
+    assert_select '#tile-14-day-churn p',
+                  text: 'No file data for these PRs yet. Run the GitHub backfill in Settings to fetch it.'
   end
 
   test 'Hotspots says only generated files changed, not to run a backfill, when merged PRs touched nothing else' do
@@ -186,7 +218,7 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
   test 'the code analysis tiles ask to connect Qlty when it is not connected' do
     travel_to Time.utc(2026, 12, 9, 12)
-    sign_in_as(users(:alice))
+    sign_in_as_admin
 
     get code_health_path
 
@@ -194,6 +226,36 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     assert_equal ['Connect Qlty to see smells. Open Settings', 'Connect Qlty to see technical debt. Open Settings',
                   'Connect Qlty to see complexity per 1,000 lines. Open Settings'], connect_lines
+  end
+
+  test 'a member is told Qlty is not connected, with no link to Settings' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:bob))
+
+    get code_health_path
+
+    connect_lines = css_select('#code-analysis p').map { it.text.squish }.grep(/\AConnect/)
+
+    assert_equal ['Connect Qlty to see smells.', 'Connect Qlty to see technical debt.',
+                  'Connect Qlty to see complexity per 1,000 lines.'], connect_lines
+    assert_select '#code-analysis a[href^="/settings"]', count: 0
+  end
+
+  test 'a member reads the PR size threshold with no link to Settings' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago,
+                               settings: { 'pr_size_loc_threshold' => '200' })
+    [40, 120, 180, 250, 900].each_with_index { |loc, index| merged_pull_request(index + 1, loc:) }
+    sign_in_as(users(:bob))
+    get code_health_path
+
+    assert_select '#tile-pr-size p', text: /Threshold \d+ lines/
+    assert_select '#tile-pr-size a[href^="/settings"]', count: 0
+
+    sign_in_as_admin users(:bob)
+    get code_health_path
+
+    assert_select '#tile-pr-size a[href^="/settings"]'
   end
 
   test 'the code analysis tiles show their figures in full and their charts with two reports in the range' do # rubocop:disable Minitest/MultipleAssertions -- the figures, the trend line, the charts, then a GitHub tile that keeps the rule

@@ -69,6 +69,12 @@ bin/ci
 
 ## Connecting GitHub and Heroku
 
+Only admins see Settings. A new install has none, and neither has an existing one right after the upgrade that added admins. After you first sign in, make yourself an admin with your GitHub login:
+
+```sh
+bin/rails runner 'User.find_by!(github_login: "<login>").update!(admin: true)'
+```
+
 Open Settings after you sign in, then set up each connection with the Set up button on its row.
 
 1. Heroku: enter the name of the production app and an API key, then enable the connection.
@@ -149,6 +155,14 @@ heroku ps:type web=basic -a <app>
 ```
 
 The release phase output shows the migrations running.
+
+Sign in once, then make yourself an admin so you can open Settings:
+
+```sh
+heroku run -a <app> "bin/rails runner 'User.find_by!(github_login: \"<login>\").update!(admin: true)'"
+```
+
+An app deployed before admins existed has none after the upgrade, stewards included, so Settings answers 404 to everyone. Run the same command right after that deploy. Syncs and webhooks keep working in the meantime.
 
 Sign in on `https://<app>.herokuapp.com`, save a GitHub token and webhook secret in Settings, and enable the connection. Then send a signed test delivery, with `SECRET` set to that webhook secret. It returns `202`, and the GitHub row's "events in the last 24 hours" grows by one:
 

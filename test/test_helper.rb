@@ -29,8 +29,13 @@ end
 
 module ActionDispatch
   class IntegrationTest
-    def sign_in_as_steward(user = users(:alice))
-      user.update!(role: :steward)
+    def sign_in_as_steward(user = users(:alice), admin: false)
+      user.update!(steward: true, admin:)
+      sign_in_as(user)
+    end
+
+    def sign_in_as_admin(user = users(:alice))
+      user.update!(admin: true)
       sign_in_as(user)
     end
   end

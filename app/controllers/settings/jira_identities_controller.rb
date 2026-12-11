@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Settings
-  class JiraIdentitiesController < ApplicationController
+  class JiraIdentitiesController < BaseController
     before_action :require_contributor_metrics
 
     helper_method :logins

@@ -219,10 +219,38 @@ module Settings
       assert_redirected_to new_session_path
     end
 
+    test 'Settings answers 404 to a member, and nothing is saved or enqueued' do
+      sign_in_as users(:bob)
+
+      get settings_provider_connections_path
+      index_status = response.status
+      get edit_settings_provider_connection_path('github')
+      edit_status = response.status
+      patch settings_provider_connection_path('github'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_token: 'ghp_member_token' }, settings: { repo: 'acme/shop' }
+        }
+      }
+      update_status = response.status
+      post test_settings_provider_connection_path('github')
+      test_status = response.status
+      post replay_settings_provider_connection_path('github')
+      replay_status = response.status
+      post sync_settings_provider_connection_path('github')
+      sync_status = response.status
+      post backfill_settings_provider_connection_path('github'), params: { since: '2026-11-04' }
+      backfill_status = response.status
+
+      assert_equal [404] * 7,
+                   [index_status, edit_status, update_status, test_status, replay_status, sync_status, backfill_status]
+      assert_equal 0, ProviderConnection.count
+      assert_no_enqueued_jobs
+    end
+
     private
 
     def sign_in
-      sign_in_as User.create!(github_uid: '1001', github_login: 'alice')
+      sign_in_as User.create!(github_uid: '1001', github_login: 'alice', admin: true)
     end
 
     def connect_github
