@@ -13,21 +13,39 @@ module Metrics
       Arel.sql('COUNT(DISTINCT shipped.id)')
     ].freeze
     FAILED_DEPLOY_COUNT = 'COUNT(DISTINCT shipped.id) FILTER (WHERE shipped.id IN (?))'
+    ANALYSIS_JOIN = 'LEFT JOIN analyzed_files ON analyzed_files.path = pull_request_files.path ' \
+                    'AND analyzed_files.repository = ?'
+    RANK = "(#{LINES_CHANGED}) * MAX(analyzed_files.complexity)".freeze
+    ANALYSIS_COLUMNS = [
+      Arel.sql('MAX(analyzed_files.complexity)'), Arel.sql('MAX(analyzed_files.smells)'),
+      Arel.sql('MAX(analyzed_files.debt_minutes)'), Arel.sql(RANK)
+    ].freeze
 
-    Result = Data.define(:rows, :count, :file_count, :merged_count, :stored_file_count)
-    Row = Data.define(:path, :lines_changed, :pull_request_count, :deploy_count, :failed_deploy_count)
+    Result = Data.define(:rows, :count, :file_count, :merged_count, :stored_file_count, :analyzed_at)
+    Row = Data.define(:path, :lines_changed, :pull_request_count, :deploy_count, :failed_deploy_count,
+                      :complexity, :smells, :debt_minutes, :rank) do
+      def analyzed? = !smells.nil?
+
+      def rating = CodeRating.for(debt_minutes)
+    end
 
     def call(limit: 20)
       Result.new(rows: rows(limit), count: files.distinct.count(:pull_request_id),
                  file_count: files.distinct.count(:path), merged_count: merged_pull_requests.count,
-                 stored_file_count: merged_files.distinct.count(:path))
+                 stored_file_count: merged_files.distinct.count(:path),
+                 analyzed_at: CodeAnalysisRun.tracked.latest_analyzed_at)
     end
 
     private
 
     def rows(limit)
-      files.joins(SHIPPED_JOINS).group(:path).order(Arel.sql("#{LINES_CHANGED} DESC"), :path).limit(limit)
-           .pluck(*COLUMNS, failed_deploy_count).map { Row.new(*it) }
+      files.joins(SHIPPED_JOINS).joins(analysis_join).group(:path)
+           .order(Arel.sql("#{RANK} DESC NULLS LAST, #{LINES_CHANGED} DESC"), :path).limit(limit)
+           .pluck(*COLUMNS, failed_deploy_count, *ANALYSIS_COLUMNS).map { Row.new(*it) }
+    end
+
+    def analysis_join
+      PullRequestFile.sanitize_sql_array([ANALYSIS_JOIN, ProviderConnection.tracked_repository])
     end
 
     def files

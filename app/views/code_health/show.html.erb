@@ -3,7 +3,7 @@
 <h1 class="text-lg font-semibold">Code health</h1>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-  <%= render "shared/filter_bar", filters: @filters, url: code_health_path, providers: %w[github],
+  <%= render "shared/filter_bar", filters: @filters, url: code_health_path, providers: %w[github qlty],
         attribution_counts: @attribution.counts %>
 
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -12,6 +12,9 @@
             filters: @filters %>
     </div>
   </div>
+
+  <%= render "code_health/code_analysis", result: @code_analysis, previous: @previous_code_analysis,
+        annotations: @annotations, filters: @filters %>
 
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
     <div class="panel p-0 lg:col-span-7">

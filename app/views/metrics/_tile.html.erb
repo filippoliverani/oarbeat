@@ -1,4 +1,4 @@
-<% state = tile_state(provider:, n:) %>
+<% state = tile_state(provider:, n:, exact: local_assigns.fetch(:exact, false)) %>
 <% tile_id = "tile-#{label.parameterize}" %>
 <section id="<%= tile_id %>" class="flex min-w-0 flex-col gap-1 bg-surface p-4" aria-labelledby="<%= tile_id %>-title">
   <h2 id="<%= tile_id %>-title" class="text-md font-semibold"><%= label %></h2>

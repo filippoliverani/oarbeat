@@ -5,6 +5,10 @@ module EvidenceHelper
     "https://github.com/#{github_repo}/pull/#{pull_request.number}"
   end
 
+  def github_commit_url(sha)
+    "https://github.com/#{github_repo}/commit/#{sha}"
+  end
+
   def link_to_pull_request(pull_request)
     link_to "##{pull_request.number} #{pull_request.title}", github_pull_request_url(pull_request),
             class: 'text-accent underline underline-offset-2'

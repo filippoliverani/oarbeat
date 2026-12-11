@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class CodeHealthControllerTest < ActionDispatch::IntegrationTest
+class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- one test class for the Code health page
   test 'the Code health page shows median PR size and links to the oversized pull requests ' \
        'with the configured threshold' do
     travel_to Time.utc(2026, 12, 9, 12)
@@ -105,7 +105,172 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest
     assert_select '#hotspots p', text: /backfill/, count: 0
   end
 
+  test 'Hotspots shows rank, complexity, smells and rating, and says where they come from' do # rubocop:disable Minitest/MultipleAssertions -- the columns, an analyzed row, a row not analyzed, the report date and the rule
+    analyzed_hotspots('app/services/checkout.rb' => [149, 3, 2075], 'README.md' => nil)
+
+    get code_health_path
+
+    assert_equal(['File', 'Rank', 'Lines changed', 'PRs', 'Complexity', 'Smells', 'Rating', 'Deploys',
+                  'Failed deploys'], css_select('#hotspots th').map { it.text.strip })
+    assert_equal(%w[149 3 F], %w[Complexity Smells Rating].map do |label|
+      css_select("#hotspots tbody tr:first-child td[data-label=#{label}]").sole.text.strip
+    end)
+    assert_select '#hotspots tbody tr:last-child td[colspan="3"]:not([data-label])', text: 'Not analyzed'
+    assert_empty(css_select('#hotspots td[data-label]').select { it.text.strip.empty? })
+    assert_select '#hotspots p', text: 'Complexity, smells and rating are from the Qlty report of Dec 8.'
+    assert_select '#hotspots details', text: /How files are ranked.*A up to 30 minutes.*specs, templates/m
+  end
+
+  test 'Hotspots shows the smells and rating of a file Qlty reports smells for and no complexity' do
+    analyzed_hotspots('config/locales/en.yml' => [nil, 2, 40])
+
+    get code_health_path
+
+    assert_equal(%w[None 2 B], %w[Complexity Smells Rating].map do |label|
+      css_select("#hotspots tbody tr td[data-label=#{label}]").sole.text.strip
+    end)
+  end
+
+  test 'every rating is drawn with the same classes' do
+    analyzed_hotspots('a.rb' => [10, 0, 0], 'b.rb' => [80, 2, 650])
+
+    get code_health_path
+
+    pill_classes = css_select('#hotspots td[data-label=Rating] span').pluck('class')
+
+    assert_equal 2, pill_classes.size
+    assert_equal 1, pill_classes.uniq.size
+  end
+
+  test 'Hotspots has none of the new columns, its old intro and the bar beside Lines changed ' \
+       'before any analysis report' do # rubocop:disable Minitest/MultipleAssertions -- three missing columns, the intro and the bar
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago,
+                               settings: { 'repo' => 'acme/shop' })
+    merged_pull_request(1, loc: 40).pull_request_files.create!(path: 'a.rb', additions: 30)
+
+    get code_health_path
+
+    assert_select '#hotspots th', text: 'Complexity', count: 0
+    assert_select '#hotspots th', text: 'Rating', count: 0
+    assert_select '#hotspots th', text: 'Rank', count: 0
+    assert_select '#hotspots p', text: /\AFiles changed most in this range/
+    assert_select '#hotspots td[data-label="Lines changed"] span[style]', count: 1
+  end
+
+  test 'the Rank bar is full width on the first hotspot and narrower on the next' do
+    analyzed_hotspots('a.rb' => [10, 0, 0], 'b.rb' => [80, 2, 650])
+
+    get code_health_path
+
+    assert_equal ['width: 100.0%', 'width: 37.5%'],
+                 css_select('#hotspots td[data-label=Rank] span[style]').pluck('style')
+    assert_select '#hotspots td[data-label="Lines changed"] span[style]', count: 0
+  end
+
+  test 'the Code health page shows the latest smells, technical debt and complexity per 1,000 lines, ' \
+       'each with its report count and a link to the reports' do # rubocop:disable Minitest/MultipleAssertions -- three figures, the split, the counts and the links
+    connect_qlty
+    4.times { analysis_report(Time.utc(2026, 11, 20 + it), smells: 180) }
+    analysis_report(Time.utc(2026, 12, 8), smells: 186, duplication_smells: 39, debt_minutes: 17_263,
+                                           complexity: 11_543, lines: 100_638)
+
+    get code_health_path
+
+    assert_equal(['186', '288 h', '114.7'], css_select('#code-analysis .figure').map { it.text.strip })
+    assert_select '#tile-smells', text: /39 duplication, 147 structure\./
+    assert_select '#code-analysis p', text: /Latest of 5 reports/, count: 3
+    assert_select '#code-analysis a[href=?]', '/analysis_reports?range=30d', text: 'See 5 reports', count: 3
+  end
+
+  test 'the code analysis tiles ask to connect Qlty when it is not connected' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+
+    get code_health_path
+
+    connect_lines = css_select('#code-analysis p').map { it.text.squish }.grep(/\AConnect/)
+
+    assert_equal ['Connect Qlty to see smells. Open Settings', 'Connect Qlty to see technical debt. Open Settings',
+                  'Connect Qlty to see complexity per 1,000 lines. Open Settings'], connect_lines
+  end
+
+  test 'the code analysis tiles show their figures in full and their charts with two reports in the range' do # rubocop:disable Minitest/MultipleAssertions -- the figures, the trend line, the charts, then a GitHub tile that keeps the rule
+    connect_qlty
+    analysis_report(Time.utc(2026, 12, 1), smells: 180)
+    analysis_report(Time.utc(2026, 12, 8), smells: 186)
+    merged_pull_request(1, loc: 40)
+    merged_pull_request(2, loc: 60)
+
+    get code_health_path
+
+    assert_select '#code-analysis .figure.text-ink-muted', count: 0
+    assert_select '#code-analysis p', text: 'Too few to trend', count: 0
+    assert_select '#code-analysis div[id^="chart-"]', count: 3
+    assert_select '#tile-pr-size p', text: 'Too few to trend'
+  end
+
+  test 'the code analysis tiles show the last report\'s figures and date when the range has none' do
+    connect_qlty
+    analysis_report(Time.utc(2026, 10, 30), smells: 170)
+
+    get code_health_path(range: '7d')
+
+    assert_select '#tile-smells .figure', '170'
+    assert_select '#tile-smells p', text: /From the report on Oct 30; none in this range/
+    assert_select '#code-analysis a', text: /See 0 reports/, count: 0
+  end
+
+  test 'the code analysis tiles say they are not filtered when an attribution filter is on, ' \
+       'and their links drop the filter' do
+    connect_qlty
+    analysis_report(Time.utc(2026, 12, 8), smells: 186)
+
+    get code_health_path(attribution: 'agent')
+
+    assert_select '#code-analysis p', text: 'Not filtered by attribution: Qlty measures the whole codebase.', count: 3
+    assert_select '#code-analysis a[href=?]', '/analysis_reports?range=30d', count: 3
+  end
+
+  test 'each code analysis tile states its change from the previous period in its own unit' do
+    connect_qlty
+    analysis_report(Time.utc(2026, 10, 20), smells: 182, debt_minutes: 16_980, complexity: 11_410, lines: 100_000)
+    analysis_report(Time.utc(2026, 12, 8), smells: 186, debt_minutes: 17_263, complexity: 11_543, lines: 100_638)
+
+    get code_health_path
+
+    assert_equal ['Up 4 on prior 30 days', 'Up 5 h on prior 30 days', 'Up 0.6 on prior 30 days'],
+                 css_select('#code-analysis p').map(&:text).grep(/on prior/)
+  end
+
   private
+
+  def connect_qlty
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago,
+                               settings: { 'repo' => 'acme/shop' })
+    ProviderConnection.create!(provider: 'qlty', enabled: true, last_synced_at: 1.day.ago)
+  end
+
+  def analysis_report(analyzed_at, smells:, **totals)
+    CodeAnalysisRun.create!(repository: 'acme/shop', commit_sha: SecureRandom.hex(20), analyzed_at:,
+                            smells_count: smells, duplication_smells_count: totals.fetch(:duplication_smells, 0),
+                            debt_minutes: totals.fetch(:debt_minutes, 0), complexity: totals.fetch(:complexity, 0),
+                            lines: totals.fetch(:lines, 1000))
+  end
+
+  def analyzed_hotspots(files)
+    connect_qlty
+    analysis_report(Time.utc(2026, 12, 8, 10), smells: 0)
+    pull_request = merged_pull_request(1, loc: 400)
+    files.zip([300, 100]) do |(path, analysis), additions|
+      pull_request.pull_request_files.create!(path:, additions:)
+      complexity, smells, debt_minutes = analysis
+      AnalyzedFile.create!(repository: 'acme/shop', path:, complexity:, smells:, debt_minutes:) if analysis
+    end
+  end
 
   def merged_pull_request(number, loc:)
     PullRequest.create!(external_id: "pr-#{number}", number:, opened_at: Time.utc(2026, 12, 1), additions: loc,

@@ -440,4 +440,29 @@
       font-family: var(--font-sans);
     }
   }
+
+  @media (width < 64rem) {
+    .table-stack-lg thead {
+      display: none;
+    }
+
+    .table-stack-lg tr {
+      display: block;
+      padding-block: --spacing(2);
+      border-bottom: 1px solid var(--color-hairline);
+    }
+
+    .table-stack-lg td {
+      display: block;
+      height: auto;
+      padding-block: --spacing(0.5);
+      border-bottom: 0;
+    }
+
+    .table-stack-lg td[data-label]::before {
+      content: attr(data-label) " ";
+      color: var(--color-ink-muted);
+      font-family: var(--font-sans);
+    }
+  }
 }

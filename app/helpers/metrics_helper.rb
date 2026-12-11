@@ -9,11 +9,25 @@ module MetricsHelper
     format('%.1f d', minutes / 1440.0)
   end
 
+  def effort(minutes)
+    hours, rest = minutes.divmod(60)
+    return "#{rest} min" if hours.zero?
+
+    rest.zero? ? "#{hours} h" : "#{hours} h #{rest} min"
+  end
+
+  def change_from_prior_report(change)
+    return 'Same' if change.zero?
+
+    "#{change.positive? ? 'Up' : 'Down'} #{number_with_delimiter(change.abs)}"
+  end
+
   def duration_since(time)
     format_duration((Time.current - time) / 60)
   end
 
-  def change_line(current:, previous:, n:, previous_n:, kind:, days:) # rubocop:disable Metrics/ParameterLists, Naming/MethodParameterName -- both periods' values and sample sizes; n is the sample size the tile prints
+  def change_line(current:, previous:, n:, previous_n:, kind:, days:, unit: nil) # rubocop:disable Metrics/ParameterLists, Naming/MethodParameterName -- both periods' values and sample sizes; n is the sample size the tile prints
+    return snapshot_change(current, previous, days, unit) if kind == :snapshot
     return 'Too few to trend' if too_few_to_trend?(current, previous, n, previous_n, kind)
     return rate_change(current - previous, days) if kind == :rate
 
@@ -23,8 +37,9 @@ module MetricsHelper
     kind == :duration ? duration_change(pct) : count_change(pct, days)
   end
 
-  def tile_state(provider:, n:) # rubocop:disable Naming/MethodParameterName -- n is the sample size the tile prints
+  def tile_state(provider:, n:, exact: false) # rubocop:disable Naming/MethodParameterName -- n is the sample size the tile prints
     return :not_connected if ProviderConnection.for(provider).sync_state == :not_connected
+    return :ok if exact
     return :empty if n.zero?
     return :few if n < 5
 
@@ -55,6 +70,21 @@ module MetricsHelper
 
   def count_change(pct, days)
     "#{pct.positive? ? 'Up' : 'Down'} #{pct.abs.round}% on prior #{days} days"
+  end
+
+  def snapshot_change(current, previous, days, unit)
+    return 'No earlier report to compare' if current.nil? || previous.nil?
+
+    diff = exact_difference(current, previous)
+    return 'Same as prior' if diff.zero?
+
+    amount = [number_with_delimiter(diff.abs), unit].compact.join(' ')
+    "#{diff.positive? ? 'Up' : 'Down'} #{amount} on prior #{days} days"
+  end
+
+  def exact_difference(current, previous)
+    diff = current.to_d - previous.to_d
+    diff.frac.zero? ? diff.to_i : diff
   end
 
   def rate_change(diff, days)

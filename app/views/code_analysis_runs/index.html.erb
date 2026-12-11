@@ -1,0 +1,67 @@
+<% content_for :title, "Analysis reports" %>
+
+<h1 class="text-lg font-semibold">Analysis reports</h1>
+
+<%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
+  <%= render "shared/filter_bar", filters: @filters, url: code_analysis_runs_path, attribution: false, providers: %w[qlty] %>
+
+  <section id="analysis-reports" class="panel flex flex-col gap-3" aria-labelledby="analysis-reports-title">
+    <h2 id="analysis-reports-title" class="text-md font-semibold">
+      Analysis reports
+      <span class="tabular text-ink-muted"><%= @pagy.count %></span>
+    </h2>
+
+    <% if @runs.empty? %>
+      <p class="text-sm text-ink-muted">No analysis reports <%= between_dates(@filters) %>.</p>
+    <% else %>
+      <table class="table-dense table-stack-lg">
+        <thead>
+          <tr>
+            <th scope="col">Analyzed</th>
+            <th scope="col">Commit</th>
+            <th scope="col" class="lg:text-end">Smells</th>
+            <th scope="col">Change</th>
+            <th scope="col" class="lg:text-end">Duplication</th>
+            <th scope="col" class="lg:text-end">Technical debt</th>
+            <th scope="col" class="lg:text-end">Complexity per 1,000 lines</th>
+            <th scope="col">Pull request</th>
+            <th scope="col" class="lg:text-end">Files</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @runs.each do |run| %>
+            <% change = run.smells_change %>
+            <% pull_request = @pull_requests[run.commit_sha] %>
+            <tr>
+              <td class="whitespace-nowrap"><%= run.analyzed_at.strftime("%b %-d, %H:%M") %></td>
+              <td data-label="Commit" class="font-mono">
+                <%= link_to run.commit_sha.first(7), github_commit_url(run.commit_sha), class: "text-accent underline underline-offset-2" %>
+              </td>
+              <td data-label="Smells" class="tabular lg:text-end"><%= number_with_delimiter(run.smells_count) %></td>
+              <% if change %>
+                <td data-label="Change"><%= change_from_prior_report(change) %></td>
+              <% else %>
+                <td></td>
+              <% end %>
+              <td data-label="Duplication" class="tabular lg:text-end"><%= number_with_delimiter(run.duplication_smells_count) %></td>
+              <td data-label="Technical debt" class="tabular lg:text-end"><%= effort(run.debt_minutes) %></td>
+              <% if run.lines.positive? %>
+                <td data-label="Complexity per 1,000 lines" class="tabular lg:text-end"><%= number_with_precision(run.complexity * 1000.0 / run.lines, precision: 1) %></td>
+              <% else %>
+                <td></td>
+              <% end %>
+              <% if pull_request %>
+                <td data-label="Pull request"><%= link_to_pull_request(pull_request) %></td>
+              <% else %>
+                <td></td>
+              <% end %>
+              <td data-label="Files" class="tabular lg:text-end"><%= number_with_delimiter(run.files_count) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <%= render "shared/pagination", pagy: @pagy %>
+    <% end %>
+  </section>
+<% end %>

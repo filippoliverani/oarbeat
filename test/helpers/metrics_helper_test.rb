@@ -40,4 +40,21 @@ class MetricsHelperTest < ActionView::TestCase
 
     assert_equal 'Up 25 points on prior 30 days', line
   end
+
+  test 'a change between two exact readings is stated as their difference, and equal readings read as the same' do
+    lines = [
+      snapshot_line(190, 186), snapshot_line(181, 186), snapshot_line(186, 186),
+      snapshot_line(285, 288, unit: 'h'), snapshot_line(115.3, 114.7),
+      snapshot_line(190, 186, n: 2, previous_n: 1), snapshot_line(190, nil)
+    ]
+
+    assert_equal ['Up 4 on prior 30 days', 'Down 5 on prior 30 days', 'Same as prior', 'Down 3 h on prior 30 days',
+                  'Up 0.6 on prior 30 days', 'Up 4 on prior 30 days', 'No earlier report to compare'], lines
+  end
+
+  private
+
+  def snapshot_line(current, previous, unit: nil, n: 5, previous_n: 5) # rubocop:disable Naming/MethodParameterName -- n is change_line's own keyword
+    change_line(current:, previous:, n:, previous_n:, kind: :snapshot, unit:, days: 30)
+  end
 end

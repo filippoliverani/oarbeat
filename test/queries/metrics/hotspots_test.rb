@@ -3,7 +3,7 @@
 require 'test_helper'
 
 module Metrics
-  class HotspotsTest < ActiveSupport::TestCase
+  class HotspotsTest < ActiveSupport::TestCase # rubocop:disable Metrics/ClassLength -- one test per planned Verify entry of M5 and the Qlty plan
     setup do
       travel_to Time.utc(2026, 12, 10, 12)
     end
@@ -87,6 +87,41 @@ module Metrics
       assert_equal [2, 1], [result.merged_count, result.count]
     end
 
+    test 'ranks hotspots by lines changed times complexity' do
+      track_repository
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [200, 100], 'b.rb' => [60, 40] })
+      analyzed('a.rb', complexity: 10, smells: 0, debt_minutes: 0)
+      analyzed('b.rb', complexity: 80, smells: 2, debt_minutes: 650)
+
+      rows = hotspots.call.rows
+
+      assert_equal([['b.rb', 80, 2, 650, 8000, 'F'], ['a.rb', 10, 0, 0, 3000, 'A']],
+                   rows.map { [it.path, it.complexity, it.smells, it.debt_minutes, it.rank, it.rating] })
+    end
+
+    test 'ranks a file that is not analyzed after every analyzed file, by lines changed' do
+      track_repository
+      merged_with_files(1, Time.utc(2026, 11, 5), files: {
+                          'view.erb' => [900, 0], 'spec.rb' => [500, 0], 'c.rb' => [10, 0]
+                        })
+      analyzed('c.rb', complexity: 0)
+
+      rows = hotspots.call.rows
+
+      assert_equal([['c.rb', 0, 0, 'A'], ['view.erb', nil, nil, nil], ['spec.rb', nil, nil, nil]],
+                   rows.map { [it.path, it.complexity, it.rank, it.rating] })
+    end
+
+    test 'a file analyzed in another repository gives a hotspot no complexity' do
+      track_repository
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [10, 0] })
+      analyzed('a.rb', complexity: 40, repository: 'other/repo')
+
+      rows = hotspots.call.rows
+
+      assert_equal([['a.rb', nil]], rows.map { [it.path, it.complexity] })
+    end
+
     private
 
     def hotspots(**scope)
@@ -100,6 +135,14 @@ module Metrics
         pull_request.pull_request_files.create!(path:, additions:, deletions:)
       end
       pull_request
+    end
+
+    def track_repository
+      ProviderConnection.create!(provider: 'github', enabled: true, settings: { 'repo' => 'acme/shop' })
+    end
+
+    def analyzed(path, complexity:, smells: 0, debt_minutes: 0, repository: 'acme/shop')
+      AnalyzedFile.create!(repository:, path:, complexity:, smells:, debt_minutes:)
     end
 
     def deploy(external_id, at:, is_rollback: false)

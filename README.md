@@ -20,6 +20,7 @@ Oarbeat is a work in progress. This is what works today:
 - A Delivery page with how often the team deploys, the lead time for changes, the change failure rate, the time to restore, the rework rate and the beat strip, a timeline of production deploys and incidents.
 - A Flow page with the cycle time breakdown (coding, pickup, review and deploy), time to first review, review rounds, reviewer load and the PRs waiting for a review.
 - A Code health page with PR size against a threshold you set, 14-day churn and the attribution split.
+- Ingestion of Qlty code analysis reports pushed by CI after each main build: Code health shows smells, technical debt and complexity per 1,000 lines over time with the list of reports behind them, and Hotspots ranks files by lines changed times complexity with each file's complexity, smells and rating.
 - Attribution rules in Settings that mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins.
 - A Deploys page that lists each deploy with the pull requests it shipped, and a pull request list behind every number.
 
@@ -82,6 +83,42 @@ Datadog is optional. Without it, the change failure rate counts rollbacks only. 
 Jira is optional. Coding time runs from the first commit to the PR being opened; with Jira it starts when the issue moves to an in-progress status, if that is earlier. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
 
 Pull requests stored before 14-day churn and PR labels existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
+
+## Connecting Qlty
+
+Qlty is optional. With it, Hotspots ranks files by lines changed times complexity, and Code health shows the smells, technical debt and complexity of the main branch over time.
+
+The Qlty CLI runs in your CI, and Oarbeat needs no Qlty account. After each main build, CI posts one report to the webhook URL on the Qlty row. Set up the row with a webhook token you choose, leave the branch empty for `main`, and enable it. There is nothing to poll and no backfill: the data starts with the first report.
+
+The report is JSON, version 1:
+
+```json
+{
+  "version": 1,
+  "repository": "acme/shop",
+  "commit_sha": "4f0c2a9d1e7b3a5c6d8e9f00112233445566778a",
+  "branch": "main",
+  "analyzed_at": "2026-12-11T10:25:00Z",
+  "duplication_smells": 39,
+  "files": [
+    { "path": "app/models/user.rb", "complexity": 22, "smells": 1, "debt_minutes": 17, "lines": 180 }
+  ]
+}
+```
+
+- `repository` is the GitHub full name and must match the repository on the GitHub connection, in any letter case. A report for another repository or another branch is stored and ignored.
+- `complexity` is the file's cognitive complexity, `lines` its lines of code, `smells` the number of Qlty smells in it and `debt_minutes` the sum of their effort minutes. A file with smells and no metrics has `complexity` and `lines` set to `null`.
+- A smell counts once, in the file of its first location: a duplication across three files adds 1 to one file's `smells`, not 3.
+- `duplication_smells` is the number of duplication smells across the repository. They are included in the files' `smells`, so it is never more than their sum. A report with more is stored and fails processing.
+
+Oarbeat answers 202 when the report is stored (a report repeated for the same repository and commit is ignored), 401 for a wrong or missing token, 400 when the body is not JSON or `repository`, `commit_sha` or `analyzed_at` is missing or unreadable, and 404 when the Qlty connection is missing or turned off. A 202 means stored, not read: a report Oarbeat cannot read stays stored as a failed event.
+
+```sh
+curl -X POST "$OARBEAT_URL/webhooks/qlty" \
+  -H "X-Oarbeat-Token: $OARBEAT_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data @report.json
+```
 
 ## Deploying to Heroku
 

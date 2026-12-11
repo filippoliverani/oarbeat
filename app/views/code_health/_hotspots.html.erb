@@ -1,9 +1,15 @@
 <% state = tile_state(provider: "github", n: result.rows.size) %>
 <% peak = result.rows.first&.lines_changed.to_f %>
+<% analyzed = result.analyzed_at.present? %>
+<% peak_rank = result.rows.filter_map(&:rank).max.to_f %>
 <section id="hotspots" class="panel flex flex-col gap-3" aria-labelledby="hotspots-title">
   <div>
     <h2 id="hotspots-title" class="text-md font-semibold">Hotspots</h2>
-    <p class="text-sm text-ink-muted">Files changed most in this range, with the failed deploys that shipped a change to them. A link to look into, not a cause.</p>
+    <% if analyzed %>
+      <p class="text-sm text-ink-muted">Files that change a lot and are hard to follow come first: lines changed in this range times complexity. Failed deploys are the ones that shipped a change to the file. A link to look into, not a cause.</p>
+    <% else %>
+      <p class="text-sm text-ink-muted">Files changed most in this range, with the failed deploys that shipped a change to them. A link to look into, not a cause.</p>
+    <% end %>
   </div>
 
   <% case state %>
@@ -24,36 +30,73 @@
       </p>
     <% end %>
   <% else %>
-    <p class="text-sm text-ink-muted">Top <%= result.rows.size %> of <%= pluralize(result.file_count, "file") %>, from <%= pluralize(result.count, "PR") %></p>
-    <table class="table-dense table-stack">
+    <div class="text-sm text-ink-muted">
+      <p>Top <%= result.rows.size %> of <%= pluralize(result.file_count, "file") %>, from <%= pluralize(result.count, "PR") %></p>
+      <% if analyzed %>
+        <p>Complexity, smells and rating are from the Qlty report of <%= result.analyzed_at.strftime("%b %-d") %>.</p>
+      <% end %>
+    </div>
+    <table class="table-dense table-stack-lg">
       <thead>
         <tr>
           <th scope="col">File</th>
-          <th scope="col" class="sm:text-end">Lines changed</th>
+          <% if analyzed %>
+            <th scope="col" class="max-lg:hidden">Rank</th>
+          <% end %>
+          <th scope="col" class="lg:text-end">Lines changed</th>
           <th scope="col">PRs</th>
-          <th scope="col" class="sm:text-end">Deploys</th>
-          <th scope="col" class="sm:text-end">Failed deploys</th>
+          <% if analyzed %>
+            <th scope="col" class="lg:text-end">Complexity</th>
+            <th scope="col" class="lg:text-end">Smells</th>
+            <th scope="col" class="lg:text-center">Rating</th>
+          <% end %>
+          <th scope="col" class="lg:text-end">Deploys</th>
+          <th scope="col" class="lg:text-end">Failed deploys</th>
         </tr>
       </thead>
       <tbody>
-        <% result.rows.each do |row| %>
+        <% result.rows.each.with_index(1) do |row, position| %>
           <% directory, file = File.split(row.path) %>
           <tr>
-            <td class="font-mono break-all"><% unless directory == "." %><span class="text-ink-muted"><%= directory %>/</span><% end %><%= file %></td>
-            <td data-label="Lines changed" class="sm:text-end">
-              <span class="inline-flex items-center gap-2">
+            <td class="font-mono wrap-anywhere"><% unless directory == "." %><span class="text-ink-muted"><% directory.split("/").each do |part| %><%= part %>/<wbr><% end %></span><% end %><%= file %></td>
+            <% if analyzed %>
+              <td data-label="Rank" class="max-lg:hidden">
                 <span class="block w-16" aria-hidden="true">
-                  <span class="block h-2 rounded-r-sm bg-ink-muted" style="width: <%= peak.zero? ? 0 : (row.lines_changed / peak * 100).round(1) %>%"></span>
+                  <% if row.rank %>
+                    <span class="block h-2 rounded-r-sm bg-ink-muted" style="width: <%= peak_rank.zero? ? 0 : (row.rank / peak_rank * 100).round(1) %>%"></span>
+                  <% end %>
                 </span>
-                <span class="tabular min-w-14 text-end"><%= number_with_delimiter(row.lines_changed) %></span>
-              </span>
-            </td>
+                <span class="sr-only"><%= position %></span>
+              </td>
+              <td data-label="Lines changed" class="tabular lg:text-end"><%= number_with_delimiter(row.lines_changed) %></td>
+            <% else %>
+              <td data-label="Lines changed" class="lg:text-end">
+                <span class="inline-flex items-center gap-2">
+                  <span class="block w-16" aria-hidden="true">
+                    <span class="block h-2 rounded-r-sm bg-ink-muted" style="width: <%= peak.zero? ? 0 : (row.lines_changed / peak * 100).round(1) %>%"></span>
+                  </span>
+                  <span class="tabular min-w-14 text-end"><%= number_with_delimiter(row.lines_changed) %></span>
+                </span>
+              </td>
+            <% end %>
             <td class="whitespace-nowrap">
               <%= link_to "See #{pluralize(row.pull_request_count, "PR")}", pull_requests_path(filters.to_query.merge(path: row.path)),
                     class: "text-accent underline underline-offset-2" %>
             </td>
-            <td data-label="Deploys" class="tabular sm:text-end"><%= row.deploy_count %></td>
-            <td data-label="Failed deploys" class="sm:text-end">
+            <% if analyzed %>
+              <% if row.analyzed? %>
+                <td data-label="Complexity" class="tabular lg:text-end"><%= row.complexity ? number_with_delimiter(row.complexity) : "None" %></td>
+                <td data-label="Smells" class="tabular lg:text-end"><%= number_with_delimiter(row.smells) %></td>
+                <td data-label="Rating" class="lg:text-center">
+                  <span class="inline-block min-w-6 rounded-control border border-hairline px-1 text-center text-ink"
+                        title="<%= pluralize(row.debt_minutes, "minute") %> of technical debt"><%= row.rating %></span>
+                </td>
+              <% else %>
+                <td colspan="3" class="text-ink-muted lg:text-center">Not analyzed</td>
+              <% end %>
+            <% end %>
+            <td data-label="Deploys" class="tabular lg:text-end"><%= row.deploy_count %></td>
+            <td data-label="Failed deploys" class="lg:text-end">
               <span class="inline-flex items-center gap-2">
                 <span class="tabular"><%= row.failed_deploy_count %></span>
                 <span class="flex w-16 items-center gap-1">
@@ -68,5 +111,20 @@
         <% end %>
       </tbody>
     </table>
+    <% if analyzed %>
+      <% limits = CodeRating::LIMITS.map { |letter, minutes| "#{letter} up to #{minutes < 60 ? pluralize(minutes, "minute") : pluralize(minutes / 60, "hour")}" } %>
+      <details class="text-sm">
+        <summary class="w-fit cursor-pointer py-3.5 text-ink-muted hover:text-ink sm:py-2">How files are ranked</summary>
+        <p class="max-w-prose text-ink-muted">
+          Rank is lines changed in this range times complexity. Complexity is Qlty's cognitive complexity for the file:
+          how hard its control flow is to follow. A file with no branching has complexity 0. Smells are Qlty's findings
+          in the file: duplication, or structure over a threshold. Rating comes from the file's technical debt, Qlty's
+          estimate of the time to fix its smells: <%= limits.join(", ") %>, F above. Oarbeat sets these steps; they are
+          not Qlty Cloud's ratings. Most files are A, and a file whose complexity is over 50 is a C or lower from that
+          alone. Rating does not affect the order. Files with no complexity from Qlty, such as specs, templates and data
+          files, are listed last, by lines changed.
+        </p>
+      </details>
+    <% end %>
   <% end %>
 </section>
