@@ -19,6 +19,28 @@ module InProgressHelper
     "No issues are in progress. Issues in #{Issue.in_progress_statuses.to_sentence} are listed here."
   end
 
+  CI_GLYPHS = {
+    'failing' => ['text-status-critical',
+                  '<path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/>'],
+    'running' => ['text-ink-muted',
+                  '<circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5" ' \
+                  'stroke-dasharray="3 2"/>'],
+    'passed' => ['text-status-good', '<path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/>']
+  }.freeze
+
+  # A status mark, icon and label, for a PR's CI state; failing needs someone, so it carries the attention weight.
+  def ci_mark(state)
+    color, shape = CI_GLYPHS.fetch(state)
+    attention = state == 'failing'
+    icon = tag.svg(shape.html_safe, class: "size-4 shrink-0 self-center #{color}", # rubocop:disable Rails/OutputSafety -- constant markup above
+                                    viewBox: '0 0 16 16', 'aria-hidden': true)
+    tag.span(class: ['inline-flex items-baseline gap-1 whitespace-nowrap',
+                     attention ? 'font-medium text-ink' : 'text-ink-muted'],
+             data: { attention: (true if attention) }) do
+      safe_join([icon, t("ci_states.#{state}")])
+    end
+  end
+
   private
 
   def pull_requests_clause(work)
