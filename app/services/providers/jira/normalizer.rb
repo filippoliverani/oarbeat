@@ -3,8 +3,6 @@
 module Providers
   module Jira
     class Normalizer < BaseNormalizer
-      DEFAULT_IN_PROGRESS_STATUSES = 'In Progress'
-
       handle 'jira:issue_created', with: :issue_created
       handle 'jira:issue_updated', with: :issue_event
       handle 'issue:polled', with: :polled_issue
@@ -90,8 +88,7 @@ module Providers
       end
 
       def in_progress_statuses
-        @in_progress_statuses ||= connection.setting('in_progress_statuses', DEFAULT_IN_PROGRESS_STATUSES)
-                                            .split(',').map(&:strip)
+        @in_progress_statuses ||= Issue.in_progress_statuses
       end
     end
   end
