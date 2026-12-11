@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class FlowControllerTest < ActionDispatch::IntegrationTest
+class FlowControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- one test per planned Verify entry
   setup do
     travel_to Time.utc(2026, 12, 9, 12)
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
@@ -91,7 +91,85 @@ class FlowControllerTest < ActionDispatch::IntegrationTest
     assert_select '#cycle-time p a', text: 'Open Settings'
   end
 
+  test 'the PRs with no issue tile shows the share, its sample and a link to those pull requests' do
+    connect_jira
+    sign_in_as(users(:bob))
+    [nil, nil, 'OAR-1', 'OAR-2', 'OAR-3'].each.with_index(1) do |key, number|
+      pull_request(number, opened_at: Time.utc(2026, 12, 1, 9), merged_at: Time.utc(2026, 12, 2, 9), state: 'merged',
+                           jira_issue_key: key)
+    end
+
+    get flow_path(range: '30d')
+
+    assert_select '#tile-prs-with-no-issue .figure', '40%'
+    assert_select '#tile-prs-with-no-issue', text: /2 of 5 merged PRs/
+    assert_select '#tile-prs-with-no-issue a[href=?]', '/pull_requests?no_issue=true&range=30d',
+                  text: 'See 2 PRs with no issue'
+  end
+
+  test 'without a Jira connection Flow shows one line asking to connect Jira and no issue tile' do
+    sign_in_as(users(:bob))
+
+    get flow_path
+
+    assert_select 'p', text: /Connect Jira to see/, count: 1
+    assert_select '#tile-prs-with-no-issue', count: 0
+  end
+
+  test 'the bounced issues tile shows the share of completed issues that bounced and links to them' do
+    connect_jira
+    sign_in_as(users(:bob))
+    5.times do |index|
+      issue = Issue.create!(external_id: "OAR-#{index}", status: 'Done', completed_at: Time.utc(2026, 12, 5))
+      issue.status_changes.create!(external_id: "#{index}-1", from_status: 'To Do', to_status: 'In Progress',
+                                   changed_at: Time.utc(2026, 12, 2))
+      next unless index < 2
+
+      issue.status_changes.create!(external_id: "#{index}-2", from_status: 'In Progress', to_status: 'To Do',
+                                   changed_at: Time.utc(2026, 12, 3))
+    end
+
+    get flow_path(range: '30d')
+
+    assert_select '#tile-bounced-issues .figure', '40%'
+    assert_select '#tile-bounced-issues', text: /2 of 5 issues completed/
+    assert_select '#tile-bounced-issues a[href=?]', '/issues?bounced=true&range=30d', text: 'See 2 bounced issues'
+  end
+
+  test 'time in status lists each status with its median in the duration format and links to the issues behind it' do
+    connect_jira
+    sign_in_as(users(:bob))
+    issue = Issue.create!(external_id: 'OAR-1', status: 'Done', completed_at: Time.utc(2026, 12, 5, 10))
+    [['To Do', Time.utc(2026, 12, 2, 9)], ['In Progress', Time.utc(2026, 12, 2, 10)],
+     ['Done', Time.utc(2026, 12, 5, 10)]].each_with_index do |(to_status, changed_at), index|
+      issue.status_changes.create!(external_id: index.to_s, to_status:, changed_at:)
+    end
+
+    get flow_path(range: '30d')
+
+    assert_equal([['To Do', '60 min'], ['In Progress', '3.0 d']],
+                 css_select('#time-in-status tbody tr').map { |row| row.css('td').first(2).map { it.text.strip } })
+    assert_select '#time-in-status a[href=?]', '/issues?range=30d', text: 'See 1 completed issue'
+  end
+
+  test 'time in status says when no completed issue has status history and links to every completed issue' do
+    connect_jira
+    sign_in_as(users(:bob))
+    Issue.create!(external_id: 'OAR-1', status: 'Done', completed_at: Time.utc(2026, 12, 5, 10))
+    Issue.create!(external_id: 'OAR-2', status: 'Done', completed_at: Time.utc(2026, 12, 6, 10))
+
+    get flow_path(range: '30d')
+
+    assert_select '#time-in-status', text: /No issue completed between Nov 10 and Dec 9 has status history/
+    assert_select '#time-in-status a[href=?]', '/issues?range=30d', text: 'See 2 completed issues'
+  end
+
   private
+
+  def connect_jira
+    ProviderConnection.create!(provider: 'jira', enabled: true, last_synced_at: 5.minutes.ago,
+                               settings: { 'project_key' => 'OAR' })
+  end
 
   def reviewed_by_carol_and_dave
     first = pull_request(1, opened_at: Time.utc(2026, 12, 1, 10), first_reviewed_at: Time.utc(2026, 12, 1, 12))

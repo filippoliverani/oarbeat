@@ -25,6 +25,12 @@ class PeopleController < ApplicationController
     @jira_connected = ProviderConnection.for('jira').sync_state != :not_connected
     @jira_matched = JiraIdentity.mapped_to(@login).exists?
     @rules_exist = AttributionRule.exists?
+    load_in_progress if @jira_matched
+  end
+
+  def load_in_progress
+    @stale_after = ProviderConnection.stale_after
+    @in_progress = WorkInProgress.new(stale_after: @stale_after, assignee_login: @login).call
   end
 
   def contributor?

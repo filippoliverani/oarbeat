@@ -60,4 +60,13 @@ class ProviderConnectionTest < ActiveSupport::TestCase
 
     assert_equal(['abcd', nil, nil], %w[api_key app_key webhook_token].map { connection.credential_ending(it) })
   end
+
+  test 'the stale threshold defaults to 5 days and never goes below 1' do
+    connection = ProviderConnection.create!(provider: 'jira')
+    default = ProviderConnection.stale_after
+
+    connection.update!(settings: { 'stale_after_days' => '0' })
+
+    assert_equal [5.days, 1.day], [default, ProviderConnection.stale_after]
+  end
 end

@@ -23,6 +23,7 @@ class PullRequestsController < ApplicationController # rubocop:disable Metrics/C
     relation = relation.where(id: reviewed_by_reviewer) if reviewer
     relation = relation.where("#{LOC_SQL} > ?", over_loc) if over_loc
     relation = relation.where(id: touching_path) if path
+    relation = relation.without_issue.by_contributors if params[:no_issue] == 'true'
     relation
   end
 

@@ -2,12 +2,20 @@
 
 module Providers
   module Github
-    class Normalizer < BaseNormalizer
+    class Normalizer < BaseNormalizer # rubocop:disable Metrics/ClassLength -- one normalizer for every GitHub event type; the CI row builders live in CommitCheckRows
+      NEWER_HEAD_OR_EARLIER_PUSH = <<~SQL.squish
+        (head_sha IS DISTINCT FROM :sha AND (head_pushed_at IS NULL OR head_pushed_at < :at))
+        OR (head_sha = :sha AND head_pushed_at > :at)
+      SQL
+
       handle 'pull_request', with: :pull_request
       handle 'pull_request_review', with: :pull_request_review
       handle 'pull_request_commits', with: :pull_request_commits
       handle 'deployment_commits', with: :deployment_commits
       handle 'pull_request_files', with: :pull_request_files
+      handle 'check_run', with: :check_run
+      handle 'status', with: :commit_status
+      handle 'commit_checks', with: :commit_checks
 
       def call(event)
         return :ignored if foreign_repository?(event.payload)
@@ -64,6 +72,23 @@ module Providers
               .update_all(deployment_id: deployment.id) # rubocop:disable Rails/SkipsModelValidations -- one statement links the whole range
       end
 
+      def check_run(payload)
+        run = payload.fetch('check_run')
+        return :ignored unless run['completed_at'] || run['started_at']
+
+        CommitCheck.record([CommitCheckRows.check_run(run, run['head_sha'])])
+      end
+
+      def commit_status(payload)
+        CommitCheck.record([CommitCheckRows.status(payload, payload['sha'])])
+      end
+
+      def commit_checks(payload)
+        sha = payload['sha']
+        CommitCheck.record(Array(payload['check_runs']).map { CommitCheckRows.check_run(it, sha) } +
+                           Array(payload['statuses']).map { CommitCheckRows.status(it, sha) })
+      end
+
       def upsert_commit(commit, pull_request_id: nil)
         attributes = {
           sha: commit['sha'], pull_request_id:, message: commit.dig('commit', 'message'),
@@ -74,7 +99,27 @@ module Providers
       end
 
       def upsert_pull_request(pull_request)
-        upsert(PullRequest, pull_request_attributes(pull_request), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
+        attributes = pull_request_attributes(pull_request)
+        record = upsert(PullRequest, attributes, unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
+        clear_removed_issue_key(record, pull_request, attributes[:jira_issue_key])
+        record_head(record, pull_request)
+        record
+      end
+
+      def record_head(record, pull_request)
+        sha = pull_request.dig('head', 'sha')
+        at = pull_request['updated_at']
+        return if sha.blank? || at.blank?
+
+        PullRequest.where(id: record.id).where(NEWER_HEAD_OR_EARLIER_PUSH, sha:, at:)
+                   .update_all(head_sha: sha, head_pushed_at: at) # rubocop:disable Rails/SkipsModelValidations -- one guarded statement orders head commits whatever the processing order
+      end
+
+      def clear_removed_issue_key(record, pull_request, extracted_key)
+        return unless pull_request.key?('head') || pull_request.key?('title')
+        return if extracted_key || record.jira_issue_key.nil?
+
+        record.update_columns(jira_issue_key: nil) # rubocop:disable Rails/SkipsModelValidations -- a PR that lost its key must lose it, which upsert drops
       end
 
       def pull_request_attributes(pull_request) # rubocop:disable Metrics/MethodLength, Metrics/AbcSize -- one entry per mapped column
@@ -87,8 +132,13 @@ module Providers
           additions: pull_request['additions'], deletions: pull_request['deletions'],
           changed_files: pull_request['changed_files'], opened_at: pull_request['created_at'],
           draft: pull_request['draft'], labels: pull_request['labels']&.pluck('name'),
-          jira_issue_key: PullRequest.extract_jira_issue_key(head_branch, pull_request['title'])
+          jira_issue_key: PullRequest.extract_jira_issue_key(head_branch, pull_request['title'],
+                                                             project_key: jira_project_key)
         }
+      end
+
+      def jira_project_key
+        @jira_project_key ||= ProviderConnection.for('jira').setting('project_key')
       end
 
       def foreign_repository?(payload)

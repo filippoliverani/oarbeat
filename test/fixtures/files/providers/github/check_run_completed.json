@@ -1,0 +1,23 @@
+{
+  "action": "completed",
+  "check_run": {
+    "id": 4001001,
+    "head_sha": "aa218f56b14c9653891f9e74264a383fa43fefbd",
+    "node_id": "CR_kwDOABCD0s8AAAAA",
+    "external_id": "",
+    "url": "https://api.github.com/repos/acme/shop/check-runs/4001001",
+    "html_url": "https://github.com/acme/shop/runs/4001001",
+    "status": "completed",
+    "conclusion": "failure",
+    "started_at": "2026-12-04T10:02:00Z",
+    "completed_at": "2026-12-04T10:09:30Z",
+    "name": "test",
+    "check_suite": { "id": 5001001 },
+    "app": { "id": 15368, "slug": "github-actions", "name": "GitHub Actions" },
+    "pull_requests": [
+      { "id": 2001002, "number": 43, "head": { "ref": "delivery-estimate", "sha": "aa218f56b14c9653891f9e74264a383fa43fefbd" } }
+    ]
+  },
+  "repository": { "id": 1296269, "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5", "name": "shop", "full_name": "acme/shop", "private": true },
+  "sender": { "login": "github-actions[bot]", "id": 41898282, "type": "Bot" }
+}

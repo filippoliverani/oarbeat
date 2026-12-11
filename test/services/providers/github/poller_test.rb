@@ -92,9 +92,112 @@ module Providers
         assert_equal(expected, envelopes.map { [it[:external_id], it[:payload]['commits']] })
       end
 
+      test "a poll emits one commit checks event for each open pull request's head commit, " \
+           'with its check runs and statuses, and none for merged ones' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        open_pull_request(1, head_sha: 'h1')
+        PullRequest.create!(external_id: 'pr-2', number: 2, state: 'merged', head_sha: 'h2')
+        stub_checks('h1')
+
+        checks = poll(since: Time.utc(2026, 12, 7)).select { it[:event_type] == 'commit_checks' }
+
+        assert_equal [{ 'sha' => 'h1',
+                        'check_runs' => [{ 'id' => 7, 'name' => 'test', 'status' => 'completed',
+                                           'conclusion' => 'failure', 'started_at' => '2026-12-08T10:00:00Z',
+                                           'completed_at' => '2026-12-08T10:05:00Z' }],
+                        'statuses' => [{ 'id' => 8, 'context' => 'ci/lint', 'state' => 'success',
+                                         'updated_at' => '2026-12-08T10:03:00Z' }] }],
+                     checks.pluck(:payload)
+      end
+
+      test 'polling twice with unchanged CI results ingests nothing new' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        open_pull_request(1, head_sha: 'h1')
+        stub_checks('h1')
+        poll(since: Time.utc(2026, 12, 7))
+
+        assert_no_difference -> { ProviderEvent.count } do
+          poll(since: Time.utc(2026, 12, 7))
+        end
+      end
+
+      test 'a token that cannot read check runs still gets the statuses and the poll does not fail' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        open_pull_request(1, head_sha: 'h1')
+        stub_checks('h1', check_runs_status: 403)
+
+        checks = poll(since: Time.utc(2026, 12, 7)).find { it[:event_type] == 'commit_checks' }
+
+        assert_equal [[], ['ci/lint']], [checks[:payload]['check_runs'], checks[:payload]['statuses'].pluck('context')]
+      end
+
+      test 'a token that cannot read commit statuses still gets the check runs and the poll does not fail' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        open_pull_request(1, head_sha: 'h1')
+        stub_checks('h1', statuses_status: 403)
+
+        checks = poll(since: Time.utc(2026, 12, 7)).find { it[:event_type] == 'commit_checks' }
+
+        assert_equal [['test'], []], [checks[:payload]['check_runs'].pluck('name'), checks[:payload]['statuses']]
+      end
+
+      test 'a head commit GitHub cannot resolve emits no event and does not fail the poll' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        open_pull_request(1, head_sha: 'h1')
+        stub_checks('h1', check_runs_status: 422, statuses_status: 422)
+
+        envelopes = poll(since: Time.utc(2026, 12, 7))
+
+        assert_empty(envelopes.select { it[:event_type] == 'commit_checks' })
+      end
+
+      test 'a rate limit on check runs is raised' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        open_pull_request(1, head_sha: 'h1')
+        fake_http.stub_get("#{API}/commits/h1/check-runs",
+                           status: 403, body: { 'message' => 'API rate limit exceeded' },
+                           headers: { 'X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => '1796000000' })
+
+        assert_raises(RateLimited) { poll(since: Time.utc(2026, 12, 7)) }
+      end
+
+      test 'a failed status call still ingests the deploy commits of the same poll' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{API}/compare/aaa...bbb", body: { 'commits' => [{ 'sha' => 'bbb' }] })
+        deploy('v1', sha: 'aaa', at: Time.utc(2026, 12, 1))
+        deploy('v2', sha: 'bbb', at: Time.utc(2026, 12, 2))
+        open_pull_request(1, head_sha: 'h1')
+        stub_checks('h1', statuses_status: 500)
+
+        assert_raises(ApiError) { poll(since: Time.utc(2026, 12, 7)) }
+        assert_equal 2, ProviderEvent.where(event_type: 'deployment_commits').count
+      end
+
       private
 
       attr_reader :connection
+
+      def open_pull_request(number, head_sha:)
+        PullRequest.create!(external_id: "pr-#{number}", number:, state: 'open', head_sha:)
+      end
+
+      def stub_checks(sha, check_runs_status: 200, statuses_status: 200)
+        fake_http.stub_get("#{API}/commits/#{sha}/check-runs",
+                           status: check_runs_status, body: { 'total_count' => 1, 'check_runs' => [check_run] })
+        fake_http.stub_get("#{API}/commits/#{sha}/status",
+                           status: statuses_status,
+                           body: { 'state' => 'success', 'total_count' => 1, 'statuses' => [commit_status] })
+      end
+
+      def check_run
+        { 'id' => 7, 'name' => 'test', 'status' => 'completed', 'conclusion' => 'failure',
+          'started_at' => '2026-12-08T10:00:00Z', 'completed_at' => '2026-12-08T10:05:00Z', 'app' => { 'id' => 1 } }
+      end
+
+      def commit_status
+        { 'id' => 8, 'context' => 'ci/lint', 'state' => 'success', 'created_at' => '2026-12-08T10:01:00Z',
+          'updated_at' => '2026-12-08T10:03:00Z' }
+      end
 
       def poll(since:)
         poller = Poller.new(connection)

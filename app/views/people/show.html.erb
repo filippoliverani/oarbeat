@@ -24,6 +24,19 @@
   <section id="as-author" class="panel flex flex-col gap-4" aria-labelledby="as-author-title">
     <h2 id="as-author-title" class="text-md font-semibold">As author</h2>
 
+    <% if @in_progress %>
+      <% issue_count = @in_progress.issues.size %>
+      <p id="in-progress-line" class="text-sm">
+        <% if issue_count.zero? %>
+          No issues in progress.
+        <% else %>
+          <%= in_progress_issues_clause(@in_progress, @stale_after.in_days.to_i) %>
+          <%= link_to "See #{pluralize(issue_count, "issue")} in progress", in_progress_path(q.merge(assignee: @login)),
+                class: "text-accent underline underline-offset-2" %>
+        <% end %>
+      </p>
+    <% end %>
+
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
       <%= render "people/stat",
             label: "PRs merged", value: pr_size.count, n: pr_size.count, unit: "PR",

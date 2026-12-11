@@ -11,7 +11,7 @@ You host it yourself, for one team and one repository. People sign in with GitHu
 Oarbeat is a work in progress. This is what works today:
 
 - Sign-in with GitHub, limited to one organization or team.
-- Ingestion of GitHub pull requests, reviews and commits, by webhook and by polling every 15 minutes.
+- Ingestion of GitHub pull requests, reviews, commits and CI results, by webhook and by polling every 15 minutes.
 - Ingestion of Heroku releases, by webhook and by polling every 15 minutes.
 - Ingestion of Datadog monitor alerts as incidents, by webhook, with a poll every 15 minutes that resolves incidents whose monitor is back to OK.
 - Ingestion of Jira issues, by webhook and by polling every 15 minutes, with each issue's full history read to find when work on it started.
@@ -82,11 +82,11 @@ Open Settings after you sign in, then set up each connection with the Set up but
 3. Press "Test connection" on each row.
 4. Start the Heroku backfill, then the GitHub backfill. The order matters, because pull requests are linked to the deploys already stored.
 
-To receive events as they happen, add a webhook in GitHub and in Heroku with the URL shown on each row and the webhook secret you saved. Polling covers both providers every 15 minutes without the webhooks.
+To receive events as they happen, add a webhook in GitHub and in Heroku with the URL shown on each row and the webhook secret you saved. Polling covers both providers every 15 minutes without the webhooks. For CI results as they happen, also tick Check runs and Statuses on the GitHub webhook. A classic personal access token needs the `repo` scope to read check runs on a private repository; a fine-grained token needs Commit statuses: read, and may not be able to read check runs at all. Oarbeat reads CI results for open pull requests only and keeps no history of earlier ones. Open pull requests stored before CI results existed show none until GitHub reports a change to them. Press "Reprocess all events" on the GitHub row to store their head commit, and the next poll fetches their CI results.
 
 Datadog is optional. Without it, the change failure rate counts rollbacks only. To count incidents, enter an API key, an application key and a webhook token on the Datadog row, and the tags that mark a production alert (for example `env:prod`). Then add a webhook in Datadog with the URL, the payload and the custom header shown on that row, and mention it in the monitors that should count. Datadog has no backfill: incidents start with the first alert the webhook receives.
 
-Jira is optional. Coding time runs from the first commit to the PR being opened; with Jira it starts when the issue moves to an in-progress status, if that is earlier. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
+Jira is optional. Coding time runs from the first commit to the PR being opened; with Jira it starts when the issue moves to an in-progress status, if that is earlier. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history. Pull requests stored before the Jira project key was set keep the issue key guessed from their branch name. Press "Reprocess all events" on the GitHub row to link them to the project's issues. Issues stored before status history existed have none. Press "Reprocess all events" on the Jira row to fill it from the stored history; no request is made to Jira.
 
 Pull requests stored before 14-day churn and PR labels existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
 

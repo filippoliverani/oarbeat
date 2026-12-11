@@ -237,6 +237,18 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_select 'h1', 'PRs that changed app/models/user.rb'
   end
 
+  test "the pull request list filtered to no issue lists merged pull requests with no issue key and leaves out bots'" do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10, author: 'carol')
+    merged(2, loc: 10, author: 'carol').update!(jira_issue_key: 'OAR-2')
+    merged(3, loc: 10, author: 'dependabot[bot]')
+    opened(4, at: Time.utc(2026, 12, 2)).update!(author: 'carol')
+
+    get pull_requests_path(range: '30d', no_issue: true)
+
+    assert_equal ['#1'], listed_numbers
+  end
+
   private
 
   def review(pull_request, reviewer)

@@ -4,7 +4,7 @@ require 'test_helper'
 
 module Providers
   module Jira
-    class NormalizerTest < ActiveSupport::TestCase
+    class NormalizerTest < ActiveSupport::TestCase # rubocop:disable Metrics/ClassLength -- one test per planned Verify entry
       STARTED_AT = Time.utc(2026, 12, 3, 10)
       CREATED_AT = Time.utc(2026, 12, 3, 9)
       ALICE_ACCOUNT = '5b10a2844c20165700ede21g'
@@ -117,7 +117,72 @@ module Providers
         assert_equal [nil, nil], Issue.sole.values_at(:assignee, :assignee_account_id)
       end
 
+      test 'a polled issue stores one status change per history entry that changed the status, ' \
+           'with the statuses it left and entered' do
+        normalize fixture('issue_polled'), event_type: 'issue:polled'
+
+        assert_equal [['To Do', 'In Progress', STARTED_AT], ['In Progress', 'Done', Time.utc(2026, 12, 4, 10)]],
+                     history_changes
+      end
+
+      test 'a polled issue with a creation time stores the status it was created in' do
+        normalize fixture('issue_polled'), event_type: 'issue:polled'
+
+        assert_equal [[nil, 'To Do', CREATED_AT]], creation_changes
+      end
+
+      test 'processing the same polled issue twice stores each status change once' do
+        normalize fixture('issue_polled'), event_type: 'issue:polled'
+
+        normalize fixture('issue_polled'), event_type: 'issue:polled'
+
+        assert_equal 3, IssueStatusChange.count
+      end
+
+      test 'a status change delivered by webhook stores no status change and still sets started_at, ' \
+           "and the poll that follows stores it once at the time Jira's history gives" do
+        normalize fixture('issue_updated_in_progress').merge('timestamp' => 1_796_292_030_000)
+
+        assert_equal [0, STARTED_AT + 30.seconds], [IssueStatusChange.count, Issue.sole.started_at]
+
+        normalize fixture('issue_polled'), event_type: 'issue:polled'
+
+        assert_equal([['To Do', 'In Progress', STARTED_AT]],
+                     history_changes.select { |_from, to, _at| to == 'In Progress' })
+      end
+
+      test 'an issue created by webhook and then polled has one creation row, ' \
+           'at the time Jira gives for its creation' do
+        normalize fixture('issue_created')
+        polled = fixture('issue_polled')
+        polled['issue']['fields']['created'] = '2026-12-03T08:59:30.000+0000'
+
+        normalize polled, event_type: 'issue:polled'
+
+        assert_equal [[nil, 'To Do', Time.utc(2026, 12, 3, 8, 59, 30)]], creation_changes
+      end
+
+      test 'an older polled payload processed after a newer one removes no status change' do
+        normalize fixture('issue_polled'), event_type: 'issue:polled'
+        older = fixture('issue_polled')
+        older['changelog'] = older['changelog'].first(2)
+        older['issue']['fields'].merge!('status' => { 'name' => 'In Progress' }, 'resolutiondate' => nil)
+
+        normalize older, event_type: 'issue:polled'
+
+        assert_equal 2, history_changes.size
+      end
+
       private
+
+      def history_changes
+        IssueStatusChange.where.not(external_id: 'created').order(:changed_at)
+                         .pluck(:from_status, :to_status, :changed_at)
+      end
+
+      def creation_changes
+        IssueStatusChange.where(external_id: 'created').pluck(:from_status, :to_status, :changed_at)
+      end
 
       def normalize(payload, event_type: payload['webhookEvent'])
         Normalizer.new.call(ProviderEvent.new(provider: 'jira', event_type:, payload:))

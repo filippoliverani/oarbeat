@@ -1,0 +1,131 @@
+<% title = assignee ? "In progress: #{assignee}" : "In progress" %>
+<% content_for :title, title %>
+<% jira_connected = ProviderConnection.for("jira").sync_state != :not_connected %>
+<% github_connected = ProviderConnection.for("github").sync_state != :not_connected %>
+<% statuses = Issue.in_progress_statuses.to_sentence %>
+<% own_login = Current.user&.github_login %>
+<% own_match = own_login.present? && JiraIdentity.mapped_to(own_login).exists? %>
+<% filtered = stale? || assignee %>
+
+<h1 class="text-lg font-semibold"><%= title %></h1>
+
+<div class="mt-4 flex flex-col gap-6">
+  <div class="flex flex-col gap-1">
+    <% lead = in_progress_lead(@work, stale_days: @stale_days, jira_connected:) %>
+    <%= tag.p(lead) if lead.present? %>
+    <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted"><%= render "shared/freshness", providers: %w[github jira] %></p>
+  </div>
+
+  <% if jira_connected %>
+    <%= form_with url: in_progress_path, method: :get, class: "flex flex-wrap items-end gap-x-6 gap-y-3",
+          data: { controller: "autosubmit", action: "change->autosubmit#submit" } do |form| %>
+      <% @filters.to_query.each do |name, value| %>
+        <%= hidden_field_tag name, value, id: nil %>
+      <% end %>
+      <div class="segmented flex-wrap" role="radiogroup" aria-label="Show">
+        <label><%= form.radio_button :stale, "", checked: !stale? %>All <span class="tabular ms-1"><%= @work.issues.size %></span></label>
+        <label><%= form.radio_button :stale, "true", checked: stale? %>No recent PR activity <span class="tabular ms-1"><%= @work.stale_count %></span></label>
+      </div>
+      <% if own_match || assignee %>
+        <div class="segmented flex-wrap" role="radiogroup" aria-label="Assignee">
+          <label><%= form.radio_button :assignee, "", checked: assignee.nil? %>Everyone</label>
+          <% if own_match %>
+            <label><%= form.radio_button :assignee, own_login, checked: assignee == own_login %>Mine</label>
+          <% end %>
+          <% if assignee && assignee != own_login %>
+            <label><%= form.radio_button :assignee, assignee, checked: true %><%= assignee %></label>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <section id="issues-in-progress" class="flex flex-col gap-3" aria-labelledby="issues-in-progress-title">
+      <h2 id="issues-in-progress-title" class="text-md font-semibold">Issues <span class="tabular text-ink-muted"><%= @issues.size %></span></h2>
+      <% unless github_connected %>
+        <p class="text-sm text-ink-muted">
+          Connect GitHub to see each issue's PRs.
+          <%= link_to "Open Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" if admin? %>
+        </p>
+      <% end %>
+      <% if @issues.empty? %>
+        <p class="panel text-sm text-ink-muted">
+          <%= in_progress_empty_message(@stale_days) %>
+          <% unless filtered %>
+            <%= link_to "Change the statuses in Settings", edit_settings_provider_connection_path("jira"), class: "text-accent underline underline-offset-2" if admin? %>
+          <% end %>
+        </p>
+      <% else %>
+        <ul class="panel divide-y divide-hairline p-0">
+          <% @issues.each do |row| %>
+            <% issue = row.issue %>
+            <li class="p-4">
+              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span class="min-w-0 break-words text-base font-medium"><%= link_to_issue(issue) %></span>
+                <span class="text-sm text-ink-muted"><%= issue.issue_type %></span>
+                <span class="text-sm text-ink-muted"><%= issue.status %></span>
+                <span class="text-sm text-ink-muted"><%= row.login ? person_link(row.login) : issue.assignee.presence || "Unassigned" %></span>
+                <% if row.status_since %>
+                  <span class="tabular ms-auto whitespace-nowrap text-sm"><%= duration_since(row.status_since) %></span>
+                <% end %>
+              </div>
+              <p class="mt-1 text-sm text-ink-muted">
+                <% if row.status_since %>
+                  In <%= issue.status %> since <%= row.status_since.strftime("%b %-d, %H:%M") %>.
+                <% else %>
+                  In <%= issue.status %>.
+                <% end %>
+                <% if row.returned_from %>
+                  <span class="font-medium text-ink">Back from <%= row.returned_from %>.</span>
+                <% end %>
+                <% if row.stale %>
+                  <span class="font-medium text-ink">
+                    <%= row.pull_requests.any? ? "No PR activity for #{duration_since(row.last_activity_at)}." : "No PR yet, #{duration_since(row.last_activity_at)} in this status." %>
+                  </span>
+                <% end %>
+              </p>
+              <% if row.pull_requests.any? %>
+                <ul class="mt-2 flex flex-col gap-2 border-s border-hairline ps-3">
+                  <%= render partial: "in_progress/pull_request", collection: row.pull_requests, as: :row %>
+                </ul>
+              <% elsif github_connected && !row.stale %>
+                <p class="mt-2 text-sm text-ink-muted">No PR yet.</p>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% else %>
+    <p class="panel text-sm text-ink-muted">
+      Connect Jira to see issues in progress.
+      <%= link_to "Open Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" if admin? %>
+    </p>
+  <% end %>
+
+  <section id="other-pull-requests" class="flex flex-col gap-3" aria-labelledby="other-pull-requests-title">
+    <div>
+      <h2 id="other-pull-requests-title" class="text-md font-semibold">Open PRs with no issue in progress <span class="tabular text-ink-muted"><%= @work.other_pull_requests.size %></span></h2>
+      <p class="text-sm text-ink-muted">Open PRs with no issue, or whose issue is not in progress. Bot PRs are left out.</p>
+    </div>
+    <% if @work.other_pull_requests.empty? %>
+      <p class="panel text-sm text-ink-muted">Every open PR belongs to an issue in progress.</p>
+    <% else %>
+      <ul class="panel divide-y divide-hairline p-0">
+        <%= render partial: "in_progress/pull_request", collection: @work.other_pull_requests, as: :row,
+              locals: { item_class: "p-4", show_key: true } %>
+      </ul>
+    <% end %>
+  </section>
+
+  <details class="text-sm">
+    <summary class="w-fit cursor-pointer py-3.5 text-ink-muted hover:text-ink sm:py-2">How this page reads</summary>
+    <div class="flex max-w-prose flex-col gap-2 text-ink-muted">
+      <p>Issues in <%= statuses %>, with the PRs whose branch name or title carries their key.</p>
+      <p>PRs closed without a merge are left out.</p>
+      <p>Not limited to a date range.</p>
+      <p>CI state is from GitHub's check runs and commit statuses on the PR's latest commit; failing means at least one check failed.</p>
+      <p>States in bold need someone: a PR waiting for a first review, one with changes requested, one with CI failing.</p>
+      <p>An issue is marked when it has had no PR activity for <%= pluralize(@stale_days, "day") %>; work on a branch with no PR is not visible to Oarbeat.</p>
+    </div>
+  </details>
+</div>

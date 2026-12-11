@@ -1,0 +1,10 @@
+{
+  "sha": "aa218f56b14c9653891f9e74264a383fa43fefbd",
+  "check_runs": [
+    { "id": 4001001, "name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-12-04T10:02:00Z", "completed_at": "2026-12-04T10:09:30Z" },
+    { "id": 4001002, "name": "lint", "status": "in_progress", "conclusion": null, "started_at": "2026-12-04T10:02:00Z", "completed_at": null }
+  ],
+  "statuses": [
+    { "id": 6001001, "context": "ci/circleci: test", "state": "pending", "updated_at": "2026-12-04T10:05:00Z" }
+  ]
+}

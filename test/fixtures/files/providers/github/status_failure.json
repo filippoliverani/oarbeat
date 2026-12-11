@@ -1,0 +1,16 @@
+{
+  "id": 6001001,
+  "sha": "aa218f56b14c9653891f9e74264a383fa43fefbd",
+  "name": "acme/shop",
+  "target_url": "https://ci.example.com/acme/shop/builds/812",
+  "context": "ci/circleci: test",
+  "description": "Your tests failed on CircleCI",
+  "state": "failure",
+  "branches": [
+    { "name": "delivery-estimate", "commit": { "sha": "aa218f56b14c9653891f9e74264a383fa43fefbd" } }
+  ],
+  "created_at": "2026-12-04T10:05:00Z",
+  "updated_at": "2026-12-04T10:11:00Z",
+  "repository": { "id": 1296269, "node_id": "MDEwOlJlcG9zaXRvcnkxMjk2MjY5", "name": "shop", "full_name": "acme/shop", "private": true },
+  "sender": { "login": "circleci-app[bot]", "id": 4001, "type": "Bot" }
+}

@@ -187,6 +187,26 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     assert_select 'a[href=?]', settings_jira_identities_path, count: 0
   end
 
+  test 'a person with a Jira account match sees their issues in progress with a link to them, ' \
+       'and a person without one sees no such line' do
+    JiraIdentity.create!(account_id: 'acc-alice', github_login: 'alice')
+    Issue.create!(external_id: 'OAR-1', status: 'In Progress', assignee_account_id: 'acc-alice', started_at: 8.days.ago)
+    Issue.create!(external_id: 'OAR-2', status: 'In Progress', assignee_account_id: 'acc-alice', started_at: 1.day.ago)
+    Issue.create!(external_id: 'OAR-3', status: 'In Progress', assignee_account_id: 'acc-carol', started_at: 1.day.ago)
+    merged('alice', [1], merged_at: Time.utc(2026, 12, 2))
+    merged('carol', [2], merged_at: Time.utc(2026, 12, 2))
+
+    get person_path('alice', range: '30d')
+
+    assert_select '#in-progress-line', text: /2 issues in progress, 1 with no PR activity for 5 days or more\./
+    assert_select '#in-progress-line a[href=?]', '/in_progress?assignee=alice&range=30d',
+                  text: 'See 2 issues in progress'
+
+    get person_path('carol', range: '30d')
+
+    assert_select '#in-progress-line', count: 0
+  end
+
   private
 
   def assert_lead_time_beside_the_team

@@ -41,6 +41,16 @@ module Providers
         end
       end
 
+      def check_runs(sha)
+        all_pages do |page|
+          get("#{repo_path}/commits/#{sha}/check-runs", filter: 'latest', per_page: PER_PAGE, page:).json['check_runs']
+        end
+      end
+
+      def commit_statuses(sha)
+        all_pages { |page| get("#{repo_path}/commits/#{sha}/status", per_page: PER_PAGE, page:).json['statuses'] }
+      end
+
       private
 
       attr_reader :connection, :http

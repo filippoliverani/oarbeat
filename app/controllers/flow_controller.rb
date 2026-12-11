@@ -10,6 +10,7 @@ class FlowController < ApplicationController
     @review_load = Metrics::ReviewLoad.new(**@filters.query_args).call(named: contributor_metrics?)
     @previous_review_load = Metrics::ReviewLoad.new(**@filters.previous.query_args).call
     @review_queue = review_queue.order(:opened_at).limit(REVIEW_QUEUE_LIMIT)
+    load_issue_metrics
   end
 
   private
@@ -18,6 +19,17 @@ class FlowController < ApplicationController
     @cycle_time, @previous_cycle_time = [@filters, @filters.previous].map { cycle_time(it) }
     @slowest_pull_requests = slowest_pull_requests(@cycle_time.slowest_stage)
     @annotations = Annotation.in_range(@filters.date_range).load
+  end
+
+  def load_issue_metrics
+    @unlinked, @previous_unlinked = [@filters, @filters.previous].map { unlinked_pull_requests(it) }
+    @bounces, @previous_bounces = [@filters, @filters.previous].map { Metrics::IssueBounces.new(**it.query_args).call }
+    @time_in_status = Metrics::TimeInStatus.new(**@filters.query_args).call
+  end
+
+  def unlinked_pull_requests(filters)
+    Metrics::UnlinkedPullRequests.new(**filters.query_args, contributors_only: true)
+                                 .call(granularity: filters.granularity)
   end
 
   def cycle_time(filters)

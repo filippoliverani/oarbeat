@@ -26,6 +26,29 @@ module Providers
         assert_equal 1.minute.from_now, error.reset_at
       end
 
+      test 'check runs for a commit are read from every page of the latest runs' do
+        url = 'https://api.github.com/repos/acme/shop/commits/abc123/check-runs'
+        first_page = Array.new(100) { { 'id' => it, 'name' => "check #{it}" } }
+        fake_http.stub_get(url, params: { filter: 'latest', per_page: 100, page: 1 },
+                                body: { 'total_count' => 101, 'check_runs' => first_page })
+        fake_http.stub_get(url, params: { filter: 'latest', per_page: 100, page: 2 },
+                                body: { 'total_count' => 101, 'check_runs' => [{ 'id' => 100, 'name' => 'deploy' }] })
+
+        runs = client.check_runs('abc123')
+
+        assert_equal [101, 'deploy'], [runs.size, runs.last['name']]
+      end
+
+      test 'statuses for a commit come from the combined status' do
+        fake_http.stub_get('https://api.github.com/repos/acme/shop/commits/abc123/status',
+                           body: { 'state' => 'failure', 'sha' => 'abc123', 'total_count' => 1,
+                                   'statuses' => [{ 'id' => 1, 'context' => 'ci/test', 'state' => 'failure' }] })
+
+        statuses = client.commit_statuses('abc123')
+
+        assert_equal([['ci/test', 'failure']], statuses.map { it.values_at('context', 'state') })
+      end
+
       private
 
       def client

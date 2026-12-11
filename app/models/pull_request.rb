@@ -62,9 +62,13 @@ class PullRequest < ApplicationRecord
       .select(DEPLOYED_COLUMNS)
   }
   scope :undeployed, -> { merged.where.not(SHIPPED) }
+  scope :without_issue, -> { where(jira_issue_key: nil) }
 
-  def self.extract_jira_issue_key(head_branch, title)
-    (head_branch.to_s[JIRA_ISSUE_KEY] || title.to_s[JIRA_ISSUE_KEY])&.upcase
+  def self.extract_jira_issue_key(head_branch, title, project_key: nil)
+    keys = [head_branch, title].flat_map { it.to_s.scan(JIRA_ISSUE_KEY) }.map(&:upcase)
+    return keys.first if project_key.blank?
+
+    keys.find { it.start_with?("#{project_key.upcase}-") }
   end
 
   def self.with_stages(for_author: nil)

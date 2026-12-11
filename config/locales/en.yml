@@ -50,6 +50,18 @@ en:
     pickup: "Pickup"
     review: "Review"
     deploy: "Deploy"
+  pull_request_states:
+    draft: "Draft"
+    waiting_for_review: "Waiting for first review"
+    in_review: "In review"
+    changes_requested: "Changes requested"
+    approved: "Approved"
+    merged: "Merged, not deployed"
+    deployed: "Deployed"
+  ci_states:
+    failing: "CI failing"
+    running: "CI running"
+    passed: "CI passed"
   activerecord:
     attributes:
       annotation:
@@ -99,13 +111,16 @@ en:
           repo: "Required. Written as owner/name, for example acme/shop. Events from other repositories are ignored."
           pr_size_loc_threshold: "In lines changed."
           excluded_logins: "Comma-separated GitHub logins. Their reviews don't count toward review time or review rounds. Bots are always left out."
-          api_token: "A personal access token that can read the repository and its pull requests."
+          api_token: "A personal access token that can read the repository, its pull requests and its check runs and commit statuses."
           webhook_secret: "The secret entered on the webhook in GitHub."
         heroku:
           app_name: "Required. The Heroku app that serves production, for example acme-shop-production."
           environment: "Leave empty for production."
           api_token: "A Heroku API key that can read the app's releases."
           webhook_secret: "The secret entered on the webhook in Heroku."
+        jira:
+          in_progress_statuses: "Issues in these statuses are listed on In progress, and the first move into one starts coding time."
+          stale_after_days: "An issue in progress with no PR activity for this many days is marked on In progress. Leave empty for 5."
         qlty:
           branch: "Reports for other branches are ignored. Leave empty for main."
           webhook_token: "A secret you choose. CI sends it in the X-Oarbeat-Token header."
@@ -127,4 +142,5 @@ en:
         site_url: "Site URL"
         project_key: "Project key"
         in_progress_statuses: "In-progress statuses (comma-separated)"
+        stale_after_days: "No PR activity after (days)"
         branch: "Branch"

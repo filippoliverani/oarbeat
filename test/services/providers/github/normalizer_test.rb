@@ -5,6 +5,8 @@ require 'test_helper'
 module Providers
   module Github
     class NormalizerTest < ActiveSupport::TestCase # rubocop:disable Metrics/ClassLength -- one test per planned Verify entry
+      HEAD_SHA = 'aa218f56b14c9653891f9e74264a383fa43fefbd'
+
       setup do
         ProviderConnection.create!(provider: 'github', settings: { 'repo' => 'acme/shop' })
       end
@@ -14,7 +16,8 @@ module Providers
           'number' => 42, 'author' => 'carol', 'state' => 'merged', 'head_branch' => 'SHOP-123-express-checkout',
           'jira_issue_key' => 'SHOP-123', 'merge_commit_sha' => 'e5bd3914e2e596debea16f433f57875b5b90bcd6',
           'additions' => 120, 'deletions' => 30, 'changed_files' => 7,
-          'merged_at' => Time.utc(2026, 12, 3, 16), 'opened_at' => Time.utc(2026, 12, 1, 9)
+          'merged_at' => Time.utc(2026, 12, 3, 16), 'opened_at' => Time.utc(2026, 12, 1, 9),
+          'head_sha' => '6dcb09b5b57875f334f61aebed695e2e4193db5e', 'head_pushed_at' => Time.utc(2026, 12, 3, 16)
         }
 
         normalize 'pull_request', fixture('pull_request_merged')
@@ -159,6 +162,105 @@ module Providers
         normalize 'pull_request_files', files_payload
 
         assert_equal [42, 2], [PullRequest.sole.number, PullRequest.sole.pull_request_files.count]
+      end
+
+      test 'reprocessing a pull request whose branch carries no key of the Jira project clears the key stored before' do
+        normalize 'pull_request', fixture('pull_request_merged')
+        ProviderConnection.create!(provider: 'jira', settings: { 'project_key' => 'OAR' })
+
+        normalize 'pull_request', fixture('pull_request_merged')
+
+        assert_nil PullRequest.sole.jira_issue_key
+      end
+
+      test "a commits event after a pull request event leaves the pull request's issue key in place" do
+        ProviderConnection.create!(provider: 'jira', settings: { 'project_key' => 'SHOP' })
+        normalize 'pull_request', fixture('pull_request_merged')
+
+        normalize 'pull_request_commits', fixture('pull_request_commits')
+
+        assert_equal 'SHOP-123', PullRequest.sole.jira_issue_key
+      end
+
+      test 'an older pull request event processed after a newer one leaves the newer head commit in place' do
+        newer = fixture('pull_request_opened')
+        newer['pull_request']['updated_at'] = '2026-12-05T10:00:00Z'
+        newer['pull_request']['head']['sha'] = 'b' * 40
+        normalize 'pull_request', newer
+
+        normalize 'pull_request', fixture('pull_request_opened')
+
+        assert_equal ['b' * 40, Time.utc(2026, 12, 5, 10)], PullRequest.sole.values_at(:head_sha, :head_pushed_at)
+      end
+
+      test 'a later event with the same head commit does not move the time it was pushed' do
+        normalize 'pull_request', fixture('pull_request_opened')
+        later = fixture('pull_request_opened')
+        later['pull_request']['updated_at'] = '2026-12-06T10:00:00Z'
+
+        normalize 'pull_request', later
+
+        assert_equal Time.utc(2026, 12, 4, 10), PullRequest.sole.head_pushed_at
+      end
+
+      test 'an earlier event with the same head commit processed after a later one moves its push time back' do
+        later = fixture('pull_request_opened')
+        later['pull_request']['updated_at'] = '2026-12-06T10:00:00Z'
+        normalize 'pull_request', later
+
+        normalize 'pull_request', fixture('pull_request_opened')
+
+        assert_equal Time.utc(2026, 12, 4, 10), PullRequest.sole.head_pushed_at
+      end
+
+      test 'a commits event leaves the head commit and its push time alone' do
+        normalize 'pull_request', fixture('pull_request_merged')
+
+        normalize 'pull_request_commits', fixture('pull_request_commits')
+
+        assert_equal ['6dcb09b5b57875f334f61aebed695e2e4193db5e', Time.utc(2026, 12, 3, 16)],
+                     PullRequest.sole.values_at(:head_sha, :head_pushed_at)
+      end
+
+      test "a completed check run event stores that check's result for its head commit" do
+        normalize 'check_run', fixture('check_run_completed')
+
+        assert_equal [HEAD_SHA, 'check_run', 'test', 'failure', '4001001', Time.utc(2026, 12, 4, 10, 9, 30)],
+                     CommitCheck.sole.values_at(:sha, :kind, :name, :state, :external_id, :reported_at)
+      end
+
+      test "a status event stores that context's state for its commit" do
+        normalize 'status', fixture('status_failure')
+
+        assert_equal [HEAD_SHA, 'status', 'ci/circleci: test', 'failure', Time.utc(2026, 12, 4, 10, 11)],
+                     CommitCheck.sole.values_at(:sha, :kind, :name, :state, :reported_at)
+      end
+
+      test 'a polled commit checks event stores every check run and status it lists' do
+        normalize 'commit_checks', fixture('commit_checks_polled')
+
+        expected = [%w[check_run lint pending], %w[check_run test success], ['status', 'ci/circleci: test', 'pending']]
+
+        assert_equal expected, CommitCheck.where(sha: HEAD_SHA).order(:kind, :name).pluck(:kind, :name, :state)
+      end
+
+      test 'a polled commit checks event with a queued check run stores the results that have a time' do
+        payload = fixture('commit_checks_polled')
+        payload['check_runs'] << { 'id' => 4_001_003, 'name' => 'deploy', 'status' => 'queued', 'conclusion' => nil,
+                                   'started_at' => nil, 'completed_at' => nil }
+
+        normalize 'commit_checks', payload
+
+        assert_equal ['ci/circleci: test', 'lint', 'test'], CommitCheck.where(sha: HEAD_SHA).order(:name).pluck(:name)
+      end
+
+      test 'a check run event from another repository stores nothing' do
+        payload = fixture('check_run_completed')
+        payload['repository']['full_name'] = 'acme/other'
+
+        normalize 'check_run', payload
+
+        assert_equal 0, CommitCheck.count
       end
 
       private

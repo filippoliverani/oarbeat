@@ -2,9 +2,11 @@
 
 module Providers
   module Github
-    class Poller < BasePoller
+    class Poller < BasePoller # rubocop:disable Metrics/ClassLength -- one poller for the pulls, compare and CI checks phases
       FIRST_PAGE = { 'phase' => 'pulls', 'page' => 1 }.freeze
       COMPARE_PHASE = { 'phase' => 'compare' }.freeze
+      CHECK_RUN_FIELDS = %w[id name status conclusion started_at completed_at].freeze
+      STATUS_FIELDS = %w[id context state updated_at].freeze
 
       def each_page(since:, cursor: nil)
         cursor ||= FIRST_PAGE
@@ -14,6 +16,7 @@ module Providers
           yield pull_request_envelopes(pulls, since), cursor
         end
         yield compare_envelopes, nil
+        yield check_envelopes, nil
       end
 
       private
@@ -96,6 +99,33 @@ module Providers
         raise unless [404, 422].include?(e.status)
 
         [{ 'sha' => current.commit_sha }]
+      end
+
+      def check_envelopes
+        PullRequest.where(state: 'open').where.not(head_sha: nil).distinct.pluck(:head_sha)
+                   .filter_map { check_envelope(it) }
+      end
+
+      def check_envelope(sha)
+        payload = checks_payload(sha)
+        return if payload['check_runs'].empty? && payload['statuses'].empty?
+
+        external_id = "poll:commit_checks:#{sha}:#{Digest::SHA256.hexdigest(payload.to_json).first(16)}"
+        envelope('commit_checks', external_id, payload, Time.current) unless seen?(external_id)
+      end
+
+      def checks_payload(sha)
+        { 'sha' => sha,
+          'check_runs' => results_or_none { client.check_runs(sha) }.map { it.slice(*CHECK_RUN_FIELDS) },
+          'statuses' => results_or_none { client.commit_statuses(sha) }.map { it.slice(*STATUS_FIELDS) } }
+      end
+
+      def results_or_none
+        yield
+      rescue ApiError => e
+        raise if e.is_a?(RateLimited) || [403, 404, 422].exclude?(e.status)
+
+        []
       end
 
       def envelope(event_type, external_id, payload, occurred_at)

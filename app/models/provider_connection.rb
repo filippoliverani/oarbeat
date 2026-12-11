@@ -16,7 +16,7 @@ class ProviderConnection < ApplicationRecord
     'github' => %w[repo pr_size_loc_threshold excluded_logins],
     'heroku' => %w[app_name environment],
     'datadog' => %w[site prod_tags correlation_window_minutes],
-    'jira' => %w[site_url project_key in_progress_statuses],
+    'jira' => %w[site_url project_key in_progress_statuses stale_after_days],
     'qlty' => %w[branch]
   }.freeze
 
@@ -24,7 +24,7 @@ class ProviderConnection < ApplicationRecord
   SHORTEST_CREDENTIAL_WITH_ENDING = 12
 
   REQUIRED_SETTINGS = %w[repo app_name].freeze
-  NUMERIC_SETTINGS = %w[pr_size_loc_threshold correlation_window_minutes].freeze
+  NUMERIC_SETTINGS = %w[pr_size_loc_threshold correlation_window_minutes stale_after_days].freeze
 
   serialize :credentials, coder: JSON, type: Hash
   encrypts :credentials
@@ -38,6 +38,10 @@ class ProviderConnection < ApplicationRecord
 
   def self.pr_size_threshold
     self.for('github').setting('pr_size_loc_threshold', 400).to_i
+  end
+
+  def self.stale_after
+    [self.for('jira').setting('stale_after_days', 5).to_i, 1].max.days
   end
 
   def self.tracked_repository

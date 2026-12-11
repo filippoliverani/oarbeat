@@ -11,11 +11,13 @@ module Providers
 
       def issue_created(payload)
         creation = [payload.dig('issue', 'fields', 'status', 'name'), event_time(payload)]
-        store_issue(payload['issue'], [creation, *status_changes(payload.dig('changelog', 'items'), at: creation.last)])
+        store_issue(payload['issue'], [creation, *status_changes(payload.dig('changelog', 'items'), at: creation.last)],
+                    [creation_row(*creation)], authoritative: false)
       end
 
       def issue_event(payload)
-        store_issue(payload['issue'], status_changes(payload.dig('changelog', 'items'), at: event_time(payload)))
+        store_issue(payload['issue'], status_changes(payload.dig('changelog', 'items'), at: event_time(payload)), [],
+                    authoritative: false)
       end
 
       def event_time(payload)
@@ -27,7 +29,9 @@ module Providers
         changes = histories.flat_map do |history|
           status_changes(history['items'], at: Time.zone.parse(history['created']))
         end
-        store_issue(payload['issue'], [*creation_status(payload['issue'], histories), *changes])
+        creation = creation_status(payload['issue'], histories)
+        store_issue(payload['issue'], [*creation, *changes],
+                    [*creation.map { creation_row(*it) }, *history_rows(histories)], authoritative: true)
       end
 
       def creation_status(issue, histories)
@@ -41,13 +45,27 @@ module Providers
         Array(items).select { it['field'] == 'status' }.map { [it['toString'], at] }
       end
 
-      def store_issue(issue, status_changes)
+      def history_rows(histories)
+        histories.filter_map do |history|
+          next unless (item = Array(history['items']).find { it['field'] == 'status' })
+
+          { external_id: history['id'].to_s, from_status: item['fromString'], to_status: item['toString'],
+            changed_at: Time.zone.parse(history['created']) }
+        end
+      end
+
+      def creation_row(status, at)
+        { external_id: 'created', from_status: nil, to_status: status, changed_at: at }
+      end
+
+      def store_issue(issue, status_changes, rows, authoritative:)
         return :ignored unless in_project?(issue['key'])
 
         fields = issue['fields']
-        upsert(Issue, issue_attributes(issue['key'], fields), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
+        stored = upsert(Issue, issue_attributes(issue['key'], fields), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
         clear_removed_values(issue['key'], fields)
         record_started_at(issue['key'], status_changes)
+        record_status_changes(stored.id, rows, authoritative:)
         record_identity(fields['assignee'])
       end
 
@@ -71,6 +89,17 @@ module Providers
 
         Issue.where(external_id: key).where('started_at IS NULL OR started_at > ?', started_at)
              .update_all(started_at:) # rubocop:disable Rails/SkipsModelValidations -- only an earlier start may move started_at
+      end
+
+      def record_status_changes(issue_id, rows, authoritative:)
+        rows = rows.select { it[:to_status].present? }.map { it.merge(issue_id:) }
+        return if rows.empty?
+
+        if authoritative
+          IssueStatusChange.upsert_all(rows, unique_by: %i[issue_id external_id]) # rubocop:disable Rails/SkipsModelValidations -- the poll is authoritative and overwrites
+        else
+          IssueStatusChange.insert_all(rows, unique_by: %i[issue_id external_id]) # rubocop:disable Rails/SkipsModelValidations -- a webhook row never replaces a polled one
+        end
       end
 
       def record_identity(assignee)

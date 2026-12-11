@@ -14,6 +14,19 @@ module EvidenceHelper
             class: 'text-accent underline underline-offset-2'
   end
 
+  def link_to_issue(issue)
+    label = "#{issue.external_id} #{issue.title}"
+    return label if jira_site_url.blank?
+
+    link_to label, "#{jira_site_url}/browse/#{issue.external_id}", class: 'text-accent underline underline-offset-2'
+  end
+
+  def state_pill(label, attention:)
+    tag.span(label, class: ['inline-block rounded-control border border-hairline px-1 text-center whitespace-nowrap',
+                            attention ? 'font-medium text-ink' : 'text-ink-muted'],
+                    data: { attention: (true if attention) })
+  end
+
   def awaiting_review_path(filters)
     pull_requests_path(filters.to_query.merge(awaiting_review: true, sort: 'opened_at', dir: 'asc'))
   end
@@ -41,5 +54,9 @@ module EvidenceHelper
 
   def github_repo
     @github_repo ||= ProviderConnection.for('github').setting('repo')
+  end
+
+  def jira_site_url
+    @jira_site_url ||= ProviderConnection.for('jira').setting('site_url')
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_100003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_163006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -60,6 +60,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100003) do
     t.index ["repository", "commit_sha"], name: "index_code_analysis_runs_on_repository_and_commit_sha", unique: true
   end
 
+  create_table "commit_checks", force: :cascade do |t|
+    t.string "sha", null: false
+    t.string "kind", null: false
+    t.string "name", null: false
+    t.string "state", null: false
+    t.string "external_id"
+    t.datetime "reported_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sha", "kind", "name"], name: "index_commit_checks_on_sha_and_kind_and_name", unique: true
+  end
+
   create_table "commits", force: :cascade do |t|
     t.string "sha", null: false
     t.bigint "pull_request_id"
@@ -107,6 +119,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100003) do
     t.index ["external_id"], name: "index_incidents_on_external_id", unique: true
     t.index ["monitor_id"], name: "index_incidents_on_monitor_id"
     t.index ["triggered_at"], name: "index_incidents_on_triggered_at"
+  end
+
+  create_table "issue_status_changes", force: :cascade do |t|
+    t.bigint "issue_id", null: false
+    t.string "external_id", null: false
+    t.string "from_status"
+    t.string "to_status", null: false
+    t.datetime "changed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issue_id", "changed_at"], name: "index_issue_status_changes_on_issue_id_and_changed_at"
+    t.index ["issue_id", "external_id"], name: "index_issue_status_changes_on_issue_id_and_external_id", unique: true
   end
 
   create_table "issues", force: :cascade do |t|
@@ -211,8 +235,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100003) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "labels", default: [], null: false
+    t.string "head_sha"
+    t.datetime "head_pushed_at"
     t.index ["author"], name: "index_pull_requests_on_author"
     t.index ["external_id"], name: "index_pull_requests_on_external_id", unique: true
+    t.index ["head_sha"], name: "index_pull_requests_on_head_sha"
     t.index ["jira_issue_key"], name: "index_pull_requests_on_jira_issue_key"
     t.index ["merge_commit_sha"], name: "index_pull_requests_on_merge_commit_sha"
     t.index ["merged_at"], name: "index_pull_requests_on_merged_at"
@@ -415,6 +442,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_100003) do
   add_foreign_key "commits", "deployments"
   add_foreign_key "commits", "pull_requests"
   add_foreign_key "incidents", "deployments"
+  add_foreign_key "issue_status_changes", "issues", on_delete: :cascade
   add_foreign_key "pr_reviews", "pull_requests"
   add_foreign_key "pull_request_files", "pull_requests"
   add_foreign_key "sessions", "users"
