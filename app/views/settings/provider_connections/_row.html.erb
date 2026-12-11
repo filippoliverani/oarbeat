@@ -105,7 +105,7 @@
       </div>
       <p class="max-w-prose text-ink-muted">
         In Datadog, paste this payload into the webhook and add the custom header
-        <code class="font-mono break-all">{"<%= Webhooks::DatadogController::TOKEN_HEADER %>":"&lt;webhook token&gt;"}</code>
+        <code class="font-mono break-all">{"<%= Webhooks::BaseController::TOKEN_HEADER %>":"&lt;webhook token&gt;"}</code>
         with the webhook token saved on this connection.
       </p>
     </div>

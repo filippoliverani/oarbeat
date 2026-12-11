@@ -2,6 +2,8 @@
 
 module Webhooks
   class BaseController < ActionController::API
+    TOKEN_HEADER = 'X-Oarbeat-Token'
+
     def create
       return head :not_found unless connection
 
@@ -20,6 +22,14 @@ module Webhooks
       return @connection if defined?(@connection)
 
       @connection = ProviderConnection.find_by(provider:, enabled: true)
+    end
+
+    def token_valid?
+      token = connection.credential('webhook_token')
+      given = request.headers[TOKEN_HEADER]
+      return false if token.blank? || given.blank?
+
+      ActiveSupport::SecurityUtils.secure_compare(given, token)
     end
 
     def hmac_valid?(secret:, body:, given:, encoding: :hex, prefix: '', digest: 'sha256') # rubocop:disable Metrics/ParameterLists -- one keyword per signing scheme variable

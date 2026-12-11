@@ -5,19 +5,12 @@ module Webhooks
     PAYLOAD_TEMPLATE = '{"id":"$ID","monitor_id":"$ALERT_ID","cycle_key":"$ALERT_CYCLE_KEY",' \
                        '"transition":"$ALERT_TRANSITION","title":"$ALERT_TITLE","priority":"$ALERT_PRIORITY",' \
                        '"tags":"$TAGS","date":"$DATE"}'
-    TOKEN_HEADER = 'X-Oarbeat-Token'
 
     private
 
     def provider = 'datadog'
 
-    def signature_valid?(_raw_body)
-      token = connection.credential('webhook_token')
-      given = request.headers[TOKEN_HEADER]
-      return false if token.blank? || given.blank?
-
-      ActiveSupport::SecurityUtils.secure_compare(given, token)
-    end
+    def signature_valid?(_raw_body) = token_valid?
 
     def event_attributes(payload)
       {
