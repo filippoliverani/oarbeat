@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "repository": "acme/shop",
+  "commit_sha": "4f0c2a9d1e7b3a5c6d8e9f00112233445566778a",
+  "branch": "main",
+  "analyzed_at": "2026-12-11T10:25:00Z",
+  "duplication_smells": 1,
+  "files": [
+    { "path": "app/models/user.rb", "complexity": 22, "smells": 1, "debt_minutes": 17, "lines": 180 },
+    { "path": "app/services/checkout.rb", "complexity": 149, "smells": 3, "debt_minutes": 2075, "lines": 620 },
+    { "path": "app/javascript/cart.js", "complexity": 9, "smells": 0, "debt_minutes": 0, "lines": 75 }
+  ]
+}

@@ -37,6 +37,21 @@ class ProviderConnectionTest < ActiveSupport::TestCase
     assert_equal :failed, connection.sync_state
   end
 
+  test 'a push-only connection stays fresh for a week after its last report, ' \
+       'and is stale before the first and after that week' do
+    qlty = ProviderConnection.create!(provider: 'qlty', enabled: true)
+    github = ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 3.days.ago)
+
+    before_first_report = qlty.sync_state
+    qlty.update!(last_synced_at: 3.days.ago)
+    within_the_week = qlty.sync_state
+    qlty.update!(last_synced_at: 8.days.ago)
+    after_the_week = qlty.sync_state
+
+    assert_equal %i[stale fresh stale], [before_first_report, within_the_week, after_the_week]
+    assert_equal :stale, github.sync_state
+  end
+
   test 'only a provider-issued key long enough to hide behind four characters has an ending' do
     connection = ProviderConnection.new(
       provider: 'datadog', credentials: { 'api_key' => 'dd0123456789abcd', 'app_key' => 'short-key',

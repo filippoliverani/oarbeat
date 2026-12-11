@@ -28,7 +28,7 @@ Write American English everywhere a human reads it: UI copy, error messages, com
 ## How the code is laid out
 
 - Every webhook delivery and polled record is stored as an event first, then a background job (`ProcessProviderEventJob`) turns it into deploys, pull requests, commits and reviews. A failed event stays stored for reprocessing, so ingestion code never drops a payload it cannot read.
-- Each provider lives under `app/services/providers/<name>/` with a client, a normalizer and a poller that share a contract with the other providers. Change the contract in every provider at once.
+- Each provider lives under `app/services/providers/<name>/` with a client, a normalizer and a poller that share a contract with the other providers. Change the contract in every provider at once. Qlty is push-only: a webhook controller and a normalizer, with no client and no poller.
 - Jobs run on Solid Queue inside the Puma process. There is no worker dyno, so nothing may assume a separate job process.
 - Pull requests are linked to deploys already stored: Heroku data is ingested before GitHub data, in backfills and in tests that set up both.
 - Provider tokens and webhook secrets are encrypted with Active Record encryption. Keep them out of logs, fixtures and error messages.

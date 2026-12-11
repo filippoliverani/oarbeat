@@ -56,7 +56,7 @@ module Webhooks
     def event_attributes_from(payload)
       attributes = event_attributes(payload)
       attributes if attributes.values_at(:event_type, :external_id).all?(&:present?)
-    rescue KeyError
+    rescue KeyError, ArgumentError, TypeError
       nil
     end
   end

@@ -39,6 +39,7 @@ en:
     heroku: "Heroku"
     datadog: "Datadog"
     jira: "Jira"
+    qlty: "Qlty"
   attributions:
     unknown: "Unknown"
     human: "Human"
@@ -105,6 +106,9 @@ en:
           environment: "Leave empty for production."
           api_token: "A Heroku API key that can read the app's releases."
           webhook_secret: "The secret entered on the webhook in Heroku."
+        qlty:
+          branch: "Reports for other branches are ignored. Leave empty for main."
+          webhook_token: "A secret you choose. CI sends it in the X-Oarbeat-Token header."
       fields:
         api_token: "API token"
         webhook_secret: "Webhook secret"
@@ -123,3 +127,4 @@ en:
         site_url: "Site URL"
         project_key: "Project key"
         in_progress_statuses: "In-progress statuses (comma-separated)"
+        branch: "Branch"

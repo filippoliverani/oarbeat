@@ -20,6 +20,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
     post :heroku, to: 'heroku#create'
     post :datadog, to: 'datadog#create'
     post :jira, to: 'jira#create'
+    post :qlty, to: 'qlty#create'
   end
 
   namespace :settings do

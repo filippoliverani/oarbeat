@@ -185,8 +185,21 @@ module Settings
 
       assert_response :success
       assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL', 'Copy Datadog webhook URL',
-                    'Copy Jira webhook URL'],
+                    'Copy Jira webhook URL', 'Copy Qlty webhook URL'],
                    css_select('button[aria-label$="webhook URL"]').pluck('aria-label')
+    end
+
+    test 'the Qlty row shows its webhook URL and offers neither Test connection nor Sync now' do # rubocop:disable Minitest/MultipleAssertions -- the URL, the two missing buttons and one button the page can show
+      sign_in
+      connect_github
+      ProviderConnection.create!(provider: 'qlty', enabled: true, credentials: { 'webhook_token' => 'qlty-token' })
+
+      get settings_provider_connections_path
+
+      assert_includes response.body, 'http://www.example.com/webhooks/qlty'
+      assert_select '[aria-label="Test connection for Qlty"]', count: 0
+      assert_select '[aria-label="Sync now for Qlty"]', count: 0
+      assert_select '[aria-label="Test connection for GitHub"]', count: 1
     end
 
     test 'index offers sync now and backfill only on enabled connections' do

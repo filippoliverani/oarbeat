@@ -71,10 +71,12 @@
         <%= button_to "Sync now", sync_settings_provider_connection_path(provider), class: "btn btn-secondary",
               aria: { label: "Sync now for #{name}" } %>
       <% end %>
-      <%= button_to "Test connection", test_settings_provider_connection_path(provider),
-            class: "btn btn-secondary", aria: { label: "Test connection for #{name}" },
-            form: { data: { turbo_frame: "test_result_#{provider}" } } %>
-      <%= turbo_frame_tag "test_result_#{provider}", aria: { live: "polite" } %>
+      <% unless connection.push_only? %>
+        <%= button_to "Test connection", test_settings_provider_connection_path(provider),
+              class: "btn btn-secondary", aria: { label: "Test connection for #{name}" },
+              form: { data: { turbo_frame: "test_result_#{provider}" } } %>
+        <%= turbo_frame_tag "test_result_#{provider}", aria: { live: "polite" } %>
+      <% end %>
     </div>
   <% end %>
 
@@ -89,6 +91,14 @@
       </div>
       <% if provider == "github" %>
         <p class="text-ink-muted">In GitHub, set the webhook's content type to application/json.</p>
+      <% end %>
+      <% if provider == "qlty" %>
+        <p class="max-w-prose text-ink-muted">
+          Reports are pushed from CI after each main build. Send the header
+          <code class="font-mono whitespace-nowrap"><%= Webhooks::BaseController::TOKEN_HEADER %></code>
+          with the webhook token saved on this connection. A report counts only when its repository is the one on the
+          GitHub connection. The README has the payload.
+        </p>
       <% end %>
     </div>
   <% end %>

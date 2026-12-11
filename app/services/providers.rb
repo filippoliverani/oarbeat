@@ -9,6 +9,7 @@ module Providers
     when 'heroku' then Providers::Heroku::Normalizer
     when 'datadog' then Providers::Datadog::Normalizer
     when 'jira' then Providers::Jira::Normalizer
+    when 'qlty' then Providers::Qlty::Normalizer
     end
   end
 

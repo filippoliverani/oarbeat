@@ -86,7 +86,9 @@ module Settings
     def stored_records
       {
         'github' => { noun: 'pull request', count: PullRequest.count, since: PullRequest.minimum(:opened_at) },
-        'heroku' => { noun: 'deploy', count: Deployment.count, since: Deployment.minimum(:deployed_at) }
+        'heroku' => { noun: 'deploy', count: Deployment.count, since: Deployment.minimum(:deployed_at) },
+        'qlty' => { noun: 'analysis report', count: CodeAnalysisRun.tracked.count,
+                    since: CodeAnalysisRun.tracked.minimum(:analyzed_at) }
       }
     end
 

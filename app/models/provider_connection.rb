@@ -1,20 +1,23 @@
 # frozen_string_literal: true
 
 class ProviderConnection < ApplicationRecord
-  PROVIDERS = %w[github heroku datadog jira].freeze
+  PROVIDERS = %w[github heroku datadog jira qlty].freeze
+  PUSH_STALE_AFTER = 7.days
 
   CREDENTIAL_KEYS = {
     'github' => %w[api_token webhook_secret],
     'heroku' => %w[api_token webhook_secret],
     'datadog' => %w[api_key app_key webhook_token],
-    'jira' => %w[email api_token webhook_secret]
+    'jira' => %w[email api_token webhook_secret],
+    'qlty' => %w[webhook_token]
   }.freeze
 
   SETTING_KEYS = {
     'github' => %w[repo pr_size_loc_threshold excluded_logins],
     'heroku' => %w[app_name environment],
     'datadog' => %w[site prod_tags correlation_window_minutes],
-    'jira' => %w[site_url project_key in_progress_statuses]
+    'jira' => %w[site_url project_key in_progress_statuses],
+    'qlty' => %w[branch]
   }.freeze
 
   PROVIDER_ISSUED_CREDENTIALS = %w[api_key api_token app_key].freeze
@@ -35,6 +38,10 @@ class ProviderConnection < ApplicationRecord
 
   def self.pr_size_threshold
     self.for('github').setting('pr_size_loc_threshold', 400).to_i
+  end
+
+  def self.tracked_repository
+    self.for('github').setting('repo')
   end
 
   def credential(key)
@@ -59,7 +66,7 @@ class ProviderConnection < ApplicationRecord
   def sync_state
     return :not_connected if new_record? || !enabled?
     return :failed if last_sync_error.present?
-    return :stale if last_synced_at.nil? || last_synced_at < 1.hour.ago
+    return :stale if last_synced_at.nil? || last_synced_at < stale_after.ago
 
     :fresh
   end
@@ -68,7 +75,15 @@ class ProviderConnection < ApplicationRecord
     backfill_started_at.present?
   end
 
+  def push_only?
+    Providers.client_for(self).nil?
+  end
+
   private
+
+  def stale_after
+    push_only? ? PUSH_STALE_AFTER : 1.hour
+  end
 
   def site_url_uses_https
     url = setting('site_url')

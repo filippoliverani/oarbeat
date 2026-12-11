@@ -10,9 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_100002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "analyzed_files", force: :cascade do |t|
+    t.string "repository", null: false
+    t.string "path", null: false
+    t.integer "complexity"
+    t.integer "lines"
+    t.integer "smells", default: 0, null: false
+    t.integer "debt_minutes", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["repository", "path"], name: "index_analyzed_files_on_repository_and_path", unique: true
+  end
 
   create_table "annotations", force: :cascade do |t|
     t.date "occurred_on", null: false
@@ -30,6 +42,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100004) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "code_analysis_runs", force: :cascade do |t|
+    t.string "repository", null: false
+    t.string "commit_sha", null: false
+    t.integer "files_count", default: 0, null: false
+    t.integer "smells_count", default: 0, null: false
+    t.integer "duplication_smells_count", default: 0, null: false
+    t.integer "debt_minutes", default: 0, null: false
+    t.integer "complexity", default: 0, null: false
+    t.integer "lines", default: 0, null: false
+    t.datetime "analyzed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["repository", "analyzed_at"], name: "index_code_analysis_runs_on_repository_and_analyzed_at"
+    t.index ["repository", "commit_sha"], name: "index_code_analysis_runs_on_repository_and_commit_sha", unique: true
   end
 
   create_table "commits", force: :cascade do |t|
