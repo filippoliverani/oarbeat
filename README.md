@@ -2,29 +2,75 @@
 
 <img src="public/icon.png" alt="Oarbeat icon" width="128">
 
-Oarbeat shows a team how its software delivery is going. It reads pull requests from GitHub and releases from Heroku, links each merged pull request to the deploy that shipped it, to measure how often the team deploys and how long a change takes to reach production.
+Oarbeat shows a team how its software delivery is going. It reads pull requests from GitHub and releases from Heroku, and it links each merged pull request to the deploy that shipped it. From there it measures how often the team deploys, how long a change takes to reach production, how often a deploy fails and where the time goes between the first commit and production.
 
 You host it yourself, for one team and one repository. People sign in with GitHub, and only members of the organization or team you name can get in.
 
-## Status
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/delivery-dark.png">
+  <img src="docs/screenshots/delivery-light.png" alt="The Delivery page: the beat strip of production deploys over 90 days, with failed deploys marked by a cross, then the Deploys and Lead time tiles with their charts">
+</picture>
 
-Oarbeat is a work in progress. This is what works today:
+## What it shows
 
-- Sign-in with GitHub, limited to one organization or team.
-- Ingestion of GitHub pull requests, reviews, commits and CI results, by webhook and by polling every 15 minutes.
-- Ingestion of Heroku releases, by webhook and by polling every 15 minutes.
-- Ingestion of Datadog monitor alerts as incidents, by webhook, with a poll every 15 minutes that resolves incidents whose monitor is back to OK.
-- Ingestion of Jira issues, by webhook and by polling every 15 minutes, with each issue's full history read to find when work on it started.
-- A backfill of past pull requests and releases from a date you choose.
-- A Settings page to connect the providers, test a connection and start a sync or a backfill.
-- A Delivery page with how often the team deploys, the lead time for changes, the change failure rate, the time to restore, the rework rate and the beat strip, a timeline of production deploys and incidents.
-- A Flow page with the cycle time breakdown (coding, pickup, review and deploy), time to first review, review rounds, reviewer load and the PRs waiting for a review.
-- A Code health page with PR size against a threshold you set, 14-day churn and the attribution split.
-- Ingestion of Qlty code analysis reports pushed by CI after each main build: Code health shows smells, technical debt and complexity per 1,000 lines over time with the list of reports behind them, and Hotspots ranks files by lines changed times complexity with each file's complexity, smells and rating.
-- Attribution rules in Settings that mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins.
-- A Deploys page that lists each deploy with the pull requests it shipped, and a pull request list behind every number.
+Every number comes with the sample it was computed from and a link to the deploys, pull requests or issues behind it. Change is stated in words against the previous period of the same length ("18% faster", "Same as prior"), with no red and green and no leaderboards. A number from fewer than 5 records is greyed out and says so.
 
-Every page filters by date range, and the pages about pull requests also filter by attribution. Until a provider is connected and its first records are stored, the Delivery page shows a setup checklist.
+Every page filters by date range (7, 30 or 90 days, the quarter or custom dates), and the pages about pull requests also filter by attribution. The filters live in the URL, so a link opens the same view. Under the filters, a line says when each provider last synced, or its last sync error.
+
+### Delivery
+
+Delivery shows the four DORA metrics, how often the team deploys, the lead time for changes, the change failure rate and the time to restore, plus the rework rate. The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. Until a provider is connected and its first records are stored, the page shows a setup checklist.
+
+### Flow
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/flow-dark.png">
+  <img src="docs/screenshots/flow-light.png" alt="The Flow page: cycle time split into coding, pickup, review and deploy, with a weekly chart per stage and the PRs slowest in coding">
+</picture>
+
+Flow splits cycle time into coding, pickup, review and deploy, with a weekly chart per stage and the slowest PRs in each. It also shows time to first review, review rounds, reviewer load and the PRs waiting for a first review. With Jira connected, it adds the share of PRs with no issue, the issues that bounced back to a status they had already left, and the median time issues spent in each status.
+
+### Code health
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/code-health-dark.png">
+  <img src="docs/screenshots/code-health-light.png" alt="The Code health page: the PR size histogram against a 400-line threshold, then smells, technical debt and complexity per 1,000 lines over time">
+</picture>
+
+Code health shows PR size against a threshold you set, 14-day churn with the PRs whose lines were reworked, and the split of merged PRs by attribution. With Qlty reports from your CI, it adds smells, technical debt and complexity per 1,000 lines on main over time, and Hotspots: the files that change a lot and are hard to follow, with each file's PRs, deploys, failed deploys and an A to F rating.
+
+### Deploys
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deploys-dark.png">
+  <img src="docs/screenshots/deploys-light.png" alt="The Deploys page: production deploys grouped by day, each with its version, time, the PR it shipped, the PR count, lines changed and commit, and failed deploys and rollbacks marked">
+</picture>
+
+Deploys lists every production deploy by day, with what it shipped, its size and whether it failed, was a rollback or went out during an incident. A deploy's page lists the pull requests it shipped with their lead time, and the incidents linked to it.
+
+### In progress
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/in-progress-dark.png">
+  <img src="docs/screenshots/in-progress-light.png" alt="The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity, and the open PRs with no issue in progress">
+</picture>
+
+In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone. An issue is marked when it came back from a later status, or when it has had no PR activity for 5 days (the threshold is a setting on the Jira row). Open PRs with no issue in progress are listed apart.
+
+### Behind the numbers
+
+- A pull request list and an issue list behind every number, filtered to the records it counts.
+- A page for each person with their own numbers beside the team's.
+- Event markers, the dates you add in Settings for a feature freeze or a launch, drawn as a line on every chart.
+- Attribution rules, which mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins.
+
+## Providers
+
+- GitHub: pull requests, reviews, commits and CI results, by webhook and by polling every 15 minutes, with a backfill from a date you choose. Required.
+- Heroku: production releases, by webhook and by polling every 15 minutes, with a backfill. Required.
+- Datadog: monitor alerts as incidents, by webhook, with a poll every 15 minutes that resolves incidents whose monitor is back to OK. Optional, and without it the change failure rate counts rollbacks only.
+- Jira: issues and their full status history, by webhook and by polling every 15 minutes, with a backfill. Optional, and it adds the In progress page, issue metrics on Flow and an earlier start for coding time.
+- Qlty: code analysis reports that your CI pushes after each main build. Optional, and it adds the code analysis tiles and the complexity ranking on Code health.
 
 ## How it works
 
@@ -69,26 +115,32 @@ bin/ci
 
 ## Connecting GitHub and Heroku
 
-Only admins see Settings. A new install has none, and neither has an existing one right after the upgrade that added admins. After you first sign in, make yourself an admin with your GitHub login:
+Only admins see Settings, and a new install has none. After you first sign in, make yourself an admin with your GitHub login:
 
 ```sh
 bin/rails runner 'User.find_by!(github_login: "<login>").update!(admin: true)'
 ```
 
-Open Settings after you sign in, then set up each connection with the Set up button on its row.
+Open Settings, then set up each connection with the Set up button on its row.
 
 1. Heroku: enter the name of the production app and an API key, then enable the connection.
 2. GitHub: enter the repository as `owner/name` and a token that can read it, then enable the connection. Events from other repositories are ignored.
 3. Press "Test connection" on each row.
 4. Start the Heroku backfill, then the GitHub backfill. The order matters, because pull requests are linked to the deploys already stored.
 
-To receive events as they happen, add a webhook in GitHub and in Heroku with the URL shown on each row and the webhook secret you saved. Polling covers both providers every 15 minutes without the webhooks. For CI results as they happen, also tick Check runs and Statuses on the GitHub webhook. A classic personal access token needs the `repo` scope to read check runs on a private repository; a fine-grained token needs Commit statuses: read, and may not be able to read check runs at all. Oarbeat reads CI results for open pull requests only and keeps no history of earlier ones. Open pull requests stored before CI results existed show none until GitHub reports a change to them. Press "Reprocess all events" on the GitHub row to store their head commit, and the next poll fetches their CI results.
+To receive events as they happen, add a webhook in GitHub and in Heroku with the URL shown on each row and the webhook secret you saved. Without the webhooks, polling still covers both providers every 15 minutes.
+
+For CI results as they happen, also tick Check runs and Statuses on the GitHub webhook. A classic personal access token needs the `repo` scope to read check runs on a private repository. A fine-grained token needs Commit statuses: read, and may not be able to read check runs at all. Oarbeat reads CI results for open pull requests only and keeps no history of earlier ones.
+
+## Connecting Datadog
 
 Datadog is optional. Without it, the change failure rate counts rollbacks only. To count incidents, enter an API key, an application key and a webhook token on the Datadog row, and the tags that mark a production alert (for example `env:prod`). Then add a webhook in Datadog with the URL, the payload and the custom header shown on that row, and mention it in the monitors that should count. Datadog has no backfill: incidents start with the first alert the webhook receives.
 
-Jira is optional. Coding time runs from the first commit to the PR being opened; with Jira it starts when the issue moves to an in-progress status, if that is earlier. Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`; list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history. Pull requests stored before the Jira project key was set keep the issue key guessed from their branch name. Press "Reprocess all events" on the GitHub row to link them to the project's issues. Issues stored before status history existed have none. Press "Reprocess all events" on the Jira row to fill it from the stored history; no request is made to Jira.
+## Connecting Jira
 
-Pull requests stored before 14-day churn and PR labels existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
+Jira is optional. Without it, coding time runs from the first commit to the PR being opened. With it, coding time starts when the issue moves to an in-progress status, if that is earlier, and the In progress page and the issue metrics on Flow light up.
+
+Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`, so list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
 
 ## Connecting Qlty
 
@@ -162,8 +214,6 @@ Sign in once, then make yourself an admin so you can open Settings:
 heroku run -a <app> "bin/rails runner 'User.find_by!(github_login: \"<login>\").update!(admin: true)'"
 ```
 
-An app deployed before admins existed has none after the upgrade, stewards included, so Settings answers 404 to everyone. Run the same command right after that deploy. Syncs and webhooks keep working in the meantime.
-
 Sign in on `https://<app>.herokuapp.com`, save a GitHub token and webhook secret in Settings, and enable the connection. Then send a signed test delivery, with `SECRET` set to that webhook secret. It returns `202`, and the GitHub row's "events in the last 24 hours" grows by one:
 
 ```sh
@@ -193,3 +243,17 @@ Check that HTTP redirects to HTTPS. The first command shows a `301` and a `locat
 curl -sI http://<app>.herokuapp.com/ | grep -iE '^(HTTP|location)'
 curl -sI https://<app>.herokuapp.com/ | grep -i strict-transport-security
 ```
+
+## Upgrading an existing install
+
+Some data only exists from the version that started collecting it. After upgrading from an earlier version:
+
+- Admins: an install from before admins existed has none, so Settings answers 404 to everyone until you run the admin command above (on Heroku, the one in "Deploying to Heroku"). Syncs and webhooks keep working in the meantime.
+- CI results: open pull requests stored before CI results existed show none until GitHub reports a change to them. Press "Reprocess all events" on the GitHub row to store their head commit, and the next poll fetches their CI results.
+- Jira issue keys: pull requests stored before the Jira project key was set keep the issue key guessed from their branch name. Press "Reprocess all events" on the GitHub row to link them to the project's issues.
+- Jira status history: issues stored before status history existed have none. Press "Reprocess all events" on the Jira row to fill it from the stored history, without any request to Jira.
+- 14-day churn and PR labels: pull requests stored before these existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
+
+## License
+
+Oarbeat is released under the [MIT License](LICENSE).
