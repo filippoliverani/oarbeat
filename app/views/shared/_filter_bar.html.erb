@@ -33,7 +33,7 @@
   </div>
 
   <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-    <span class="tabular"><%= date_range(filters.start_date, filters.end_date) %>, compared with <%= date_range(filters.previous.start_date, filters.previous.end_date) %>.</span>
+    <span class="tabular"><%= date_range(filters.start_date, filters.end_date) %><% if local_assigns.fetch(:comparison, true) %>, compared with <%= date_range(filters.previous.start_date, filters.previous.end_date) %><% end %>.</span>
     <%= render "shared/freshness", providers: local_assigns.fetch(:providers, %w[github heroku]) %>
   </p>
 <% end %>

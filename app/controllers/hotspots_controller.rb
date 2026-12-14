@@ -6,6 +6,8 @@ class HotspotsController < ApplicationController
     hotspots = Metrics::Hotspots.new(**@filters.query_args)
     # Rows are grouped and ranked in SQL, so Pagy gets the count and an empty list, and the query takes its offset.
     @pagy, = pagy(:offset, [], count: hotspots.file_count, limit: 50)
+    return redirect_to(@pagy.page_url(:last)) if @pagy.page > @pagy.last
+
     @hotspots = hotspots.call(limit: @pagy.limit, offset: @pagy.offset)
   end
 end

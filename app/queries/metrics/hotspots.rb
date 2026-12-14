@@ -21,7 +21,7 @@ module Metrics
       Arel.sql('MAX(analyzed_files.debt_minutes)'), Arel.sql(RANK)
     ].freeze
 
-    Result = Data.define(:rows, :count, :file_count, :merged_count, :stored_file_count, :analyzed_at)
+    Result = Data.define(:rows, :top_row, :count, :file_count, :merged_count, :stored_file_count, :analyzed_at)
     Row = Data.define(:path, :lines_changed, :pull_request_count, :deploy_count, :failed_deploy_count,
                       :complexity, :smells, :debt_minutes, :rank) do
       def analyzed? = !smells.nil?
@@ -30,8 +30,9 @@ module Metrics
     end
 
     def call(limit: 20, offset: 0)
-      Result.new(rows: rows(limit, offset), count: files.distinct.count(:pull_request_id),
-                 file_count:, merged_count: merged_pull_requests.count,
+      page = rows(limit, offset)
+      Result.new(rows: page, top_row: top_row(page, offset),
+                 count: files.distinct.count(:pull_request_id), file_count:, merged_count: merged_pull_requests.count,
                  stored_file_count: merged_files.distinct.count(:path),
                  analyzed_at: CodeAnalysisRun.tracked.latest_analyzed_at)
     end
@@ -46,6 +47,10 @@ module Metrics
       files.joins(SHIPPED_JOINS).joins(analysis_join).group(:path)
            .order(Arel.sql("#{RANK} DESC NULLS LAST, #{LINES_CHANGED} DESC"), :path).limit(limit).offset(offset)
            .pluck(*COLUMNS, failed_deploy_count, *ANALYSIS_COLUMNS).map { Row.new(*it) }
+    end
+
+    def top_row(page, offset)
+      offset.zero? ? page.first : rows(1, 0).first
     end
 
     def analysis_join

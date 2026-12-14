@@ -173,13 +173,13 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     assert_equal(['File', 'Rank', 'Lines changed', 'PRs', 'Complexity', 'Smells', 'Rating', 'Deploys',
                   'Failed deploys'], css_select('#hotspots th').map { it.text.strip })
-    assert_equal(%w[149 3 F], %w[Complexity Smells Rating].map do |label|
-      css_select("#hotspots tbody tr:first-child td[data-label=#{label}]").sole.text.strip
+    assert_equal(['149', '3', 'F 2,075 minutes of technical debt'], %w[Complexity Smells Rating].map do |label|
+      css_select("#hotspots tbody tr:first-child td[data-label=#{label}]").sole.text.squish
     end)
     assert_select '#hotspots tbody tr:last-child td[colspan="3"]:not([data-label])', text: 'Not analyzed'
     assert_empty(css_select('#hotspots td[data-label]').select { it.text.strip.empty? })
     assert_select '#hotspots p', text: 'Complexity, smells and rating are from the Qlty report of Dec 8.'
-    assert_select '#hotspots details', text: /How files are ranked.*A up to 30 minutes.*stylesheets.*left out/m
+    assert_select '#hotspots details', text: /How files are ranked.*stylesheets.*A up to 30 minutes.*Left out/m
   end
 
   test 'Hotspots shows the smells and rating of a file Qlty reports smells for and no complexity' do
@@ -187,8 +187,8 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     get code_health_path
 
-    assert_equal(%w[None 2 B], %w[Complexity Smells Rating].map do |label|
-      css_select("#hotspots tbody tr td[data-label=#{label}]").sole.text.strip
+    assert_equal(['None', '2', 'B 40 minutes of technical debt'], %w[Complexity Smells Rating].map do |label|
+      css_select("#hotspots tbody tr td[data-label=#{label}]").sole.text.squish
     end)
   end
 
@@ -197,7 +197,7 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     get code_health_path
 
-    pill_classes = css_select('#hotspots td[data-label=Rating] span').pluck('class')
+    pill_classes = css_select('#hotspots td[data-label=Rating] span[title]').pluck('class')
 
     assert_equal 2, pill_classes.size
     assert_equal 1, pill_classes.uniq.size
