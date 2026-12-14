@@ -22,7 +22,7 @@
     <% if result.merged_count.zero? %>
       <p class="text-sm text-ink-muted">No merged PRs <%= between_dates(filters) %>.</p>
     <% elsif result.stored_file_count.positive? %>
-      <p class="text-sm text-ink-muted">Only generated files and tests (lockfiles, vendored code, schema dumps, specs, cassettes) changed in PRs merged <%= between_dates(filters) %>.</p>
+      <p class="text-sm text-ink-muted">Only files that are not code (generated files, tests, configuration, docs, data, images, migrations) changed in PRs merged <%= between_dates(filters) %>.</p>
     <% else %>
       <p class="text-sm text-ink-muted">
         No file data yet.<% if admin? %> Run a GitHub backfill from
@@ -121,8 +121,9 @@
           in the file: duplication, or structure over a threshold. Rating comes from the file's technical debt, Qlty's
           estimate of the time to fix its smells: <%= limits.join(", ") %>, F above. Oarbeat sets these steps; they are
           not Qlty Cloud's ratings. Most files are A, and a file whose complexity is over 50 is a C or lower from that
-          alone. Rating does not affect the order. Files with no complexity from Qlty, such as specs, templates and data
-          files, are listed last, by lines changed.
+          alone. Rating does not affect the order. Files with no complexity from Qlty, such as templates and stylesheets,
+          are listed last, by lines changed. Files that are not code are left out: generated files, tests, configuration,
+          docs, data files, images and fonts, migrations and one-off tasks.
         </p>
       </details>
     <% end %>

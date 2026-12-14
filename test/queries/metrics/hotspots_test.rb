@@ -24,7 +24,9 @@ module Metrics
     test 'leaves generated files out of the ranking and the file count' do
       merged_with_files(1, Time.utc(2026, 11, 5), files: {
                           'Gemfile.lock' => [400, 300], 'web/yarn.lock' => [900, 800], 'db/schema.rb' => [200, 100],
-                          'vendor/javascript/chart.js' => [5000, 0], 'app/services/vendor_sync.rb' => [30, 10]
+                          'vendor/javascript/chart.js' => [5000, 0], 'db/sample.sql' => [800, 0],
+                          'db/schema_cache.yml' => [700, 0], 'app/assets/builds/tailwind.css' => [900, 0],
+                          'public/chart.min.js' => [600, 0], 'app/services/vendor_sync.rb' => [30, 10]
                         })
 
       result = hotspots.call
@@ -38,7 +40,8 @@ module Metrics
                           'spec/services/order_spec.rb' => [400, 0], 'test/models/user_test.rb' => [300, 0],
                           'spec/javascript/edit.spec.js' => [300, 0], 'spec/cassettes/a/b.yml' => [900, 0],
                           'spec/fixtures/vcr_cassettes/c.yml' => [900, 0], 'src/__tests__/d.tsx' => [50, 0],
-                          'web/e.test.tsx' => [50, 0], 'app/models/contest.rb' => [20, 0],
+                          'web/e.test.tsx' => [50, 0], 'res/load_test/checkout.json' => [380, 0],
+                          'app/javascript/__snapshots__/f.snap' => [90, 0], 'app/models/contest.rb' => [20, 0],
                           'lib/tasks/test.rake' => [10, 0]
                         })
       merged_with_files(2, Time.utc(2026, 11, 6), files: { 'spec/models/only_spec.rb' => [100, 0] })
@@ -47,6 +50,38 @@ module Metrics
 
       assert_equal ['app/models/contest.rb', 'lib/tasks/test.rake'], result.rows.map(&:path)
       assert_equal [1, 2], [result.count, result.file_count]
+    end
+
+    test 'leaves configuration files out of the ranking and the file count' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: {
+                          'package.json' => [400, 0], 'web/package.json' => [300, 0], '.coderabbit.yaml' => [300, 0],
+                          '.rubocop.yml' => [200, 0], 'config/reporting_access.yml' => [200, 0],
+                          '.circleci/config.yml' => [700, 0], 'config/locales/en.yml' => [800, 0], 'Gemfile' => [40, 0],
+                          'bin/docker-setup' => [350, 0], 'tailwind.config.js' => [270, 0], '.env.sample' => [20, 0],
+                          'docker-compose.yml' => [300, 0], 'Procfile.dev' => [5, 0],
+                          'config/credentials/key.pem' => [30, 0], 'config/routes.rb' => [20, 0],
+                          'config/ci.rb' => [10, 0]
+                        })
+
+      result = hotspots.call
+
+      assert_equal ['config/routes.rb', 'config/ci.rb'], result.rows.map(&:path)
+      assert_equal [1, 2], [result.count, result.file_count]
+    end
+
+    test 'leaves docs, data files, images, migrations and one-off tasks out of the ranking and the file count' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: {
+                          'README.md' => [700, 0], '.agents/plans/fetch.md' => [400, 0], 'docs/guide.html' => [250, 0],
+                          'lib/tasks/temporary/order_numbers.csv' => [347_760, 0], 'public/robots.txt' => [5, 0],
+                          'db/migrate/20261201000000_add_rank.rb' => [60, 0], 'lib/tasks/db.rake' => [30, 0],
+                          'lib/tasks/temporary/backfill.rake' => [535, 0], 'app/assets/images/logo.svg' => [90, 0],
+                          'app/assets/fonts/inter.woff2' => [0, 0]
+                        })
+
+      result = hotspots.call
+
+      assert_equal ['lib/tasks/db.rake'], result.rows.map(&:path)
+      assert_equal [1, 1], [result.count, result.file_count]
     end
 
     test 'counts a failed deploy once for a file however many of its pull requests that deploy shipped' do

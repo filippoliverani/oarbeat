@@ -125,7 +125,7 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
                   text: 'No file data for these PRs yet. Run the GitHub backfill in Settings to fetch it.'
   end
 
-  test 'Hotspots says only generated files changed, not to run a backfill, when merged PRs touched nothing else' do
+  test 'Hotspots says only files that are not code changed, not to run a backfill, when PRs touched nothing else' do
     travel_to Time.utc(2026, 12, 9, 12)
     sign_in_as(users(:alice))
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
@@ -134,11 +134,11 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
     get code_health_path
 
     assert_select '#hotspots p',
-                  text: /Only generated files and tests .* changed in PRs merged between Nov 10 and Dec 9\./
+                  text: /Only files that are not code .* changed in PRs merged between Nov 10 and Dec 9\./
     assert_select '#hotspots p', text: /backfill/, count: 0
   end
 
-  test 'Hotspots says only generated files and tests changed when merged PRs touched only a spec' do
+  test 'Hotspots says only files that are not code changed when merged PRs touched only a spec' do
     travel_to Time.utc(2026, 12, 9, 12)
     sign_in_as(users(:alice))
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
@@ -147,11 +147,11 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
     get code_health_path
 
     assert_select '#hotspots p',
-                  text: /Only generated files and tests .* changed in PRs merged between Nov 10 and Dec 9\./
+                  text: /Only files that are not code .* changed in PRs merged between Nov 10 and Dec 9\./
   end
 
   test 'Hotspots shows rank, complexity, smells and rating, and says where they come from' do # rubocop:disable Minitest/MultipleAssertions -- the columns, an analyzed row, a row not analyzed, the report date and the rule
-    analyzed_hotspots('app/services/checkout.rb' => [149, 3, 2075], 'README.md' => nil)
+    analyzed_hotspots('app/services/checkout.rb' => [149, 3, 2075], 'app/views/home/index.html.erb' => nil)
 
     get code_health_path
 
@@ -163,11 +163,11 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
     assert_select '#hotspots tbody tr:last-child td[colspan="3"]:not([data-label])', text: 'Not analyzed'
     assert_empty(css_select('#hotspots td[data-label]').select { it.text.strip.empty? })
     assert_select '#hotspots p', text: 'Complexity, smells and rating are from the Qlty report of Dec 8.'
-    assert_select '#hotspots details', text: /How files are ranked.*A up to 30 minutes.*specs, templates/m
+    assert_select '#hotspots details', text: /How files are ranked.*A up to 30 minutes.*stylesheets.*left out/m
   end
 
   test 'Hotspots shows the smells and rating of a file Qlty reports smells for and no complexity' do
-    analyzed_hotspots('config/locales/en.yml' => [nil, 2, 40])
+    analyzed_hotspots('app/javascript/chart_theme.js' => [nil, 2, 40])
 
     get code_health_path
 
