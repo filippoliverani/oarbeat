@@ -150,6 +150,22 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
                   text: /Only files that are not code .* changed in PRs merged between Nov 10 and Dec 9\./
   end
 
+  test 'Hotspots links to every file when the range touched more than the top 20, and not when it did not' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    pull_request = merged_pull_request(1, loc: 40)
+    20.times { pull_request.pull_request_files.create!(path: "app/models/file_#{it}.rb", additions: 1) }
+
+    get code_health_path(range: '30d')
+    links_with_twenty_files = css_select('#hotspots a').count { it.text.start_with?('See all') }
+    pull_request.pull_request_files.create!(path: 'app/models/file_20.rb', additions: 1)
+    get code_health_path(range: '30d')
+
+    assert_equal 0, links_with_twenty_files
+    assert_select '#hotspots a[href=?]', hotspots_path(range: '30d'), text: 'See all 21 files'
+  end
+
   test 'Hotspots shows rank, complexity, smells and rating, and says where they come from' do # rubocop:disable Minitest/MultipleAssertions -- the columns, an analyzed row, a row not analyzed, the report date and the rule
     analyzed_hotspots('app/services/checkout.rb' => [149, 3, 2075], 'app/views/home/index.html.erb' => nil)
 

@@ -2,6 +2,7 @@
 <% peak = result.rows.first&.lines_changed.to_f %>
 <% analyzed = result.analyzed_at.present? %>
 <% peak_rank = result.rows.filter_map(&:rank).max.to_f %>
+<% pagy = local_assigns[:pagy] %>
 <section id="hotspots" class="panel flex flex-col gap-3" aria-labelledby="hotspots-title">
   <div>
     <h2 id="hotspots-title" class="text-md font-semibold">Hotspots</h2>
@@ -31,7 +32,14 @@
     <% end %>
   <% else %>
     <div class="text-sm text-ink-muted">
-      <p>Top <%= result.rows.size %> of <%= pluralize(result.file_count, "file") %>, from <%= pluralize(result.count, "PR") %></p>
+      <% if pagy %>
+        <p><%= pluralize(result.file_count, "file") %>, from <%= pluralize(result.count, "PR") %></p>
+      <% else %>
+        <p>
+          Top <%= result.rows.size %> of <%= pluralize(result.file_count, "file") %>, from <%= pluralize(result.count, "PR") %><% if result.file_count > result.rows.size %>.
+            <%= link_to "See all #{pluralize(result.file_count, "file")}", hotspots_path(filters.to_query), class: "text-accent underline underline-offset-2" %><% end %>
+        </p>
+      <% end %>
       <% if analyzed %>
         <p>Complexity, smells and rating are from the Qlty report of <%= result.analyzed_at.strftime("%b %-d") %>.</p>
       <% end %>
@@ -66,7 +74,7 @@
                     <span class="block h-2 rounded-r-sm bg-ink-muted" style="width: <%= peak_rank.zero? ? 0 : (row.rank / peak_rank * 100).round(1) %>%"></span>
                   <% end %>
                 </span>
-                <span class="sr-only"><%= position %></span>
+                <span class="sr-only"><%= position + (pagy&.offset || 0) %></span>
               </td>
               <td data-label="Lines changed" class="tabular lg:text-end"><%= number_with_delimiter(row.lines_changed) %></td>
             <% else %>
@@ -111,6 +119,7 @@
         <% end %>
       </tbody>
     </table>
+    <%= render "shared/pagination", pagy: pagy if pagy %>
     <% if analyzed %>
       <% limits = CodeRating::LIMITS.map { |letter, minutes| "#{letter} up to #{minutes < 60 ? pluralize(minutes, "minute") : pluralize(minutes / 60, "hour")}" } %>
       <details class="text-sm">

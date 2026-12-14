@@ -29,18 +29,22 @@ module Metrics
       def rating = CodeRating.for(debt_minutes)
     end
 
-    def call(limit: 20)
-      Result.new(rows: rows(limit), count: files.distinct.count(:pull_request_id),
-                 file_count: files.distinct.count(:path), merged_count: merged_pull_requests.count,
+    def call(limit: 20, offset: 0)
+      Result.new(rows: rows(limit, offset), count: files.distinct.count(:pull_request_id),
+                 file_count:, merged_count: merged_pull_requests.count,
                  stored_file_count: merged_files.distinct.count(:path),
                  analyzed_at: CodeAnalysisRun.tracked.latest_analyzed_at)
     end
 
+    def file_count
+      files.distinct.count(:path)
+    end
+
     private
 
-    def rows(limit)
+    def rows(limit, offset)
       files.joins(SHIPPED_JOINS).joins(analysis_join).group(:path)
-           .order(Arel.sql("#{RANK} DESC NULLS LAST, #{LINES_CHANGED} DESC"), :path).limit(limit)
+           .order(Arel.sql("#{RANK} DESC NULLS LAST, #{LINES_CHANGED} DESC"), :path).limit(limit).offset(offset)
            .pluck(*COLUMNS, failed_deploy_count, *ANALYSIS_COLUMNS).map { Row.new(*it) }
     end
 

@@ -43,6 +43,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
 
   resource :flow, only: :show, controller: 'flow'
   resource :code_health, only: :show, controller: 'code_health'
+  resources :hotspots, only: :index
   resources :deployments, only: %i[index show], path: 'deploys'
   resources :pull_requests, only: :index
   resources :issues, only: :index

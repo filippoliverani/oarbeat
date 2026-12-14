@@ -21,6 +21,16 @@ module Metrics
       assert_equal [3, 2], [result.count, result.file_count]
     end
 
+    test 'returns the files past an offset, up to the limit, and counts every file' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [40, 0], 'b.rb' => [30, 0], 'c.rb' => [20, 0],
+                                                           'd.rb' => [10, 0] })
+
+      result = hotspots.call(limit: 2, offset: 1)
+
+      assert_equal %w[b.rb c.rb], result.rows.map(&:path)
+      assert_equal 4, result.file_count
+    end
+
     test 'leaves generated files out of the ranking and the file count' do
       merged_with_files(1, Time.utc(2026, 11, 5), files: {
                           'Gemfile.lock' => [400, 300], 'web/yarn.lock' => [900, 800], 'db/schema.rb' => [200, 100],
