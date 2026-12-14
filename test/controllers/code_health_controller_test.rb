@@ -133,8 +133,21 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     get code_health_path
 
-    assert_select '#hotspots p', text: /Only generated files .* changed in PRs merged between Nov 10 and Dec 9\./
+    assert_select '#hotspots p',
+                  text: /Only generated files and tests .* changed in PRs merged between Nov 10 and Dec 9\./
     assert_select '#hotspots p', text: /backfill/, count: 0
+  end
+
+  test 'Hotspots says only generated files and tests changed when merged PRs touched only a spec' do
+    travel_to Time.utc(2026, 12, 9, 12)
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
+    merged_pull_request(1, loc: 40).pull_request_files.create!(path: 'spec/models/user_spec.rb', additions: 40)
+
+    get code_health_path
+
+    assert_select '#hotspots p',
+                  text: /Only generated files and tests .* changed in PRs merged between Nov 10 and Dec 9\./
   end
 
   test 'Hotspots shows rank, complexity, smells and rating, and says where they come from' do # rubocop:disable Minitest/MultipleAssertions -- the columns, an analyzed row, a row not analyzed, the report date and the rule

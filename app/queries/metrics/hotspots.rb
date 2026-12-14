@@ -49,7 +49,7 @@ module Metrics
     end
 
     def files
-      merged_files.excluding_generated
+      merged_files.excluding_generated.excluding_tests
     end
 
     def merged_files

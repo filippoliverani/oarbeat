@@ -33,6 +33,22 @@ module Metrics
       assert_equal [1, 1], [result.count, result.file_count]
     end
 
+    test 'leaves test files and cassettes out of the ranking and the file count' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: {
+                          'spec/services/order_spec.rb' => [400, 0], 'test/models/user_test.rb' => [300, 0],
+                          'spec/javascript/edit.spec.js' => [300, 0], 'spec/cassettes/a/b.yml' => [900, 0],
+                          'spec/fixtures/vcr_cassettes/c.yml' => [900, 0], 'src/__tests__/d.tsx' => [50, 0],
+                          'web/e.test.tsx' => [50, 0], 'app/models/contest.rb' => [20, 0],
+                          'lib/tasks/test.rake' => [10, 0]
+                        })
+      merged_with_files(2, Time.utc(2026, 11, 6), files: { 'spec/models/only_spec.rb' => [100, 0] })
+
+      result = hotspots.call
+
+      assert_equal ['app/models/contest.rb', 'lib/tasks/test.rake'], result.rows.map(&:path)
+      assert_equal [1, 2], [result.count, result.file_count]
+    end
+
     test 'counts a failed deploy once for a file however many of its pull requests that deploy shipped' do
       deployment = deploy('rel-1', at: Time.utc(2026, 11, 15))
       Incident.create!(external_id: 'mon-1:cycle-1', triggered_at: Time.utc(2026, 11, 15, 1), deployment:)

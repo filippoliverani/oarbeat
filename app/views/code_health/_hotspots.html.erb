@@ -22,7 +22,7 @@
     <% if result.merged_count.zero? %>
       <p class="text-sm text-ink-muted">No merged PRs <%= between_dates(filters) %>.</p>
     <% elsif result.stored_file_count.positive? %>
-      <p class="text-sm text-ink-muted">Only generated files (lockfiles, vendored code, schema dumps) changed in PRs merged <%= between_dates(filters) %>.</p>
+      <p class="text-sm text-ink-muted">Only generated files and tests (lockfiles, vendored code, schema dumps, specs, cassettes) changed in PRs merged <%= between_dates(filters) %>.</p>
     <% else %>
       <p class="text-sm text-ink-muted">
         No file data yet.<% if admin? %> Run a GitHub backfill from
