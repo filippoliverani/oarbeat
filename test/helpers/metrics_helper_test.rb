@@ -52,6 +52,14 @@ class MetricsHelperTest < ActionView::TestCase
                   'Up 0.6 on prior 30 days', 'Up 4 on prior 30 days', 'No earlier report to compare'], lines
   end
 
+  test 'a change with no period leaves the prior days out, for counts, rates and exact readings' do
+    count = change_line(current: 120, previous: 100, n: 20, previous_n: 20, kind: :count, days: nil)
+    rate = change_line(current: 4.0, previous: 2.0, n: 20, previous_n: 20, kind: :rate, days: nil)
+    snapshot = change_line(current: 190, previous: 186, n: 5, previous_n: 5, kind: :snapshot, days: nil)
+
+    assert_equal ['Up 20%', 'Up 2 points', 'Up 4'], [count, rate, snapshot]
+  end
+
   private
 
   def snapshot_line(current, previous, unit: nil, n: 5, previous_n: 5) # rubocop:disable Naming/MethodParameterName -- n is change_line's own keyword

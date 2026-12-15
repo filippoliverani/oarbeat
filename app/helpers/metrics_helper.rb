@@ -69,7 +69,7 @@ module MetricsHelper
   end
 
   def count_change(pct, days)
-    "#{pct.positive? ? 'Up' : 'Down'} #{pct.abs.round}% on prior #{days} days"
+    on_prior("#{pct.positive? ? 'Up' : 'Down'} #{pct.abs.round}%", days)
   end
 
   def snapshot_change(current, previous, days, unit)
@@ -79,7 +79,7 @@ module MetricsHelper
     return 'Same as prior' if diff.zero?
 
     amount = [number_with_delimiter(diff.abs), unit].compact.join(' ')
-    "#{diff.positive? ? 'Up' : 'Down'} #{amount} on prior #{days} days"
+    on_prior("#{diff.positive? ? 'Up' : 'Down'} #{amount}", days)
   end
 
   def exact_difference(current, previous)
@@ -90,6 +90,12 @@ module MetricsHelper
   def rate_change(diff, days)
     return 'Same as prior' if diff.abs <= 1
 
-    "#{diff.positive? ? 'Up' : 'Down'} #{diff.abs.round} points on prior #{days} days"
+    on_prior("#{diff.positive? ? 'Up' : 'Down'} #{diff.abs.round} points", days)
+  end
+
+  def on_prior(text, days)
+    return text unless days
+
+    "#{text} on prior #{days} days"
   end
 end

@@ -260,13 +260,23 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     assert_equal %w[alice], person_rows
   end
 
-  test "a person's merged PRs state the change on the prior period in words" do
+  test "a person's merged PRs state the change beside the figure, and the key states the period once" do
     merged('alice', 1..6, merged_at: Time.utc(2026, 12, 2))
     merged('alice', 7..11, merged_at: Time.utc(2026, 11, 2))
 
     get people_path(range: '30d')
 
-    assert_select 'tr[data-person=alice] td[data-label="PRs merged"]', text: /Up 20% on prior 30 days/
+    assert_select 'tr[data-person=alice] td[data-label="PRs merged"]', text: /\A\s*6\s+Up 20%\s+See 6 PRs\s*\z/
+    assert_select '#people', text: /Changes compare with the prior 30 days/
+  end
+
+  test 'the key leaves the period out when no one has enough merged PRs or reviews to show a change' do
+    merged('alice', 1..4, merged_at: Time.utc(2026, 12, 2))
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=alice]'
+    assert_no_match(/Changes compare/, css_select('#people').text)
   end
 
   test "the People page counts each person's reviews of other people's PRs and links to the PRs reviewed" do

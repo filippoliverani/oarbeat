@@ -4,10 +4,14 @@
 <% logins = @medians.logins %>
 <% link_class = "text-accent underline underline-offset-2" %>
 <% th_class = "align-bottom font-medium" %>
+<% group_edge = "lg:border-l lg:border-hairline lg:pl-4" %>
 <% merged_by_author = @medians.merged_by_author %>
 <% merged_peak = [*merged_by_author.values, @medians.pull_requests_merged].compact.max %>
 <% reviews_by_reviewer = @medians.reviews_by_reviewer %>
 <% reviews_peak = [*reviews_by_reviewer.values, @medians.reviews_given].compact.max %>
+<% count_change = ->(current, previous) { change_line(current:, previous:, n: current, previous_n: previous, kind: :count, days: nil) if current >= 5 } %>
+<% merged_changes = logins.index_with { count_change.(merged_by_author.fetch(it, 0), @previous_medians.merged_by_author.fetch(it, 0)) } %>
+<% review_changes = logins.index_with { count_change.(reviews_by_reviewer.fetch(it, 0), @previous_medians.reviews_by_reviewer.fetch(it, 0)) } %>
 <% median_figure = ->(median) { number_with_precision(median, precision: 1, strip_insignificant_zeros: true) if median } %>
 <% stages = Metrics::CycleTimeBreakdown::STAGES %>
 <% stage_tones = { "coding" => "bg-stage-1", "pickup" => "bg-stage-2", "review" => "bg-stage-3", "deploy" => "bg-stage-4" } %>
@@ -41,6 +45,9 @@
           <%= pluralize(logins.size, "person", plural: "people") %>, <%= pluralize(merged_by_author.values.sum, "merged PR") %>
         </h2>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+          <% if [*merged_changes.values, *review_changes.values].any? %>
+            <p class="text-ink-muted">Changes compare with the prior <%= pluralize(days, "day") %></p>
+          <% end %>
           <p class="flex items-center gap-2"><span class="h-3 border-l border-dashed border-ink" aria-hidden="true"></span>Team's value</p>
           <% if @rules_exist %>
             <ul aria-label="Attribution" class="flex flex-wrap gap-x-4 gap-y-1">
@@ -60,11 +67,11 @@
       <table class="table-dense table-stack-lg lg:table-fixed">
         <caption class="sr-only">Each person's numbers <%= between_dates(@filters) %>, sorted by name</caption>
         <colgroup class="max-lg:hidden">
-          <col class="w-[12%]"><col class="w-[14%]"><col class="w-[14%]">
-          <col class="w-[6%]"><col class="w-[6%]"><col class="w-[6%]"><col class="w-[6%]">
+          <col class="w-[12%]"><col class="w-[13%]"><col class="w-[13%]">
+          <col class="w-[8%]"><col class="w-[8%]"><col class="w-[8%]"><col class="w-[8%]">
           <col class="w-[9%]"><col class="w-[10%]">
           <% if @rules_exist %>
-            <col class="w-[17%]">
+            <col class="w-[11%]">
           <% end %>
         </colgroup>
         <thead>
@@ -72,8 +79,8 @@
             <th scope="col" rowspan="2" class="<%= th_class %>">Person</th>
             <th scope="col" rowspan="2" class="<%= th_class %>">PRs merged</th>
             <th scope="col" rowspan="2" class="<%= th_class %>">Reviews given</th>
-            <th scope="colgroup" colspan="4" class="<%= th_class %> h-7 border-b-0">Cycle time, stage medians</th>
-            <th scope="col" rowspan="2" class="<%= th_class %>">PR size</th>
+            <th scope="colgroup" colspan="4" class="<%= th_class %> h-7 border-b-0 <%= group_edge %>">Cycle time, stage medians</th>
+            <th scope="col" rowspan="2" class="<%= th_class %> <%= group_edge %>">PR size</th>
             <th scope="col" rowspan="2" class="<%= th_class %>">14-day churn</th>
             <% if @rules_exist %>
               <th scope="col" rowspan="2" class="<%= th_class %>">Attribution</th>
@@ -81,7 +88,7 @@
           </tr>
           <tr>
             <% stages.each do |stage| %>
-              <th scope="col" class="<%= th_class %> top-7">
+              <th scope="col" class="<%= th_class %> top-7 <%= group_edge if stage == stages.first %>">
                 <span class="flex items-center gap-1.5"><span class="size-2.5 shrink-0 rounded-sm <%= stage_tones[stage] %>" aria-hidden="true"></span><%= t("stages.#{stage}") %></span>
               </th>
             <% end %>
@@ -89,7 +96,7 @@
         </thead>
         <tbody>
           <tr data-team class="bg-ground max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:py-3 sm:max-lg:grid-cols-4">
-            <th scope="row" class="h-auto py-2 align-top text-start font-semibold max-lg:col-span-full max-lg:block max-lg:border-b-0 max-lg:px-0">Team</th>
+            <th scope="row" class="h-auto py-2 lg:py-3 align-top text-start font-semibold max-lg:col-span-full max-lg:block max-lg:border-b-0 max-lg:px-0">Team</th>
             <%= render "people/bar_cell", label: "PRs merged",
                   figure: median_figure.(@medians.pull_requests_merged),
                   peak: merged_peak, reference: @medians.pull_requests_merged, notes: ["Median per person"] %>
@@ -98,10 +105,10 @@
             <% stages.each do |stage| %>
               <% hours = team_stage_hours[stage] %>
               <%= render "people/bar_cell", label: t("stages.#{stage}"), figure: (format_duration(hours * 60) if hours), value: hours,
-                    peak: stage_peak, tone: stage_tones[stage] %>
+                    peak: stage_peak, tone: stage_tones[stage], cell_class: (group_edge if stage == stages.first) %>
             <% end %>
             <%= render "people/bar_cell", label: "PR size", figure: lines.(@team_pr_size.median_loc), peak: size_peak,
-                  reference: @team_pr_size.median_loc %>
+                  reference: @team_pr_size.median_loc, cell_class: group_edge %>
             <%= render "people/bar_cell", label: "14-day churn", figure: percent.(@team_churn.churn_percent), peak: churn_peak,
                   reference: @team_churn.churn_percent, notes: [pluralize(@team_churn.count, "PR")] %>
             <%= render "people/attribution_cell", result: @team_attribution, few: false if @rules_exist %>
@@ -109,9 +116,8 @@
 
           <% logins.each do |login| %>
             <% merged = merged_by_author.fetch(login, 0) %>
-            <% previous_merged = @previous_medians.merged_by_author.fetch(login, 0) %>
             <tr data-person="<%= login %>" class="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:py-3 sm:max-lg:grid-cols-4">
-              <th scope="row" class="h-auto py-2 align-top text-start font-normal max-lg:col-span-full max-lg:block max-lg:border-b-0 max-lg:px-0">
+              <th scope="row" class="h-auto py-2 lg:py-3 align-top text-start font-normal max-lg:col-span-full max-lg:block max-lg:border-b-0 max-lg:px-0">
                 <span class="block break-words font-medium lg:truncate" title="<%= login %>"><%= person_link(login) %></span>
                 <% if merged.between?(1, 4) %>
                   <span class="block text-xs text-ink-muted">Based on <%= pluralize(merged, "PR") %></span>
@@ -119,30 +125,30 @@
               </th>
               <%= render "people/bar_cell", label: "PRs merged", figure: (merged unless merged.zero?), value: merged,
                     peak: merged_peak, reference: @medians.pull_requests_merged, none: "None in this range",
-                    notes: [(change_line(current: merged, previous: previous_merged, n: merged, previous_n: previous_merged, kind: :count, days:) if merged >= 5),
-                            link_to("See #{pluralize(merged, "PR")}", pull_requests_path(q.merge(author: login)), class: link_class)] %>
+                    change: merged_changes[login],
+                    notes: [link_to("See #{pluralize(merged, "PR")}", pull_requests_path(q.merge(author: login)), class: link_class)] %>
               <% reviews = reviews_by_reviewer.fetch(login, 0) %>
-              <% previous_reviews = @previous_medians.reviews_by_reviewer.fetch(login, 0) %>
               <% reviewed = @medians.reviewed_by_reviewer.fetch(login, 0) %>
               <%= render "people/bar_cell", label: "Reviews given", figure: (reviews unless reviews.zero?), value: reviews,
                     peak: reviews_peak, reference: @medians.reviews_given,
-                    notes: [(change_line(current: reviews, previous: previous_reviews, n: reviews, previous_n: previous_reviews, kind: :count, days:) if reviews >= 5),
-                            link_to("See #{pluralize(reviewed, "PR")}", pull_requests_path(q.merge(reviewer: login, sort: "opened_at")), class: link_class)] %>
+                    change: review_changes[login],
+                    notes: [link_to("See #{pluralize(reviewed, "PR")}", pull_requests_path(q.merge(reviewer: login, sort: "opened_at")), class: link_class)] %>
               <% cycle_time = @cycle_time[login] %>
               <% if cycle_time %>
                 <% stages.each do |stage| %>
                   <% hours = cycle_time.public_send(:"#{stage}_hours") %>
                   <%= render "people/bar_cell", label: t("stages.#{stage}"), figure: (format_duration(hours * 60) if hours), value: hours,
-                        peak: stage_peak, reference: team_stage_hours[stage], tone: stage_tones[stage], few: cycle_time.count < 5 %>
+                        peak: stage_peak, reference: team_stage_hours[stage], tone: stage_tones[stage], few: cycle_time.count < 5,
+                        cell_class: (group_edge if stage == stages.first) %>
                 <% end %>
               <% else %>
-                <td data-label="Cycle time" colspan="4" class="h-auto py-2 align-top max-lg:col-span-full max-lg:px-0">
+                <td data-label="Cycle time" colspan="4" class="h-auto py-2 lg:py-3 align-top max-lg:col-span-full max-lg:px-0 <%= group_edge %>">
                   <span class="block text-ink-muted">None in this range</span>
                 </td>
               <% end %>
               <% pr_size = @pr_size[login] %>
               <%= render "people/bar_cell", label: "PR size", figure: lines.(pr_size&.median_loc), value: pr_size&.median_loc,
-                    peak: size_peak, reference: @team_pr_size.median_loc, few: pr_size && pr_size.count < 5 %>
+                    peak: size_peak, reference: @team_pr_size.median_loc, few: pr_size && pr_size.count < 5, cell_class: group_edge %>
               <% churn = @churn[login] %>
               <% churn_few = churn && churn.count < 5 %>
               <%= render "people/bar_cell", label: "14-day churn", figure: (percent.(churn.churn_percent) || "None" if churn),
