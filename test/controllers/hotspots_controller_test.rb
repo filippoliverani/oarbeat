@@ -43,6 +43,45 @@ class HotspotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal ['51', 'width: 2.0%'], [rank.text.strip, rank.at_css('span[style]')['style']]
   end
 
+  test 'the hotspots list sorted by lines changed, fewest first, shows each file at its rank' do
+    analyzed_files(3)
+
+    get hotspots_path(range: '30d', sort: 'lines_changed', dir: 'asc')
+
+    assert_equal %w[app/models/file_1.rb app/models/file_2.rb app/models/file_3.rb], listed_paths
+    assert_equal(%w[3 2 1], css_select('#hotspots td[data-label=Rank]').map { it.text.strip })
+    assert_select 'form input[type=hidden][name=sort][value=lines_changed]'
+  end
+
+  test 'a page past the last one keeps the sort on the way back' do
+    merged_with_files(51)
+
+    get hotspots_path(range: '30d', sort: 'deploys', dir: 'asc', page: 9)
+
+    assert_redirected_to hotspots_path(range: '30d', sort: 'deploys', dir: 'asc', page: 2)
+  end
+
+  test 'the hotspots list marks Rank as the current sort, highest first, and Code health has no sort links' do
+    analyzed_files(2)
+
+    get hotspots_path(range: '30d')
+    current = css_select('#hotspots th[aria-sort]').map { [it.text.strip, it['aria-sort']] }
+    failed_deploys = URI(css_select('#hotspots th a').find { it.text == 'Failed deploys' }['href']).query
+    get code_health_path(range: '30d')
+
+    assert_equal [[%w[Rank descending]], %w[failed_deploys desc]],
+                 [current, Rack::Utils.parse_query(failed_deploys).values_at('sort', 'dir')]
+    assert_select '#hotspots th a', 0
+  end
+
+  test 'the hotspots sort menu reads Rank, highest first by default' do
+    analyzed_files(2)
+
+    get hotspots_path(range: '30d')
+
+    assert_select '#hotspots details summary', 'Sorted by Rank, highest first'
+  end
+
   test 'the hotspots list marks Code health as the page it belongs to' do
     get hotspots_path
 

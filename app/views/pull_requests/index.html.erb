@@ -1,8 +1,7 @@
 <% title = pull_requests_title(author:, path:, reviewer:, stage:) %>
 <% content_for :title, title %>
 <% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :past_churn_window, :author, :reviewer, :path, :stage, :no_issue, :sort, :dir).to_h %>
-<% sortable = { "Lines" => "loc", "Opened" => "opened_at", "Merged" => "merged_at", "Lead time" => "lead_time", "First review" => "first_review" } %>
-<% sortable["#{stage.capitalize} time"] = "stage" if stage %>
+<% sort_url = ->(sort_params) { pull_requests_path(carry.merge(@filters.to_query).merge(sort_params)) } %>
 
 <h1 class="text-lg font-semibold"><%= title %></h1>
 
@@ -17,20 +16,15 @@
     <% if @pull_requests.empty? %>
       <p class="text-sm text-ink-muted">No pull requests match these filters.</p>
     <% else %>
+      <%= render "shared/sort_menu", sort: @sort, url_for_params: sort_url, class: "sm:hidden" %>
       <table class="table-dense table-stack">
         <thead>
           <tr>
             <th scope="col">PR</th>
             <th scope="col">Author</th>
             <th scope="col">Attribution</th>
-            <% sortable.each do |label, key| %>
-              <% next if key == "lead_time" && !deployed? %>
-              <% next if key == "first_review" && !reviewed? %>
-              <% current = sort_key == key %>
-              <th scope="col" aria-sort="<%= current ? (sort_direction == "asc" ? "ascending" : "descending") : "none" %>">
-                <%= link_to label, pull_requests_path(carry.merge(@filters.to_query, sort: key, dir: current && sort_direction == "desc" ? "asc" : "desc")),
-                      class: "underline-offset-2 hover:underline #{"font-semibold text-ink" if current}" %>
-              </th>
+            <% @sort.columns.each do |column| %>
+              <%= render "shared/sort_header", sort: @sort, column:, url_for_params: sort_url %>
             <% end %>
           </tr>
         </thead>

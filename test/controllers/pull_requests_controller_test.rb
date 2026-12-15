@@ -96,6 +96,42 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_select 'a[rel=prev][href*="deployed=true"][href*="sort=lead_time"]'
   end
 
+  test 'the reviewer list lists merged PRs before unmerged ones' do
+    sign_in_as_steward(users(:bob))
+    review(merged(1, loc: 10, author: 'alice'), 'bob')
+    unmerged = opened(2, at: Time.utc(2026, 12, 3, 10))
+    unmerged.update!(author: 'alice')
+    unmerged.pr_reviews.create!(external_id: 'review-unmerged', reviewer: 'bob', state: 'approved',
+                                submitted_at: Time.utc(2026, 12, 4))
+
+    get pull_requests_path(range: '30d', reviewer: 'bob')
+
+    assert_equal ['#1', '#2'], listed_numbers
+  end
+
+  test 'the current sort column header is the only one with aria-sort and shows its direction' do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10)
+
+    get pull_requests_path(range: '30d', sort: 'loc', dir: 'asc')
+
+    assert_equal([%w[Lines ascending]], css_select('th[aria-sort]').map { [it.text.strip, it['aria-sort']] })
+    assert_select 'th[aria-sort] svg[aria-hidden=true]', 1
+  end
+
+  test 'the sort menu names the current sort and links to the reverse' do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10)
+
+    get pull_requests_path(range: '30d', sort: 'merged_at', dir: 'desc')
+
+    assert_select 'details summary', 'Sorted by Merged, newest first'
+    reverse = css_select('details a').find { it.text == 'Merged, oldest first' }['href']
+
+    assert_includes reverse, 'sort=merged_at'
+    assert_includes reverse, 'dir=asc'
+  end
+
   test 'a page number past the end does not answer 500' do
     sign_in_as(users(:alice))
     merged(1, loc: 10)

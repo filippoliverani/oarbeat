@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-class PullRequestsController < ApplicationController # rubocop:disable Metrics/ClassLength -- one controller for every filter and sort of the PR list
+class PullRequestsController < ApplicationController
   LOC_SQL = 'COALESCE(pull_requests.additions, 0) + COALESCE(pull_requests.deletions, 0)'
 
-  helper_method :sort_key, :sort_direction, :deployed?, :reviewed?, :author, :path, :reviewer, :stage
+  helper_method :deployed?, :reviewed?, :author, :path, :reviewer, :stage
 
   before_action do
     head :not_found unless [params[:author], params[:reviewer]].compact_blank.all? { |login| sees_person?(login) }
@@ -11,7 +11,8 @@ class PullRequestsController < ApplicationController # rubocop:disable Metrics/C
 
   def index
     @filters = Metrics::Filters.from_params(params)
-    @pagy, @pull_requests = pagy(:offset, pull_requests.order(sort_order).order(id: :desc), limit: 50)
+    @sort = ListSort.from_params(params, columns: sort_columns, default: stage ? 'stage' : 'merged_at')
+    @pagy, @pull_requests = pagy(:offset, @sort.apply(pull_requests), limit: 50)
   end
 
   private
@@ -102,41 +103,24 @@ class PullRequestsController < ApplicationController # rubocop:disable Metrics/C
     params[:reviewed] == 'true' && params[:awaiting_review] != 'true' && !stage
   end
 
-  def sort_key
-    key = params[:sort]
-    sortable?(key) ? key : default_sort_key
+  def sort_columns
+    columns = [
+      ListSort::Column.new('loc', 'Lines', LOC_SQL, :count),
+      ListSort::Column.new('opened_at', 'Opened', 'pull_requests.opened_at', :time),
+      ListSort::Column.new('merged_at', 'Merged', 'pull_requests.merged_at', :time)
+    ]
+    columns << ListSort::Column.new('lead_time', 'Lead time', 'lead_time_hours', :duration) if deployed?
+    columns << first_review_column if reviewed?
+    columns << stage_column if stage
+    columns
   end
 
-  def sortable?(key)
-    case key
-    when 'lead_time' then deployed?
-    when 'first_review' then reviewed?
-    when 'stage' then stage.present?
-    else %w[loc opened_at].include?(key)
-    end
+  def first_review_column
+    ListSort::Column.new('first_review', 'First review', 'pull_requests.first_reviewed_at - pull_requests.opened_at',
+                         :duration)
   end
 
-  def default_sort_key
-    stage ? 'stage' : 'merged_at'
-  end
-
-  def sort_direction
-    params[:dir] == 'asc' ? 'asc' : 'desc'
-  end
-
-  def sort_order
-    sort = Arel.sql(sort_sql(sort_key))
-    sort_direction == 'asc' ? sort.asc : sort.desc
-  end
-
-  def sort_sql(key)
-    case key
-    when 'loc' then LOC_SQL
-    when 'opened_at' then 'pull_requests.opened_at'
-    when 'lead_time' then 'lead_time_hours'
-    when 'first_review' then 'pull_requests.first_reviewed_at - pull_requests.opened_at'
-    when 'stage' then PullRequest::STAGE_COLUMNS.fetch(stage)
-    else 'pull_requests.merged_at'
-    end
+  def stage_column
+    ListSort::Column.new('stage', "#{stage.capitalize} time", PullRequest::STAGE_COLUMNS.fetch(stage), :duration)
   end
 end

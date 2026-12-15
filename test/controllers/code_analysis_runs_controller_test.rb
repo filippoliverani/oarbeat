@@ -30,6 +30,30 @@ class CodeAnalysisRunsControllerTest < ActionDispatch::IntegrationTest
     assert_select '#analysis-reports a[href=?]', "https://github.com/acme/shop/commit/#{'2' * 40}", text: '2222222'
   end
 
+  test 'analysis reports sorted by complexity put a report with no lines last in both directions' do
+    analysis_report('1' * 40, Time.utc(2026, 12, 1), smells: 1, complexity: 100, lines: 1000)
+    analysis_report('2' * 40, Time.utc(2026, 12, 2), smells: 1, complexity: 50, lines: 0)
+    analysis_report('3' * 40, Time.utc(2026, 12, 3), smells: 1, complexity: 300, lines: 1000)
+
+    orders = %w[desc asc].map do |dir|
+      get code_analysis_runs_path(sort: 'complexity', dir:)
+      listed_commits
+    end
+
+    assert_equal [%w[3333333 1111111 2222222], %w[1111111 3333333 2222222]], orders
+  end
+
+  test 'analysis reports sorted by change list the largest increase first and the first report last' do
+    analysis_report('1' * 40, Time.utc(2026, 12, 1), smells: 100)
+    analysis_report('2' * 40, Time.utc(2026, 12, 2), smells: 102)
+    analysis_report('3' * 40, Time.utc(2026, 12, 3), smells: 110)
+    analysis_report('4' * 40, Time.utc(2026, 12, 4), smells: 105)
+
+    get code_analysis_runs_path(sort: 'change')
+
+    assert_equal %w[3333333 2222222 4444444 1111111], listed_commits
+  end
+
   test 'the reports list says there are no reports in a range without any' do
     get code_analysis_runs_path
 
@@ -38,6 +62,10 @@ class CodeAnalysisRunsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def listed_commits
+    css_select('#analysis-reports td[data-label=Commit] a').map { it.text.strip }
+  end
 
   def analysis_report(commit_sha, analyzed_at, smells:, **totals)
     CodeAnalysisRun.create!(repository: 'acme/shop', commit_sha:, analyzed_at:, smells_count: smells,

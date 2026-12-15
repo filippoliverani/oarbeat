@@ -183,7 +183,54 @@ module Metrics
       assert_equal([['a.rb', nil]], rows.map { [it.path, it.complexity] })
     end
 
+    test 'a hotspot sorted by another column keeps its place in the rank order of the range' do
+      three_ranked_files
+
+      rows = hotspots.call(sort: sort('smells')).rows
+
+      assert_equal([['c.rb', 3], ['a.rb', 2], ['b.rb', 1]], rows.map { [it.path, it.position] })
+    end
+
+    test 'peaks are the largest rank and lines changed in the range, on any page and under any sort' do
+      three_ranked_files
+
+      result = hotspots.call(limit: 1, offset: 1, sort: sort('smells', 'asc'))
+
+      assert_equal [['a.rb'], 3000, 300], [result.rows.map(&:path), result.peak_rank, result.peak_lines_changed]
+    end
+
+    test 'a hotspot sort puts files with no complexity last in both directions' do
+      track_repository
+      report
+      merged_with_files(1, Time.utc(2026, 11, 5),
+                        files: { 'a.rb' => [10, 0], 'b.rb' => [10, 0], 'view.erb' => [10, 0] })
+      analyzed('a.rb', complexity: 5)
+      analyzed('b.rb', complexity: 9)
+
+      orders = %w[desc asc].map { |dir| hotspots.call(sort: sort('complexity', dir)).rows.map(&:path) }
+
+      assert_equal [%w[b.rb a.rb view.erb], %w[a.rb b.rb view.erb]], orders
+    end
+
     private
+
+    def three_ranked_files
+      track_repository
+      report
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [200, 0], 'b.rb' => [100, 0], 'c.rb' => [300, 0] })
+      analyzed('a.rb', complexity: 10, smells: 2)
+      analyzed('b.rb', complexity: 30, smells: 1)
+      analyzed('c.rb', complexity: 1, smells: 3)
+    end
+
+    def sort(key, dir = 'desc')
+      ListSort.from_params({ sort: key, dir: }, columns: hotspots.sort_columns, default: 'rank')
+    end
+
+    def report
+      CodeAnalysisRun.create!(repository: 'acme/shop', commit_sha: 'a' * 40, analyzed_at: Time.utc(2026, 11, 20),
+                              smells_count: 0, duplication_smells_count: 0, debt_minutes: 0, complexity: 0, lines: 1)
+    end
 
     def hotspots(**scope)
       Hotspots.new(start_date: Date.new(2026, 11, 1), end_date: Date.new(2026, 11, 30), **scope)

@@ -1,13 +1,16 @@
 <% state = tile_state(provider: "github", n: result.rows.size) %>
-<% peak = result.top_row&.lines_changed.to_f %>
+<% peak = result.peak_lines_changed.to_f %>
 <% analyzed = result.analyzed_at.present? %>
-<% peak_rank = result.top_row&.rank.to_f %>
+<% peak_rank = result.peak_rank.to_f %>
 <% pagy = local_assigns[:pagy] %>
+<% sort = local_assigns[:sort] %>
+<% sort_url = ->(sort_params) { hotspots_path(filters.to_query.merge(sort_params)) } %>
+<% header = ->(key, label, css) { sort&.column(key) ? render("shared/sort_header", sort:, column: sort.column(key), url_for_params: sort_url, class: css) : tag.th(label, scope: "col", class: css) } %>
 <section id="hotspots" class="panel flex flex-col gap-3" aria-labelledby="hotspots-title">
   <div>
     <h2 id="hotspots-title" class="text-md font-semibold"><%= pagy ? pluralize(result.file_count, "file") : "Hotspots" %></h2>
     <% if analyzed %>
-      <p class="text-sm text-ink-muted">Files that change a lot and are hard to follow come first: lines changed in this range times complexity. Failed deploys are the ones that shipped a change to the file. A link to look into, not a cause.</p>
+      <p class="text-sm text-ink-muted">Files that change a lot and are hard to follow rank highest: lines changed in this range times complexity. Failed deploys are the ones that shipped a change to the file. A link to look into, not a cause.</p>
     <% else %>
       <p class="text-sm text-ink-muted">Files changed most in this range, with the failed deploys that shipped a change to them. A link to look into, not a cause.</p>
     <% end %>
@@ -44,33 +47,36 @@
         <p>Complexity, smells and rating are from the Qlty report of <%= result.analyzed_at.strftime("%b %-d") %>.</p>
       <% end %>
     </div>
+    <% if sort %>
+      <%= render "shared/sort_menu", sort:, url_for_params: sort_url, class: "lg:hidden" %>
+    <% end %>
     <table class="table-dense table-stack-lg">
       <thead>
         <tr>
           <th scope="col">File</th>
           <% if analyzed %>
-            <th scope="col" class="max-lg:hidden xl:w-32">Rank</th>
+            <%= header.("rank", "Rank", "max-lg:hidden xl:w-32") %>
           <% end %>
-          <th scope="col" class="lg:text-end xl:w-32">Lines changed</th>
-          <th scope="col" class="xl:w-28">PRs</th>
+          <%= header.("lines_changed", "Lines changed", "lg:text-end xl:w-32") %>
+          <%= header.("pull_requests", "PRs", "xl:w-28") %>
           <% if analyzed %>
-            <th scope="col" class="lg:text-end xl:w-28">Complexity</th>
-            <th scope="col" class="lg:text-end xl:w-20">Smells</th>
+            <%= header.("complexity", "Complexity", "lg:text-end xl:w-28") %>
+            <%= header.("smells", "Smells", "lg:text-end xl:w-20") %>
             <th scope="col" class="lg:text-center xl:w-20">Rating</th>
           <% end %>
-          <th scope="col" class="lg:text-end xl:w-20">Deploys</th>
-          <th scope="col" class="xl:w-36">Failed deploys</th>
+          <%= header.("deploys", "Deploys", "lg:text-end xl:w-20") %>
+          <%= header.("failed_deploys", "Failed deploys", "xl:w-36") %>
         </tr>
       </thead>
       <tbody>
-        <% result.rows.each.with_index(1) do |row, position| %>
+        <% result.rows.each do |row| %>
           <% directory, file = File.split(row.path) %>
           <tr class="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4">
             <td class="font-mono wrap-anywhere max-lg:col-span-2"><% unless directory == "." %><span class="text-ink-muted"><% directory.split("/").each do |part| %><%= part %>/<wbr><% end %></span><% end %><%= file %></td>
             <% if analyzed %>
               <td data-label="Rank">
                 <span class="inline-flex items-center gap-2">
-                  <span class="tabular lg:min-w-9 lg:text-end"><%= number_with_delimiter(position + (pagy&.offset || 0)) %></span>
+                  <span class="tabular lg:min-w-9 lg:text-end"><%= number_with_delimiter(row.position) %></span>
                   <span class="block w-16" aria-hidden="true">
                     <% if row.rank %>
                       <span class="block h-2 rounded-r-sm bg-ink-muted" style="width: <%= peak_rank.zero? ? 0 : (row.rank / peak_rank * 100).round(1) %>%"></span>
@@ -132,7 +138,7 @@
           <div>
             <dt class="font-medium text-ink">Rank</dt>
             <dd>Lines changed in this range times complexity. Files with no complexity from Qlty, such as templates and
-              stylesheets, are listed last, by lines changed.</dd>
+              stylesheets, rank last, by lines changed.</dd>
           </div>
           <div>
             <dt class="font-medium text-ink">Complexity</dt>

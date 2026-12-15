@@ -38,6 +38,36 @@ class IssuesControllerTest < ActionDispatch::IntegrationTest
     assert_select '#issues td[data-label=Bounces]', text: 'In Review to In Progress, Dec 3'
   end
 
+  test 'issues sorted by bounces list the most bounced first' do
+    sign_in_as(users(:bob))
+    issue('OAR-1', completed_at: Time.utc(2026, 12, 5, 10))
+    twice = issue('OAR-2', completed_at: Time.utc(2026, 12, 3, 10))
+    bounce(twice, '1', Time.utc(2026, 12, 1, 9), from: 'In Progress', to: 'In Review')
+    bounce(twice, '2', Time.utc(2026, 12, 2, 9), from: 'In Review', to: 'In QA')
+    once = issue('OAR-3', completed_at: Time.utc(2026, 12, 4, 10))
+    bounce(once, '3', Time.utc(2026, 12, 1, 9), from: 'In Progress', to: 'In Review')
+
+    get issues_path(range: '30d', sort: 'bounces')
+
+    assert_equal %w[OAR-2 OAR-3 OAR-1], listed_keys
+    assert_select 'form input[type=hidden][name=sort][value=bounces]'
+  end
+
+  test 'issues sorted by PRs list the issue with the most PRs first' do
+    sign_in_as(users(:bob))
+    issue('OAR-1', completed_at: Time.utc(2026, 12, 5, 10))
+    issue('OAR-2', completed_at: Time.utc(2026, 12, 3, 10))
+    issue('OAR-3', completed_at: Time.utc(2026, 12, 4, 10))
+    [['OAR-2', 1], ['OAR-3', 2], ['OAR-3', 3], ['OAR-3', 4]].each do |key, number|
+      PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", state: 'open',
+                          opened_at: Time.utc(2026, 12, 1), jira_issue_key: key)
+    end
+
+    get issues_path(range: '30d', sort: 'pull_requests')
+
+    assert_equal %w[OAR-3 OAR-2 OAR-1], listed_keys
+  end
+
   test 'the issues list requires authentication' do
     get issues_path
 
@@ -53,6 +83,11 @@ class IssuesControllerTest < ActionDispatch::IntegrationTest
   def issue(key, completed_at:)
     Issue.create!(external_id: key, title: "Issue #{key}", issue_type: 'Story', status: completed_at ? 'Done' : 'To Do',
                   assignee: 'Alice Example', completed_at:)
+  end
+
+  def bounce(issue, id, at, from:, to:)
+    status_change(issue, "#{id}-forward", from, to, at)
+    status_change(issue, "#{id}-back", to, from, at + 1.hour)
   end
 
   def status_change(issue, external_id, from_status, to_status, changed_at)

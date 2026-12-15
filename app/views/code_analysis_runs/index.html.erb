@@ -1,9 +1,11 @@
 <% content_for :title, "Analysis reports" %>
+<% carry = params.permit(:sort, :dir).to_h %>
+<% sort_url = ->(sort_params) { code_analysis_runs_path(carry.merge(@filters.to_query).merge(sort_params)) } %>
 
 <h1 class="text-lg font-semibold">Analysis reports</h1>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-  <%= render "shared/filter_bar", filters: @filters, url: code_analysis_runs_path, attribution: false, providers: %w[qlty] %>
+  <%= render "shared/filter_bar", filters: @filters, url: code_analysis_runs_path, attribution: false, providers: %w[qlty], carry: %>
 
   <section id="analysis-reports" class="panel flex flex-col gap-3" aria-labelledby="analysis-reports-title">
     <h2 id="analysis-reports-title" class="text-md font-semibold">
@@ -14,18 +16,20 @@
     <% if @runs.empty? %>
       <p class="text-sm text-ink-muted">No analysis reports <%= between_dates(@filters) %>.</p>
     <% else %>
+      <%= render "shared/sort_menu", sort: @sort, url_for_params: sort_url, class: "lg:hidden" %>
       <table class="table-dense table-stack-lg">
         <thead>
           <tr>
-            <th scope="col">Analyzed</th>
+            <% header = ->(key, css = nil) { render "shared/sort_header", sort: @sort, column: @sort.column(key), url_for_params: sort_url, class: css } %>
+            <%= header.("analyzed_at") %>
             <th scope="col">Commit</th>
-            <th scope="col" class="lg:text-end">Smells</th>
-            <th scope="col">Change</th>
-            <th scope="col" class="lg:text-end">Duplication</th>
-            <th scope="col" class="lg:text-end">Technical debt</th>
-            <th scope="col" class="lg:text-end">Complexity per 1,000 lines</th>
+            <%= header.("smells", "lg:text-end") %>
+            <%= header.("change") %>
+            <%= header.("duplication", "lg:text-end") %>
+            <%= header.("debt", "lg:text-end") %>
+            <%= header.("complexity", "lg:text-end") %>
             <th scope="col">Pull request</th>
-            <th scope="col" class="lg:text-end">Files</th>
+            <%= header.("files", "lg:text-end") %>
           </tr>
         </thead>
         <tbody>
