@@ -113,7 +113,7 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
       response.location
     end
 
-    assert_equal [new_session_url] * 3, locations
+    assert_equal [root_url] * 3, locations
   end
 
   test "author names in the pull request list link to the person page with the current range, and a bot's name " \

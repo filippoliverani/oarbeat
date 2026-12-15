@@ -1,12 +1,5 @@
 <% query = @filters&.to_query || {} %>
-<% [
-     ["Delivery", root_path(query), "dashboard"],
-     ["Flow", flow_path(query), "flow"],
-     ["Code health", code_health_path(query), %w[code_health hotspots]],
-     ["Deploys", deployments_path(query), "deployments"],
-     ["In progress", in_progress_path(query), "in_progress"],
-     (["People", people_path(query), "people"] if contributor_metrics?)
-   ].compact.each do |label, path, page_controllers| %>
-  <%= link_to label, path, class: "inline-flex min-h-11 items-center text-sm font-medium hover:text-accent md:min-h-0",
-        aria: { current: ("page" if Array(page_controllers).include?(controller_path)) } %>
+<% app_pages(query).each do |page| %>
+  <%= link_to page.label, page.path, class: "inline-flex min-h-11 items-center text-sm font-medium hover:text-accent lg:min-h-0",
+        aria: { current: ("page" if page.current) } %>
 <% end %>

@@ -10,9 +10,12 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
-  helper_method :admin?, :contributor_metrics?, :sees_person?
+  helper_method :admin?, :contributor_metrics?, :sees_person?, :range_path
 
   private
+
+  # The current page for another date range. A controller that renders inside another page's frame overrides it.
+  def range_path(range) = url_for(range:)
 
   def admin?
     Current.user&.admin? || false

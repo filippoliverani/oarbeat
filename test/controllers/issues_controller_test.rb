@@ -41,7 +41,7 @@ class IssuesControllerTest < ActionDispatch::IntegrationTest
   test 'the issues list requires authentication' do
     get issues_path
 
-    assert_redirected_to new_session_url
+    assert_redirected_to root_url
   end
 
   private

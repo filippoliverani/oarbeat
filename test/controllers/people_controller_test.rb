@@ -82,7 +82,7 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
 
     get person_path('alice')
 
-    assert_redirected_to new_session_url
+    assert_redirected_to root_url
   end
 
   test 'a member opens their own person page' do
@@ -222,7 +222,7 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
 
   test "for a member the People page answers 404 and the nav has no link to it, and a steward's nav links to it " \
        'with the range' do
-    get root_path(range: '90d')
+    get delivery_path(range: '90d')
 
     assert_select 'nav a[href=?]', '/people?range=90d'
 
@@ -231,7 +231,7 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
 
     assert_response :not_found
 
-    get root_path
+    get delivery_path
 
     assert_select 'nav a[href^="/people"]', count: 0
   end
@@ -364,7 +364,7 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
 
     get people_path
 
-    assert_redirected_to new_session_url
+    assert_redirected_to root_url
   end
 
   private

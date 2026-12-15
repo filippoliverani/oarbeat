@@ -15,7 +15,7 @@
   <% when :empty %>
     <p class="text-sm text-ink-muted">
       <%= empty_message %>
-      <%= link_to "See the last 90 days", url_for(range: "90d"), class: "text-accent underline underline-offset-2" %>
+      <%= link_to "See the last 90 days", range_path("90d"), class: "text-accent underline underline-offset-2" %>
     </p>
   <% else %>
     <p class="figure <%= "text-ink-muted" if state == :few %>"><%= value %></p>

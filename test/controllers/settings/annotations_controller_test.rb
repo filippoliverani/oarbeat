@@ -51,7 +51,7 @@ module Settings
     test 'event markers require authentication' do
       get settings_annotations_path
 
-      assert_redirected_to new_session_path
+      assert_redirected_to root_path
     end
 
     test 'event markers answer 404 to a member' do

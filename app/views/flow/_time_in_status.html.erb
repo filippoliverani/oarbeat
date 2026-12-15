@@ -16,7 +16,7 @@
   <% when :empty %>
     <p class="text-sm text-ink-muted">
       No issues completed <%= between_dates(filters) %>.
-      <%= link_to "See the last 90 days", url_for(range: "90d"), class: "text-accent underline underline-offset-2" %>
+      <%= link_to "See the last 90 days", range_path("90d"), class: "text-accent underline underline-offset-2" %>
     </p>
   <% else %>
     <% if result.count.zero? %>

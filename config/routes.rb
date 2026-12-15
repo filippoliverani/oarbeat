@@ -41,6 +41,10 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
     end
   end
 
+  resource :delivery, only: :show, controller: 'dashboard'
+  namespace :home do
+    resource :readings, only: :show
+  end
   resource :flow, only: :show, controller: 'flow'
   resource :code_health, only: :show, controller: 'code_health'
   resources :hotspots, only: :index
@@ -53,5 +57,5 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
   get 'people/:login', to: 'people#show', as: :person, constraints: { login: %r{[^/]+} }
 
   # Defines the root path route ("/")
-  root 'dashboard#show'
+  root 'home#show'
 end

@@ -16,6 +16,7 @@
       connect_message: "Connect Heroku to measure change failure rate.",
       empty_message: "No deploys #{between_dates(filters)}."
     } do %>
+<% if local_assigns.fetch(:chart, true) %>
   <%= column_chart [
         { name: "Failed deploys", data: labels.zip(failed) },
         { name: "All deploys", data: labels.zip(totals),
@@ -28,4 +29,5 @@
         headers: [filters.granularity == :week ? "Week of" : "Day", "Failed", "Deploys"],
         rows: labels.zip(failed, totals),
         events: annotations, filters: filters %>
+<% end %>
 <% end %>

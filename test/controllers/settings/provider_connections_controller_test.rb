@@ -216,7 +216,7 @@ module Settings
     test 'settings require authentication' do
       get settings_provider_connections_path
 
-      assert_redirected_to new_session_path
+      assert_redirected_to root_path
     end
 
     test 'Settings answers 404 to a member, and nothing is saved or enqueued' do

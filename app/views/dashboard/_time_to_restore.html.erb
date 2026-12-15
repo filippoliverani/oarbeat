@@ -16,12 +16,13 @@
       qualifier: "median, #{pluralize(result.count, "incident")}",
       change: change_line(current: result.p50_minutes, previous: previous.p50_minutes, n: result.count,
                           previous_n: previous.count, kind: :duration, days: filters.days),
-      evidence_table: incidents_table,
+      evidence_table: (incidents_table if local_assigns.fetch(:chart, true)),
       note: [("#{pluralize(result.open_count, "incident")} still open, not counted" if result.open_count.positive?),
              ("Not filtered by attribution" if filters.attribution)],
       connect_message: "Connect Datadog to measure time to restore.",
       empty_message: "No resolved incidents #{between_dates(filters)}."
     } do %>
+<% if local_assigns.fetch(:chart, true) %>
   <svg class="block h-[180px] w-full overflow-visible" role="img"
        aria-label="<%= pluralize(result.count, "resolved incident") %> <%= between_dates(filters) %>, longest <%= format_duration(longest) %>">
     <line x1="0" x2="100%" y1="20.5" y2="20.5" class="stroke-hairline" stroke-width="1" />
@@ -47,4 +48,5 @@
     <text x="100%" y="174" text-anchor="end" class="fill-ink-muted text-xs tabular"><%= chart_date(filters.end_date, filters) %></text>
   </svg>
   <%= render "shared/events_line", events: annotations, filters: filters %>
+<% end %>
 <% end %>

@@ -32,7 +32,7 @@
   </section>
 <% else %>
   <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-    <%= render "shared/filter_bar", filters: @filters, url: root_path, providers: %w[github heroku datadog] %>
+    <%= render "shared/filter_bar", filters: @filters, url: delivery_path, providers: %w[github heroku datadog] %>
     <%= render "dashboard/beat_strip", result: @beat_strip, filters: @filters, annotations: @annotations %>
 
     <div class="panel grid gap-px overflow-hidden bg-hairline p-0 sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-2">

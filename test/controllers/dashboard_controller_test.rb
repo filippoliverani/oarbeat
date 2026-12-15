@@ -14,7 +14,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('heroku')
     [10, 20, 30, 40, 50].each_with_index { |hours, index| ship(index + 1, lead_time_hours: hours) }
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     assert_select '#tile-deploys .figure', '5'
     assert_select '#tile-lead-time .figure', '30 h'
@@ -30,7 +30,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     PullRequest.create!(external_id: 'pr-2', number: 2, opened_at: Time.utc(2026, 12, 1),
                         merged_at: Time.utc(2026, 12, 2), attribution: :human)
 
-    get root_path(range: '90d', attribution: 'human')
+    get delivery_path(range: '90d', attribution: 'human')
 
     assert_select '#tile-lead-time a[href=?]', '/pull_requests?attribution=human&deployed=false&range=90d',
                   text: '1 merged PR not deployed yet, not counted'
@@ -41,7 +41,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('heroku')
     ship(1, lead_time_hours: 5)
 
-    get root_path(range: 'custom', start_date: '2026-02-31', end_date: 'yesterday')
+    get delivery_path(range: 'custom', start_date: '2026-02-31', end_date: 'yesterday')
 
     assert_response :success
     assert_select 'input[type=radio][value="30d"][checked]'
@@ -53,7 +53,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('heroku')
     ship(1, lead_time_hours: 5)
 
-    get root_path
+    get delivery_path
 
     assert_select 'turbo-frame#dashboard form input[type=radio]', 5
   end
@@ -63,7 +63,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('heroku')
     ship(1, lead_time_hours: 5)
 
-    get root_path(range: '90d'), headers: { 'Turbo-Frame' => 'dashboard' }
+    get delivery_path(range: '90d'), headers: { 'Turbo-Frame' => 'dashboard' }
 
     assert_select 'turbo-frame#dashboard turbo-stream[action=update][targets=?] a[href=?]', '[data-nav-pages]',
                   '/flow?range=90d', text: 'Flow'
@@ -74,7 +74,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('heroku', enabled: false)
     ship(1, lead_time_hours: 5)
 
-    get root_path
+    get delivery_path
 
     assert_select '#tile-deploys', text: /Connect Heroku to measure deploys\./
     assert_select '#tile-deploys .figure', 0
@@ -89,7 +89,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     Annotation.create!(occurred_on: Date.new(2025, 12, 3), label: 'Pricing launch')
     marker = '"annotation":{"annotations":{"event0":{"type":"line","scaleID":"x","value":23}}}'
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     assert_select '#beat-strip-title ~ svg title', text: 'Dec 3, Feature freeze'
     assert_equal 3, response.body.scan(marker).size
@@ -104,7 +104,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     (1..5).each { ship(it, lead_time_hours: 5) }
     Annotation.create!(occurred_on: Date.new(2025, 12, 3), label: 'Pricing launch')
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     assert_select '#tile-deploys .figure', '5'
     assert_select 'p', text: /\AEvents:/, count: 0
@@ -116,7 +116,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('heroku')
     (1..5).each { ship(it, lead_time_hours: 5) }
 
-    get root_path(range: 'custom', start_date: '2025-11-01', end_date: '2026-12-09', granularity: 'day')
+    get delivery_path(range: 'custom', start_date: '2025-11-01', end_date: '2026-12-09', granularity: 'day')
 
     assert_match '["Dec 3, 2025",0]', response.body
     assert_match '["Dec 3, 2026",1]', response.body
@@ -130,7 +130,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     Deployment.create!(external_id: 'rel-rollback', deployed_at: Time.utc(2026, 12, 4, 13), status: 'succeeded',
                        is_rollback: true)
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     # 6 deploys, the one on Dec 4 at 12:00 rolled back: 1 / 6 = 17%
     assert_select '#tile-change-failure-rate .figure', '17%'
@@ -145,7 +145,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     Deployment.create!(external_id: 'rel-rollback', deployed_at: Time.utc(2026, 12, 4, 13), status: 'succeeded',
                        is_rollback: true)
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     # 3 deploys, the one on Dec 2 at 12:00 rolled back: 1 / 3 = 33%
     assert_select '#tile-change-failure-rate .figure', '33%'
@@ -157,7 +157,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     connect('datadog', enabled: false)
     (1..5).each { ship(it, lead_time_hours: 5) }
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     assert_select '#tile-change-failure-rate p', text: 'Counting rollbacks only. Connect Datadog to count incidents.'
   end
@@ -170,7 +170,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 13),
                      deployment: Deployment.find_by!(external_id: 'rel-2'))
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     # 5 deploys, the one on Dec 3 at 12:00 linked to the incident: 1 / 5 = 20%
     assert_select '#tile-change-failure-rate .figure', '20%'
@@ -183,7 +183,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     ship(1, lead_time_hours: 5)
     Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 13))
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     assert_select '#tile-time-to-restore p', text: /No resolved incidents/
     assert_select '#tile-time-to-restore p', text: '1 incident still open, not counted'
@@ -197,7 +197,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     (1..5).each { ship(it, lead_time_hours: 5) }
     Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3), resolved_at: Time.utc(2026, 12, 4))
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     # 5 deploys, the one on Dec 3 at 12:00 made during the incident: 1 / 5 = 20%
     assert_select '#tile-rework-rate .figure', '20%'
@@ -207,30 +207,30 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
   end
 
   test 'with nothing connected the page shows the setup checklist' do
-    get root_path
+    get delivery_path
 
     assert_select 'h2', 'Set up Oarbeat'
     assert_select 'turbo-frame#dashboard', 0
   end
 
   test 'the first-run steps link to the connection forms for an admin only' do
-    get root_path
+    get delivery_path
 
     assert_select 'section[aria-labelledby="setup-title"] a', count: 0
 
     sign_in_as_admin
-    get root_path
+    get delivery_path
 
     assert_select 'section[aria-labelledby="setup-title"] a', count: 2
   end
 
   test 'on a first run, a member is told an admin sets up Oarbeat in Settings' do
-    get root_path
+    get delivery_path
 
     assert_select 'section[aria-labelledby="setup-title"] p', text: /An admin sets them up in Settings\./
 
     sign_in_as_admin
-    get root_path
+    get delivery_path
 
     assert_select 'section[aria-labelledby="setup-title"] p', text: /An admin/, count: 0
   end
@@ -240,14 +240,14 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago,
                                last_sync_error: 'Bad credentials', last_sync_error_at: 1.hour.ago)
     PullRequest.create!(external_id: 'pr-1', number: 1, opened_at: Time.utc(2026, 12, 1))
-    get root_path
+    get delivery_path
 
     assert_select '#beat-strip-title ~ p', text: /Connect Heroku to see each deploy\./
     assert_select 'span', text: /GitHub sync failed at \d\d:\d\d:\s+Bad credentials\./
     assert_select 'a[href^="/settings"]', count: 0
 
     sign_in_as_admin
-    get root_path
+    get delivery_path
 
     assert_select 'a[href=?]', edit_settings_provider_connection_path('github'), text: 'Fix in Settings'
     assert_select '#beat-strip-title ~ p a', text: 'Open Settings'
@@ -255,12 +255,12 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
 
   test 'the nav links to Settings for an admin only' do
     sign_in_as users(:bob)
-    get root_path
+    get delivery_path
 
     assert_select 'nav a[href=?]', settings_provider_connections_path, count: 0
 
     sign_in_as_admin users(:bob)
-    get root_path
+    get delivery_path
 
     assert_select 'nav a[href=?]', settings_provider_connections_path
   end

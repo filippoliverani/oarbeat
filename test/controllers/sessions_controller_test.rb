@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class SessionsControllerTest < ActionDispatch::IntegrationTest
+class SessionsControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- one test class for sign-in, sign-out and session expiry
   setup do
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(
@@ -99,19 +99,33 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_signed_out
   end
 
-  test 'dashboard redirects to sign in when unauthenticated' do
-    get root_path
+  test 'a signed-out visitor to Delivery is sent to the home page' do
+    get delivery_path
 
-    assert_redirected_to new_session_path
+    assert_redirected_to root_path
+    follow_redirect!
+
+    assert_select 'section[aria-labelledby="home-title"] p.notice[role="status"]', 'Sign in to open that page.'
+    assert_select '.notice', count: 1
   end
 
-  test 'dashboard redirects to sign in when the session is older than two weeks' do
+  test 'a session older than two weeks is signed out' do
     sign_in_as users(:alice)
 
     travel 2.weeks + 1.minute
-    get root_path
 
-    assert_redirected_to new_session_path
+    assert_signed_out
+  end
+
+  test 'signing out lands on the home page, signed out' do
+    sign_in_as users(:alice)
+
+    delete session_path
+
+    assert_redirected_to root_path
+    follow_redirect!
+
+    assert_select 'form[action="/auth/github"] button', 'Sign in with GitHub'
   end
 
   private
@@ -126,8 +140,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def assert_signed_out
-    get root_path
+    get delivery_path
 
-    assert_redirected_to new_session_path
+    assert_redirected_to root_path
   end
 end

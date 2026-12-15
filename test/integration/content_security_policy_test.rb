@@ -21,7 +21,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
       Deployment.create!(external_id: "rel-#{number}", deployed_at: Time.utc(2026, 12, number, 12), status: 'succeeded')
     end
 
-    get root_path(range: '30d')
+    get delivery_path(range: '30d')
 
     nonce = response.headers['Content-Security-Policy-Report-Only'][/'nonce-([^']+)'/, 1]
     scripts = css_select('script')

@@ -31,7 +31,7 @@
     <section id="people" class="panel">
       <p class="text-sm text-ink-muted">
         No merged PRs or reviews <%= between_dates(@filters) %>.
-        <%= link_to "See the last 90 days", url_for(range: "90d"), class: link_class %>
+        <%= link_to "See the last 90 days", range_path("90d"), class: link_class %>
       </p>
     </section>
   <% else %>

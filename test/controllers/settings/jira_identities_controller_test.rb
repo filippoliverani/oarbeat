@@ -33,7 +33,7 @@ module Settings
     test 'Jira accounts require authentication' do
       get settings_jira_identities_path
 
-      assert_redirected_to new_session_url
+      assert_redirected_to root_url
     end
 
     test 'the Jira accounts page answers 404 to an admin who is not a steward, and Settings does not link to it' do # rubocop:disable Minitest/MultipleAssertions -- the page, the write and the Settings link

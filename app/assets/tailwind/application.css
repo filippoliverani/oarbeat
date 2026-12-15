@@ -43,6 +43,8 @@
   --text-figure--line-height: 2.25rem;
   --text-figure-sm: 1.5rem;
   --text-figure-sm--line-height: 1.75rem;
+  --text-display: 2.75rem;
+  --text-display--line-height: 3rem;
 
   --radius-control: 4px;
   --radius-panel: 8px;
@@ -394,9 +396,25 @@
     opacity: 0.6;
   }
 
+  /* A lazy frame's first load has nothing stale to fade, only its loading line. */
+  turbo-frame[src][busy]:not([complete]) {
+    opacity: 1;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     turbo-frame[busy] {
       transition: opacity 150ms;
+    }
+
+    .beat-in {
+      animation: beat-in 200ms ease-out backwards;
+      animation-delay: calc(var(--beat, 0) * 12ms);
+    }
+  }
+
+  @keyframes beat-in {
+    from {
+      opacity: 0;
     }
   }
 

@@ -17,6 +17,7 @@
       connect_message: "Connect GitHub to measure lead time.",
       empty_message: "No deployed PRs #{between_dates(filters)}."
     } do %>
+<% if local_assigns.fetch(:chart, true) %>
   <%= area_chart [
         { name: "Median", data: labels.zip(p50s), dataset: { fill: false } },
         { name: "p90", data: labels.zip(p90s), dataset: { fill: "-1", borderWidth: 0, pointRadius: 0, pointHoverRadius: 0 } }
@@ -27,4 +28,5 @@
         headers: [filters.granularity == :week ? "Week of" : "Day", "Median", "p90"],
         rows: labels.zip(p50s, p90s).map { |label, p50, p90| [label, format_duration(p50&.*(60)) || "None", format_duration(p90&.*(60)) || "None"] },
         events: annotations, filters: filters %>
+<% end %>
 <% end %>

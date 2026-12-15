@@ -138,7 +138,7 @@ class InProgressControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
   test 'the In progress page requires authentication' do
     get in_progress_path
 
-    assert_redirected_to new_session_url
+    assert_redirected_to root_url
   end
 
   test 'an issue with no PR activity past the threshold says so, and the stale filter lists only those' do
