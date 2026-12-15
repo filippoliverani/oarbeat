@@ -2,7 +2,7 @@
 
 require 'test_helper'
 
-class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- one test class for the person page
+class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Metrics/ClassLength -- the person page and the People page
   setup do
     travel_to Time.utc(2026, 12, 9, 12)
     sign_in_as_steward(users(:bob))
@@ -207,6 +207,166 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     assert_select '#in-progress-line', count: 0
   end
 
+  test "the People page lists each person's merged PRs in rows sorted by name, whatever the counts" do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2))
+    merged('Bob', 2..4, merged_at: Time.utc(2026, 12, 2))
+    merged('carol', 5..6, merged_at: Time.utc(2026, 12, 2))
+
+    get people_path(range: '30d')
+
+    assert_equal %w[alice Bob carol], person_rows
+    assert_select 'tr[data-person=alice] td[data-label="PRs merged"] a[href=?]',
+                  '/pull_requests?author=alice&range=30d', 'See 1 PR'
+    assert_select 'tr[data-team] td[data-label="PRs merged"]', text: /\A\s*2\s*Median per person\s*\z/
+  end
+
+  test "for a member the People page answers 404 and the nav has no link to it, and a steward's nav links to it " \
+       'with the range' do
+    get root_path(range: '90d')
+
+    assert_select 'nav a[href=?]', '/people?range=90d'
+
+    sign_in_as(users(:alice))
+    get people_path
+
+    assert_response :not_found
+
+    get root_path
+
+    assert_select 'nav a[href^="/people"]', count: 0
+  end
+
+  test "changing the range changes the People page's counts" do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 8))
+    merged('alice', 2..2, merged_at: Time.utc(2026, 11, 20))
+
+    get people_path(range: '7d')
+
+    assert_select 'tr[data-person=alice] td[data-label="PRs merged"] a', 'See 1 PR'
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=alice] td[data-label="PRs merged"] a', 'See 2 PRs'
+  end
+
+  test 'a bot or excluded login has no row on the People page' do
+    ProviderConnection.create!(provider: 'github', settings: { 'excluded_logins' => 'carol' })
+    merged('dependabot[bot]', 1..1, merged_at: Time.utc(2026, 12, 2))
+    merged('carol', 2..2, merged_at: Time.utc(2026, 12, 2))
+    merged('alice', 3..3, merged_at: Time.utc(2026, 12, 2))
+
+    get people_path(range: '30d')
+
+    assert_equal %w[alice], person_rows
+  end
+
+  test "a person's merged PRs state the change on the prior period in words" do
+    merged('alice', 1..6, merged_at: Time.utc(2026, 12, 2))
+    merged('alice', 7..11, merged_at: Time.utc(2026, 11, 2))
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=alice] td[data-label="PRs merged"]', text: /Up 20% on prior 30 days/
+  end
+
+  test "the People page counts each person's reviews of other people's PRs and links to the PRs reviewed" do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2))
+    merged('bob', 2..2, merged_at: Time.utc(2026, 12, 2))
+    alices = PullRequest.find_by!(number: 1)
+    3.times { review(alices, 'bob') }
+    review(alices, 'alice')
+    2.times { review(PullRequest.find_by!(number: 2), 'alice') }
+
+    get people_path(range: '30d')
+
+    # alice reviewed bob's PR twice; her reply on her own PR is not a review given
+    assert_select 'tr[data-person=alice] td[data-label="Reviews given"] .tabular', '2'
+    assert_select 'tr[data-person=alice] td[data-label="Reviews given"] a[href=?]',
+                  '/pull_requests?range=30d&reviewer=alice&sort=opened_at', 'See 1 PR'
+    assert_select 'tr[data-person=bob] td[data-label="Reviews given"] .tabular', '3'
+  end
+
+  test 'a person who only reviewed has a row with no merged PRs' do
+    review(merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2)).sole, 'carol')
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=carol] td[data-label="PRs merged"]', text: /None in this range/
+    assert_select 'tr[data-person=carol] td[data-label="PRs merged"] a', count: 0
+  end
+
+  test "the People page shows each person's stage medians, coding time from their own issue, under the team's" do
+    alice_coding_records(matched: true)
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=alice] td[data-label="Coding"]', text: /6 h/
+    assert_select 'tr[data-person=alice] th', text: /Based on 2 PRs/
+    assert_select 'tr[data-team] td[data-label="Coding"]', text: /13 h/
+  end
+
+  test "the People page shows each person's churn beside the team's" do
+    with_files(merged('alice', 1..1, merged_at: Time.utc(2026, 11, 15)), 'a.rb' => [100, 0])
+    with_files(merged('bob', 2..2, merged_at: Time.utc(2026, 11, 15)), 'b.rb' => [100, 0])
+    with_files(merged('bob', 3..3, merged_at: Time.utc(2026, 11, 18)), 'a.rb' => [0, 30])
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=alice] td[data-label="14-day churn"]', text: /30%/
+    assert_select 'tr[data-person=bob] td[data-label="14-day churn"]', text: /0%/
+    assert_select 'tr[data-team] td[data-label="14-day churn"]', text: /15%/
+  end
+
+  test 'a median over fewer than five PRs is muted and says what it is based on' do # rubocop:disable Minitest/MultipleAssertions -- the full value, the muted value and its n
+    merged('alice', 1..5, merged_at: Time.utc(2026, 12, 2))
+    merged('bob', 6..6, merged_at: Time.utc(2026, 12, 2))
+
+    get people_path(range: '30d')
+
+    assert_select 'tr[data-person=alice] td[data-label="PR size"]', text: /10 lines/
+    assert_select 'tr[data-person=alice] td[data-label="PR size"] .text-ink-muted', count: 0
+    assert_select 'tr[data-person=bob] td[data-label="PR size"] .text-ink-muted', '10 lines'
+    assert_select 'tr[data-person=bob] th', text: /Based on 1 PR/
+  end
+
+  test "the People page shows each person's merged PRs per attribution, and a notice in their place " \
+       'until rules exist' do
+    merged('alice', 1..2, merged_at: Time.utc(2026, 12, 2)).each { it.update!(attribution: :human) }
+    merged('alice', 3..3, merged_at: Time.utc(2026, 12, 2)).sole.update!(attribution: :agent)
+
+    get people_path(range: '30d')
+
+    assert_select '#people', text: /Every PR is Unknown until attribution rules exist/
+    assert_select 'td[data-label="Attribution"]', count: 0
+
+    AttributionRule.create!(matcher: 'pr_label', pattern: 'ai-assisted', attribution: :ai_assisted)
+    get people_path(range: '30d')
+
+    # counts of zero are left out of the text
+    assert_select 'tr[data-person=alice] td[data-label="Attribution"]', text: /\A\s*Human 2, Agent 1\s*\z/
+  end
+
+  test 'the attribution filter narrows PRs merged but not attribution, and the Sample size definition says so' do
+    merged('alice', 1..2, merged_at: Time.utc(2026, 12, 2)).each { it.update!(attribution: :human) }
+    merged('alice', 3..3, merged_at: Time.utc(2026, 12, 2)).sole.update!(attribution: :agent)
+    AttributionRule.create!(matcher: 'pr_label', pattern: 'ai-assisted', attribution: :ai_assisted)
+
+    get people_path(range: '30d', attribution: 'agent')
+
+    assert_select 'tr[data-person=alice] td[data-label="PRs merged"] a', 'See 1 PR'
+    assert_select 'tr[data-person=alice] td[data-label="Attribution"]', text: /\A\s*Human 2, Agent 1\s*\z/
+    assert_select 'dt:contains("Sample size") + dd',
+                  'Cycle time and PR size are over the PRs counted under PRs merged, and that link opens them.'
+  end
+
+  test 'the People page requires authentication' do
+    sign_out
+
+    get people_path
+
+    assert_redirected_to new_session_url
+  end
+
   private
 
   def assert_lead_time_beside_the_team
@@ -265,6 +425,10 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
                                        state: 'closed', opened_at:, first_reviewed_at: opened_at + 2.hours,
                                        merged_at: opened_at + 5.hours, jira_issue_key: "OAR-#{number}")
     pull_request.pull_request_files.create!(path: "app/file_#{number}.rb", additions: 10)
+  end
+
+  def person_rows
+    css_select('tr[data-person]').pluck('data-person')
   end
 
   def listed_numbers

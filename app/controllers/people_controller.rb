@@ -3,9 +3,19 @@
 class PeopleController < ApplicationController
   Stats = Data.define(:pr_size, :lead_time, :review_load, :reviewer_activity, :cycle_time, :churn, :attribution)
 
-  before_action { head :not_found unless sees_person?(params[:login]) }
+  before_action :require_contributor_metrics, only: :index
+  before_action(only: :show) { head :not_found unless sees_person?(params[:login]) }
 
   helper_method :threshold
+
+  def index
+    @filters = Metrics::Filters.from_params(params)
+    @medians = Metrics::ContributorMedians.new(**@filters.query_args).call
+    @previous_medians = Metrics::ContributorMedians.new(**@filters.previous.query_args).call
+    load_cycle_time
+    load_size_and_churn
+    load_attribution
+  end
 
   def show
     @login = params[:login]
@@ -20,6 +30,28 @@ class PeopleController < ApplicationController
   end
 
   private
+
+  def load_cycle_time
+    cycle = Metrics::CycleTimeBreakdown.new(**@filters.query_args, contributors_only: true)
+    @cycle_time = cycle.by_author
+    @team_cycle_time = cycle.call
+  end
+
+  def load_size_and_churn
+    pr_size = Metrics::PrSize.new(**@filters.query_args, contributors_only: true)
+    @pr_size = pr_size.by_author(threshold:)
+    @team_pr_size = pr_size.call(threshold:)
+    churn = Metrics::CodeChurn.new(**@filters.query_args, contributors_only: true)
+    @churn = churn.by_author
+    @team_churn = churn.call
+  end
+
+  def load_attribution
+    attribution = Metrics::AttributionShare.new(**@filters.query_args, contributors_only: true)
+    @attribution = attribution.by_author
+    @team_attribution = attribution.call
+    @rules_exist = AttributionRule.exists?
+  end
 
   def load_settings_state
     @jira_connected = ProviderConnection.for('jira').sync_state != :not_connected

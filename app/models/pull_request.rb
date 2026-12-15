@@ -72,16 +72,19 @@ class PullRequest < ApplicationRecord
   end
 
   def self.with_stages(for_author: nil)
-    inner = merged.joins(STAGE_JOINS)
-    inner = for_author ? own_stages(inner, for_author) : inner.select('pull_requests.*', *stage_columns(STAGE_SQL))
-    unscoped.from(inner, :pull_requests)
+    return with_own_stages.where(author: for_author) if for_author
+
+    unscoped.from(merged.joins(STAGE_JOINS).select('pull_requests.*', *stage_columns(STAGE_SQL)), :pull_requests)
   end
 
-  def self.own_stages(inner, login)
+  def self.with_own_stages
+    unscoped.from(own_stages(merged.joins(STAGE_JOINS)), :pull_requests)
+  end
+
+  def self.own_stages(inner)
     own_issue_started = 'CASE WHEN jira_identities.github_login = pull_requests.author THEN issues.started_at END'
     own_coding = STAGE_HOURS_SQL[CODING_SQL[own_issue_started]]
-    inner.where(author: login)
-         .joins('LEFT JOIN jira_identities ON jira_identities.account_id = issues.assignee_account_id')
+    inner.joins('LEFT JOIN jira_identities ON jira_identities.account_id = issues.assignee_account_id')
          .select('pull_requests.*', *stage_columns(STAGE_SQL.merge('coding' => own_coding)))
   end
   private_class_method :own_stages

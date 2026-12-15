@@ -9,13 +9,16 @@ module Metrics
     end
 
     def call(granularity: :week)
-      rows = merged_in_range.pluck(:attribution, :merged_at)
+      result(merged_in_range.pluck(:attribution, :merged_at), granularity)
+    end
 
-      Result.new(counts:, total: rows.size, series: series(rows, granularity))
+    def by_author(granularity: :week)
+      merged_in_range.pluck(:author, :attribution, :merged_at).group_by(&:first)
+                     .transform_values { |rows| result(rows.map { it.drop(1) }, granularity) }
     end
 
     def counts
-      ATTRIBUTIONS.index_with(0).merge(merged_in_range.group(:attribution).count)
+      with_zeros(merged_in_range.group(:attribution).count)
     end
 
     protected
@@ -23,6 +26,14 @@ module Metrics
     def attribution = nil
 
     private
+
+    def result(rows, granularity)
+      Result.new(counts: with_zeros(rows.map(&:first).tally), total: rows.size, series: series(rows, granularity))
+    end
+
+    def with_zeros(counts)
+      ATTRIBUTIONS.index_with(0).merge(counts)
+    end
 
     def merged_in_range
       scoped_pull_requests.merged.where(merged_at: time_range)

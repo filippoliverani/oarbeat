@@ -49,6 +49,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
   resources :issues, only: :index
   resource :in_progress, only: :show, controller: 'in_progress'
   resources :code_analysis_runs, only: :index, path: 'analysis_reports'
+  resources :people, only: :index
   get 'people/:login', to: 'people#show', as: :person, constraints: { login: %r{[^/]+} }
 
   # Defines the root path route ("/")

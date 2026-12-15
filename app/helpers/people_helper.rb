@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module PeopleHelper
+  ATTRIBUTION_TONES = { 'human' => 'bg-series-2', 'ai_assisted' => 'bg-series-3', 'agent' => 'bg-series-4',
+                        'unknown' => 'bg-series-1' }.freeze
+
   def person_link(login)
     return login if !sees_person?(login) || Contributor.excluded?(login)
 

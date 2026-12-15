@@ -18,34 +18,45 @@ module Metrics
     SQL
     COLUMNS = [
       'pull_requests.id', 'pull_requests.number', 'pull_requests.title', 'pull_requests.merged_at',
+      'pull_requests.author',
       Arel.sql('SUM(pull_request_files.additions)'),
       Arel.sql('SUM(LEAST(pull_request_files.additions, COALESCE(later.deletions, 0)))')
     ].freeze
 
     Result = Data.define(:churn_percent, :added, :churned, :count, :series, :pull_requests)
-    PullRequestChurn = Data.define(:id, :number, :title, :merged_at, :added, :churned) do
+    PullRequestChurn = Data.define(:id, :number, :title, :merged_at, :author, :added, :churned) do
       def initialize(added:, churned:, **) = super(added: added.to_i, churned: churned.to_i, **)
     end
 
     def call(granularity: :week)
-      rows = churn_rows
-      added = rows.sum(&:added)
-      churned = rows.sum(&:churned)
+      result(churn_rows, in_scope.count, granularity)
+    end
 
-      Result.new(churn_percent: percent(churned, added), added:, churned:, count: in_scope.count,
-                 series: series(rows, granularity),
-                 pull_requests: rows.select { it.churned.positive? }.max_by(EVIDENCE_LIMIT, &:churned))
+    def by_author(granularity: :week)
+      rows_by_author = churn_rows.group_by(&:author)
+      in_scope.group(:author).count.to_h do |author, count|
+        [author, result(rows_by_author.fetch(author, []), count, granularity)]
+      end
     end
 
     private
+
+    def result(rows, count, granularity)
+      added = rows.sum(&:added)
+      churned = rows.sum(&:churned)
+
+      Result.new(churn_percent: percent(churned, added), added:, churned:, count:,
+                 series: series(rows, granularity),
+                 pull_requests: rows.select { it.churned.positive? }.max_by(EVIDENCE_LIMIT, &:churned))
+    end
 
     def in_scope
       scoped_pull_requests.merged.where(merged_at: time_range).past_churn_window
     end
 
     def churn_rows
-      PullRequestFile.joins(:pull_request).merge(in_scope).joins(LATER_DELETIONS).group('pull_requests.id')
-                     .pluck(*COLUMNS).map { PullRequestChurn.new(*it) }
+      @churn_rows ||= PullRequestFile.joins(:pull_request).merge(in_scope).joins(LATER_DELETIONS)
+                                     .group('pull_requests.id').pluck(*COLUMNS).map { PullRequestChurn.new(*it) }
     end
 
     def series(rows, granularity)
