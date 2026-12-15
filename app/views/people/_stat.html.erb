@@ -1,5 +1,5 @@
 <% stat_id = "stat-#{label.parameterize}" %>
-<% few = n < 5 %>
+<% few = too_few?(n) %>
 <section id="<%= stat_id %>" class="flex min-w-0 flex-col gap-1" aria-labelledby="<%= stat_id %>-title">
   <%= content_tag local_assigns.fetch(:heading, :h3), label, id: "#{stat_id}-title", class: "text-sm font-semibold" %>
   <% if local_assigns[:definition] %>

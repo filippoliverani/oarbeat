@@ -9,16 +9,16 @@
 <% merged_peak = [*merged_by_author.values, @medians.pull_requests_merged].compact.max %>
 <% reviews_by_reviewer = @medians.reviews_by_reviewer %>
 <% reviews_peak = [*reviews_by_reviewer.values, @medians.reviews_given].compact.max %>
-<% count_change = ->(current, previous) { change_line(current:, previous:, n: current, previous_n: previous, kind: :count, days: nil) if current >= 5 } %>
+<% count_change = ->(current, previous) { change_line(current:, previous:, n: current, previous_n: previous, kind: :count, days: nil) unless too_few?(current) } %>
 <% merged_changes = logins.index_with { count_change.(merged_by_author.fetch(it, 0), @previous_medians.merged_by_author.fetch(it, 0)) } %>
 <% review_changes = logins.index_with { count_change.(reviews_by_reviewer.fetch(it, 0), @previous_medians.reviews_by_reviewer.fetch(it, 0)) } %>
 <% median_figure = ->(median) { number_with_precision(median, precision: 1, strip_insignificant_zeros: true) if median } %>
 <% stages = Metrics::CycleTimeBreakdown::STAGES %>
 <% stage_tones = { "coding" => "bg-stage-1", "pickup" => "bg-stage-2", "review" => "bg-stage-3", "deploy" => "bg-stage-4" } %>
 <% team_stage_hours = stages.index_with { @team_cycle_time.public_send(:"#{it}_hours") } %>
-<% solid_logins = logins.select { merged_by_author.fetch(it, 0) >= 5 } %>
+<% solid_logins = logins.reject { too_few?(merged_by_author.fetch(it, 0)) } %>
 <% size_peak = [@team_pr_size.median_loc, *solid_logins.map { @pr_size[it]&.median_loc }].compact.max %>
-<% churn_peak = [@team_churn.churn_percent, *@churn.values.select { it.count >= 5 }.map(&:churn_percent)].compact.max %>
+<% churn_peak = [@team_churn.churn_percent, *@churn.values.reject { too_few?(it.count) }.map(&:churn_percent)].compact.max %>
 <% lines = ->(median_loc) { "#{number_with_delimiter(median_loc.round)} lines" if median_loc } %>
 <% percent = ->(churn_percent) { number_to_percentage(churn_percent, precision: 0) if churn_percent } %>
 <% stage_peak = [*team_stage_hours.values, *solid_logins.flat_map { |login| stages.map { @cycle_time[login]&.public_send(:"#{it}_hours") } }].compact.max %>
@@ -119,7 +119,7 @@
             <tr data-person="<%= login %>" class="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4 max-lg:py-3 sm:max-lg:grid-cols-4">
               <th scope="row" class="h-auto py-2 lg:py-3 align-top text-start font-normal max-lg:col-span-full max-lg:block max-lg:border-b-0 max-lg:px-0">
                 <span class="block break-words font-medium lg:truncate" title="<%= login %>"><%= person_link(login) %></span>
-                <% if merged.between?(1, 4) %>
+                <% if merged.positive? && too_few?(merged) %>
                   <span class="block text-xs text-ink-muted">Based on <%= pluralize(merged, "PR") %></span>
                 <% end %>
               </th>
@@ -138,7 +138,7 @@
                 <% stages.each do |stage| %>
                   <% hours = cycle_time.public_send(:"#{stage}_hours") %>
                   <%= render "people/bar_cell", label: t("stages.#{stage}"), figure: (format_duration(hours * 60) if hours), value: hours,
-                        peak: stage_peak, reference: team_stage_hours[stage], tone: stage_tones[stage], few: cycle_time.count < 5,
+                        peak: stage_peak, reference: team_stage_hours[stage], tone: stage_tones[stage], few: too_few?(cycle_time.count),
                         cell_class: (group_edge if stage == stages.first) %>
                 <% end %>
               <% else %>
@@ -148,16 +148,16 @@
               <% end %>
               <% pr_size = @pr_size[login] %>
               <%= render "people/bar_cell", label: "PR size", figure: lines.(pr_size&.median_loc), value: pr_size&.median_loc,
-                    peak: size_peak, reference: @team_pr_size.median_loc, few: pr_size && pr_size.count < 5, cell_class: group_edge %>
+                    peak: size_peak, reference: @team_pr_size.median_loc, few: pr_size && too_few?(pr_size.count), cell_class: group_edge %>
               <% churn = @churn[login] %>
-              <% churn_few = churn && churn.count < 5 %>
+              <% churn_few = churn && too_few?(churn.count) %>
               <%= render "people/bar_cell", label: "14-day churn", figure: (percent.(churn.churn_percent) || "None" if churn),
                     value: churn&.churn_percent, peak: churn_peak, reference: @team_churn.churn_percent, few: churn_few,
                     notes: churn && [("Based on #{pluralize(churn.count, "PR")}" if churn_few),
                                      link_to("See #{pluralize(churn.count, "PR")}", pull_requests_path(q.merge(author: login, past_churn_window: true)), class: link_class)] %>
               <% if @rules_exist %>
                 <% attribution = @attribution[login] %>
-                <%= render "people/attribution_cell", result: attribution, few: attribution && attribution.total < 5 %>
+                <%= render "people/attribution_cell", result: attribution, few: attribution && too_few?(attribution.total) %>
               <% end %>
             </tr>
           <% end %>

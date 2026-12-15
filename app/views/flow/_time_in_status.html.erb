@@ -39,7 +39,7 @@
         </thead>
         <tbody>
           <% result.statuses.each do |status| %>
-            <% few = status.count < 5 %>
+            <% few = too_few?(status.count) %>
             <tr>
               <td data-label="Status" class="break-words sm:whitespace-nowrap"><%= status.name %></td>
               <td data-label="Median" class="tabular whitespace-nowrap <%= "text-ink-muted" if few %>"><%= format_duration(status.median_hours * 60) %></td>

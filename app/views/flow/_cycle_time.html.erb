@@ -59,8 +59,8 @@
               <% if hours.nil? %>
                 <dd class="text-sm text-ink-muted">No data in this range</dd>
               <% else %>
-                <dd class="figure-sm <%= "text-ink-muted" if n < 5 %>"><%= format_duration(hours * 60) %></dd>
-                <dd class="text-sm text-ink-muted tabular"><%= n < 5 ? "Based on #{pluralize(n, "PR")}" : pluralize(n, "PR") %></dd>
+                <dd class="figure-sm <%= "text-ink-muted" if too_few?(n) %>"><%= format_duration(hours * 60) %></dd>
+                <dd class="text-sm text-ink-muted tabular"><%= too_few?(n) ? "Based on #{pluralize(n, "PR")}" : pluralize(n, "PR") %></dd>
                 <dd class="text-sm">
                   <%= change_line(current: hours, previous: previous.public_send(:"#{stage}_hours"), n: result.count,
                                   previous_n: previous.count, kind: :duration, days: filters.days) %>

@@ -41,10 +41,13 @@ module MetricsHelper
     return :not_connected if ProviderConnection.for(provider).sync_state == :not_connected
     return :ok if exact
     return :empty if n.zero?
-    return :few if n < 5
+    return :few if too_few?(n)
 
     :ok
   end
+
+  # The design system's n < 5 rule: a value computed from fewer than 5 items shows muted, untrended and unranked.
+  def too_few?(sample_size) = sample_size < 5
 
   def date_range(start_date, end_date)
     "#{start_date.strftime('%b %-d')} – #{end_date.strftime('%b %-d')}"
@@ -61,7 +64,8 @@ module MetricsHelper
   private
 
   def too_few_to_trend?(current, previous, sample_size, previous_sample_size, kind)
-    current.nil? || previous.nil? || sample_size < 5 || previous_sample_size < 5 || (kind != :rate && previous.zero?)
+    current.nil? || previous.nil? || too_few?(sample_size) || too_few?(previous_sample_size) ||
+      (kind != :rate && previous.zero?)
   end
 
   def duration_change(pct)

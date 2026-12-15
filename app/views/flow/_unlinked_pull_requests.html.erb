@@ -23,7 +23,7 @@
             <% if total.zero? %>
               <td>None</td>
             <% else %>
-              <td class="tabular <%= "text-ink-muted" if total < 5 %>"><%= number_to_percentage(unlinked * 100.0 / total, precision: 0) %></td>
+              <td class="tabular <%= "text-ink-muted" if too_few?(total) %>"><%= number_to_percentage(unlinked * 100.0 / total, precision: 0) %></td>
             <% end %>
           </tr>
         <% end %>
