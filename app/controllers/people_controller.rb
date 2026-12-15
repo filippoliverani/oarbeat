@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class PeopleController < ApplicationController
+class PeopleController < ApplicationController # rubocop:disable Metrics/ClassLength -- the People table's sort columns sit beside the loaders whose results they read
   Stats = Data.define(:pr_size, :lead_time, :review_load, :reviewer_activity, :cycle_time, :churn, :attribution)
 
   before_action :require_contributor_metrics, only: :index
@@ -15,6 +15,7 @@ class PeopleController < ApplicationController
     load_cycle_time
     load_size_and_churn
     load_attribution
+    load_sort
   end
 
   def show
@@ -51,6 +52,40 @@ class PeopleController < ApplicationController
     @attribution = attribution.by_author
     @team_attribution = attribution.call
     @rules_exist = AttributionRule.exists?
+  end
+
+  def sort_columns
+    [ListSort::Column.new(key: 'person', label: 'Person', kind: :name, value: :downcase.to_proc),
+     *count_columns, *stage_columns, *size_and_churn_columns]
+  end
+
+  def count_columns
+    [ListSort::Column.new(key: 'merged', label: 'PRs merged', kind: :count,
+                          value: ->(login) { @medians.merged_by_author.fetch(login, 0) }),
+     ListSort::Column.new(key: 'reviews', label: 'Reviews given', kind: :count,
+                          value: ->(login) { @medians.reviews_by_reviewer.fetch(login, 0) })]
+  end
+
+  def stage_columns
+    Metrics::CycleTimeBreakdown::STAGES.map do |stage|
+      ListSort::Column.new(key: stage, label: t("stages.#{stage}"), kind: :duration,
+                           value: ->(login) { @cycle_time[login]&.public_send(:"#{stage}_hours") },
+                           few: too_few_in(@cycle_time))
+    end
+  end
+
+  def size_and_churn_columns
+    [ListSort::Column.new(key: 'pr_size', label: 'PR size', kind: :size,
+                          value: ->(login) { @pr_size[login]&.median_loc }, few: too_few_in(@pr_size)),
+     ListSort::Column.new(key: 'churn', label: '14-day churn', kind: :score,
+                          value: ->(login) { @churn[login]&.churn_percent }, few: too_few_in(@churn))]
+  end
+
+  def too_few_in(results) = ->(login) { helpers.too_few?(results.fetch(login).count) }
+
+  def load_sort
+    @sort = ListSort.from_params(params, columns: sort_columns, default: 'person')
+    @logins = @sort.sort(@medians.logins)
   end
 
   def load_settings_state

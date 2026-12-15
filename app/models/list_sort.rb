@@ -1,11 +1,16 @@
 # frozen_string_literal: true
 
 class ListSort
-  Column = Data.define(:key, :label, :sql, :kind)
+  Column = Data.define(:key, :label, :sql, :kind, :value, :few) do
+    def initialize(sql: nil, value: nil, few: ->(_) { false }, **) = super
+  end
 
-  WORDS = { time: %w[newest oldest], count: %w[most fewest], duration: %w[longest shortest],
-            score: %w[highest lowest] }.freeze
-  DIRECTIONS = %w[desc asc].freeze
+  ORDERS = { time: { 'desc' => 'newest first', 'asc' => 'oldest first' },
+             count: { 'desc' => 'most first', 'asc' => 'fewest first' },
+             duration: { 'desc' => 'longest first', 'asc' => 'shortest first' },
+             score: { 'desc' => 'highest first', 'asc' => 'lowest first' },
+             size: { 'desc' => 'largest first', 'asc' => 'smallest first' },
+             name: { 'asc' => 'A to Z', 'desc' => 'Z to A' } }.freeze
 
   attr_reader :columns, :direction, :key
 
@@ -15,13 +20,14 @@ class ListSort
 
     key = params[:sort]
     key = default unless keys.include?(key)
-    new(columns:, key:, direction: params[:dir] == 'asc' ? 'asc' : 'desc')
+    new(columns:, key:, direction: params[:dir])
   end
 
   def initialize(columns:, key:, direction:)
     @columns = columns
     @key = key
-    @direction = direction
+    directions = orders(current_column).keys
+    @direction = directions.include?(direction) ? direction : directions.first
   end
 
   def column(key) = columns.find { it.key == key }
@@ -32,8 +38,15 @@ class ListSort
     relation.order(Arel.sql(current_column.sql).public_send(direction).nulls_last).order(tiebreaker)
   end
 
+  def sort(records)
+    present, missing = records.partition(&current_column.value)
+    few, enough = present.partition(&current_column.few)
+    rank(enough) + rank(few) + missing
+  end
+
   def link_params(key)
-    { 'sort' => key, 'dir' => current?(key) && direction == 'desc' ? 'asc' : 'desc' }
+    first, second = orders(column(key)).keys
+    { 'sort' => key, 'dir' => current?(key) && direction == first ? second : first }
   end
 
   def aria_sort = direction == 'asc' ? 'ascending' : 'descending'
@@ -42,7 +55,9 @@ class ListSort
 
   def choices
     columns.flat_map do |column|
-      DIRECTIONS.map { |direction| [describe(column, direction), { 'sort' => column.key, 'dir' => direction }] }
+      orders(column).keys.map do |direction|
+        [describe(column, direction), { 'sort' => column.key, 'dir' => direction }]
+      end
     end
   end
 
@@ -50,7 +65,16 @@ class ListSort
 
   def current_column = column(key)
 
-  def describe(column, direction)
-    "#{column.label}, #{WORDS.fetch(column.kind)[DIRECTIONS.index(direction)]} first"
+  def rank(records)
+    value = current_column.value
+    sign = direction == 'asc' ? 1 : -1
+    ranked = records.each_with_index.sort do |(a, i), (b, j)|
+      (sign * (value.call(a) <=> value.call(b))).nonzero? || i <=> j
+    end
+    ranked.map(&:first)
   end
+
+  def orders(column) = ORDERS.fetch(column.kind)
+
+  def describe(column, direction) = "#{column.label}, #{orders(column).fetch(direction)}"
 end

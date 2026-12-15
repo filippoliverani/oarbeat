@@ -207,7 +207,7 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     assert_select '#in-progress-line', count: 0
   end
 
-  test "the People page lists each person's merged PRs in rows sorted by name, whatever the counts" do
+  test "the People page lists each person's merged PRs in rows sorted by name, whatever the counts" do # rubocop:disable Minitest/MultipleAssertions -- the order, the marked header, the link and the Team row
     merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2))
     merged('Bob', 2..4, merged_at: Time.utc(2026, 12, 2))
     merged('carol', 5..6, merged_at: Time.utc(2026, 12, 2))
@@ -215,9 +215,56 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     get people_path(range: '30d')
 
     assert_equal %w[alice Bob carol], person_rows
+    assert_select 'th[aria-sort=ascending]', 'Person'
     assert_select 'tr[data-person=alice] td[data-label="PRs merged"] a[href=?]',
                   '/pull_requests?author=alice&range=30d', 'See 1 PR'
     assert_select 'tr[data-team] td[data-label="PRs merged"]', text: /\A\s*2\s*Median per person\s*\z/
+  end
+
+  test 'the People page sorts rows by a column, most first or fewest first, ties by name, under the Team row' do # rubocop:disable Minitest/MultipleAssertions -- each direction's order, the marked header and the pinned Team row
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2))
+    merged('Bob', 2..4, merged_at: Time.utc(2026, 12, 2))
+    merged('carol', 5..5, merged_at: Time.utc(2026, 12, 2))
+
+    get people_path(range: '30d', sort: 'merged')
+
+    assert_equal %w[Bob alice carol], person_rows
+    assert_select 'th[aria-sort=descending]', 'PRs merged'
+    assert_select 'tbody tr:first-child[data-team]'
+
+    get people_path(range: '30d', sort: 'merged', dir: 'asc')
+
+    assert_equal %w[alice carol Bob], person_rows
+  end
+
+  test 'on the People page a person with no value in the sorted column comes last in either direction' do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2)).each { it.update!(additions: 300) }
+    merged('bob', 2..2, merged_at: Time.utc(2026, 12, 2))
+    review(PullRequest.find_by!(number: 1), 'carol')
+
+    get people_path(range: '30d', sort: 'pr_size')
+
+    assert_equal %w[alice bob carol], person_rows
+
+    get people_path(range: '30d', sort: 'pr_size', dir: 'asc')
+
+    assert_equal %w[bob alice carol], person_rows
+  end
+
+  test 'on the People page a person whose value comes from fewer than 5 PRs ranks after the rest in either direction' do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2)).each { it.update!(additions: 300) }
+    merged('bob', 2..6, merged_at: Time.utc(2026, 12, 2))
+    merged('carol', 7..11, merged_at: Time.utc(2026, 12, 2)).each { it.update!(additions: 100) }
+    merged('erin', 12..12, merged_at: Time.utc(2026, 12, 2)).each { it.update!(additions: 1) }
+    review(PullRequest.find_by!(number: 1), 'dave')
+
+    get people_path(range: '30d', sort: 'pr_size')
+
+    assert_equal %w[carol bob alice erin dave], person_rows
+
+    get people_path(range: '30d', sort: 'pr_size', dir: 'asc')
+
+    assert_equal %w[bob carol erin alice dave], person_rows
   end
 
   test "for a member the People page answers 404 and the nav has no link to it, and a steward's nav links to it " \

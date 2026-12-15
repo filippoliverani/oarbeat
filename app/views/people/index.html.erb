@@ -1,7 +1,9 @@
 <% content_for :title, "People" %>
 <% q = @filters.to_query %>
 <% days = @filters.days %>
-<% logins = @medians.logins %>
+<% logins = @logins %>
+<% sort_url = ->(sort_params) { people_path(q.merge(sort_params)) } %>
+<% sort_header = ->(key, css, **options) { render "shared/sort_header", sort: @sort, column: @sort.column(key), url_for_params: sort_url, class: css, **options } %>
 <% link_class = "text-accent underline underline-offset-2" %>
 <% th_class = "align-bottom font-medium" %>
 <% group_edge = "lg:border-l lg:border-hairline lg:pl-4" %>
@@ -25,11 +27,12 @@
 
 <header class="flex flex-col gap-1">
   <h1 class="text-lg font-semibold">People</h1>
-  <p class="text-sm text-ink-muted">Everyone side by side for the same range, sorted by name. Open a person for their numbers beside the team's.</p>
+  <p class="text-sm text-ink-muted">Everyone side by side for the same range. Open a person for their numbers beside the team's.</p>
 </header>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-  <%= render "shared/filter_bar", filters: @filters, url: people_path, providers: %w[github] %>
+  <%= render "shared/filter_bar", filters: @filters, url: people_path, providers: %w[github],
+        carry: params.permit(:sort, :dir).to_h %>
 
   <% if logins.empty? %>
     <section id="people" class="panel">
@@ -64,8 +67,9 @@
         </div>
       </div>
 
+      <%= render "shared/sort_menu", sort: @sort, url_for_params: sort_url, class: "lg:hidden" %>
       <table class="table-dense table-stack-lg lg:table-fixed">
-        <caption class="sr-only">Each person's numbers <%= between_dates(@filters) %>, sorted by name</caption>
+        <caption class="sr-only">Each person's numbers <%= between_dates(@filters) %>, sorted by <%= @sort.description %></caption>
         <colgroup class="max-lg:hidden">
           <col class="w-[12%]"><col class="w-[13%]"><col class="w-[13%]">
           <col class="w-[8%]"><col class="w-[8%]"><col class="w-[8%]"><col class="w-[8%]">
@@ -76,21 +80,20 @@
         </colgroup>
         <thead>
           <tr>
-            <th scope="col" rowspan="2" class="<%= th_class %>">Person</th>
-            <th scope="col" rowspan="2" class="<%= th_class %>">PRs merged</th>
-            <th scope="col" rowspan="2" class="<%= th_class %>">Reviews given</th>
+            <%= sort_header.("person", th_class, rowspan: 2) %>
+            <%= sort_header.("merged", th_class, rowspan: 2) %>
+            <%= sort_header.("reviews", th_class, rowspan: 2) %>
             <th scope="colgroup" colspan="4" class="<%= th_class %> h-7 border-b-0 <%= group_edge %>">Cycle time, stage medians</th>
-            <th scope="col" rowspan="2" class="<%= th_class %> <%= group_edge %>">PR size</th>
-            <th scope="col" rowspan="2" class="<%= th_class %>">14-day churn</th>
+            <%= sort_header.("pr_size", "#{th_class} #{group_edge}", rowspan: 2) %>
+            <%= sort_header.("churn", th_class, rowspan: 2) %>
             <% if @rules_exist %>
               <th scope="col" rowspan="2" class="<%= th_class %>">Attribution</th>
             <% end %>
           </tr>
           <tr>
             <% stages.each do |stage| %>
-              <th scope="col" class="<%= th_class %> top-7 <%= group_edge if stage == stages.first %>">
-                <span class="flex items-center gap-1.5"><span class="size-2.5 shrink-0 rounded-sm <%= stage_tones[stage] %>" aria-hidden="true"></span><%= t("stages.#{stage}") %></span>
-              </th>
+              <% label = capture do %><span class="inline-flex items-center gap-1.5"><span class="size-2.5 shrink-0 rounded-sm <%= stage_tones[stage] %>" aria-hidden="true"></span><%= t("stages.#{stage}") %></span><% end %>
+              <%= sort_header.(stage, "#{th_class} top-7 #{group_edge if stage == stages.first}", label:) %>
             <% end %>
           </tr>
         </thead>
