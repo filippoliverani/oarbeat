@@ -11,8 +11,8 @@ module Metrics
 
       result = frequency(Date.new(2026, 12, 1), Date.new(2026, 12, 7)).call
 
-      # 3 deploys over 7 days: 3 / (7 / 7.0) = 3.0 a week
-      assert_equal [3, 3.0], [result.total, result.per_week]
+      # 3 deploys over 7 days: 3 / (7 / 7.0) = 3.0 a week, one every 7 / 3.0 days
+      assert_equal [3, 3.0, 7 / 3.0], [result.total, result.per_week, result.days_per_deploy]
       assert_equal({ Date.new(2026, 12, 1) => 2, Date.new(2026, 12, 2) => 0, Date.new(2026, 12, 3) => 1,
                      Date.new(2026, 12, 4) => 0, Date.new(2026, 12, 5) => 0, Date.new(2026, 12, 6) => 0,
                      Date.new(2026, 12, 7) => 0 }, result.series)
@@ -31,8 +31,9 @@ module Metrics
     test 'returns zero with no deployments' do
       result = frequency(Date.new(2026, 12, 1), Date.new(2026, 12, 14)).call(granularity: :week)
 
-      assert_equal [0, 0.0, { Date.new(2026, 11, 30) => 0, Date.new(2026, 12, 7) => 0, Date.new(2026, 12, 14) => 0 }],
-                   [result.total, result.per_week, result.series]
+      assert_equal [0, 0.0, nil,
+                    { Date.new(2026, 11, 30) => 0, Date.new(2026, 12, 7) => 0, Date.new(2026, 12, 14) => 0 }],
+                   [result.total, result.per_week, result.days_per_deploy, result.series]
     end
 
     private

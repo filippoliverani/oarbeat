@@ -6,7 +6,10 @@
   <%= render "shared/filter_bar", filters: @filters, url: flow_path, providers: %w[github jira] %>
   <%= render "flow/cycle_time", result: @cycle_time, previous: @previous_cycle_time,
         slowest_pull_requests: @slowest_pull_requests, annotations: @annotations, filters: @filters %>
-  <%= render "flow/review_load", result: @review_load, previous: @previous_review_load, filters: @filters %>
+  <div class="panel grid divide-y divide-hairline p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <%= render "flow/review_load", result: @review_load, previous: @previous_review_load, filters: @filters %>
+    <%= render "flow/merge_frequency", result: @merge_frequency, previous: @previous_merge_frequency, filters: @filters %>
+  </div>
 
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
     <div class="lg:col-span-7">

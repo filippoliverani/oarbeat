@@ -19,18 +19,28 @@
     </p>
   <% else %>
     <p class="figure <%= "text-ink-muted" if state == :few %>"><%= value %></p>
+    <% evidence_link = capture do %>
+      <% if local_assigns[:evidence_path] %>
+        <p class="text-sm"><%= link_to evidence_label, evidence_path, class: "text-accent underline underline-offset-2" %></p>
+      <% end %>
+    <% end %>
     <% if state == :few %>
       <p class="text-sm text-ink-muted"><%= local_assigns[:few_qualifier] || "Based on #{pluralize(n, unit)}" %></p>
       <p class="text-sm">Too few to trend</p>
+      <%= evidence_link %>
     <% else %>
       <p class="text-sm text-ink-muted"><%= qualifier %></p>
       <p class="text-sm"><%= change %></p>
+      <% if local_assigns[:level].present? %>
+        <p class="text-sm text-ink-muted">DORA level <%= level %></p>
+      <% end %>
+      <%= evidence_link %>
       <div class="mt-2"><%= yield %></div>
     <% end %>
-    <% if local_assigns[:evidence_path] %>
-      <p class="mt-1 text-sm"><%= link_to evidence_label, evidence_path, class: "text-accent underline underline-offset-2" %></p>
-    <% end %>
     <%= local_assigns[:evidence_table] %>
+    <% if local_assigns[:indicators].present? %>
+      <%= render "dashboard/leading_indicators", indicators: %>
+    <% end %>
   <% end %>
   <% unless state == :not_connected %>
     <% Array(local_assigns[:note]).compact_blank.each do |line| %>

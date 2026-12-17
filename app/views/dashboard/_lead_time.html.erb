@@ -6,7 +6,8 @@
         pull_requests_path(filters.to_query.merge(deployed: false)), class: "underline underline-offset-2" %>
 <% end %>
 <%= render layout: "metrics/tile", locals: {
-      label: "Lead time", provider: "github", n: result.count, unit: "PR",
+      label: "Lead time", definition: "From a PR's first commit to its production deploy",
+      provider: "github", n: result.count, unit: "PR",
       value: (format_duration(result.p50_hours * 60) if result.p50_hours),
       qualifier: ("median, p90 #{format_duration(result.p90_hours * 60)}" if result.p90_hours),
       change: change_line(current: result.p50_hours, previous: previous.p50_hours, n: result.count,
@@ -14,6 +15,8 @@
       evidence_label: "See #{pluralize(result.count, "PR")}",
       evidence_path: pull_requests_path(filters.to_query.merge(deployed: true, sort: "lead_time")),
       note: (undeployed_note if result.undeployed_count.positive?),
+      indicators: local_assigns[:indicators],
+      level: dora_level_pill(:lead_time, result.p50_hours),
       connect_message: "Connect GitHub to measure lead time.",
       empty_message: "No deployed PRs #{between_dates(filters)}."
     } do %>

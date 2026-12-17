@@ -59,13 +59,15 @@ module Providers
       end
 
       def files_envelopes(pull)
-        return [] unless pull['merged_at']
+        return [] if pull['state'] == 'closed' && pull['merged_at'].nil?
 
-        external_id = "poll:pull_request_files:#{pull['id']}:#{pull.dig('head', 'sha')}"
+        head_sha = pull.dig('head', 'sha')
+        external_id = "poll:pull_request_files:#{pull['id']}:#{head_sha}"
         return [] if seen?(external_id)
 
         files = client.pull_request_files(pull['number']).map { it.slice('filename', 'additions', 'deletions') }
-        payload = { 'pull_request' => pull.slice('id', 'number'), 'files' => files }
+        payload = { 'pull_request' => pull.slice('id', 'number', 'updated_at').merge('head_sha' => head_sha),
+                    'files' => files }
         [envelope('pull_request_files', external_id, payload, pull['updated_at'])]
       end
 

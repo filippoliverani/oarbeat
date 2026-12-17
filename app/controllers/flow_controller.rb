@@ -10,6 +10,7 @@ class FlowController < ApplicationController
     @review_load = Metrics::ReviewLoad.new(**@filters.query_args).call(named: contributor_metrics?)
     @previous_review_load = Metrics::ReviewLoad.new(**@filters.previous.query_args).call
     @review_queue = review_queue.order(:opened_at).limit(REVIEW_QUEUE_LIMIT)
+    load_merge_frequency
     load_issue_metrics
   end
 
@@ -19,6 +20,12 @@ class FlowController < ApplicationController
     @cycle_time, @previous_cycle_time = [@filters, @filters.previous].map { cycle_time(it) }
     @slowest_pull_requests = slowest_pull_requests(@cycle_time.slowest_stage)
     @annotations = Annotation.in_range(@filters.date_range).load
+  end
+
+  def load_merge_frequency
+    @merge_frequency, @previous_merge_frequency = [@filters, @filters.previous].map do |filters|
+      Metrics::MergeFrequency.new(**filters.query_args).call
+    end
   end
 
   def load_issue_metrics

@@ -19,17 +19,33 @@ module Providers
 
         envelopes = poll(since: Time.utc(2026, 12, 7))
 
-        assert_equal %w[pull_request pull_request_commits pull_request_review pull_request_reviews_polled],
-                     envelopes.pluck(:event_type)
-        assert_equal ["#{API}/pulls", "#{API}/pulls/41", "#{API}/pulls/41/commits", "#{API}/pulls/41/reviews"],
-                     fake_http.requests.map(&:first)
+        assert_equal %w[pull_request pull_request_commits pull_request_review pull_request_reviews_polled
+                        pull_request_files], envelopes.pluck(:event_type)
+        assert_equal ["#{API}/pulls", "#{API}/pulls/41", "#{API}/pulls/41/commits", "#{API}/pulls/41/reviews",
+                      "#{API}/pulls/41/files"], fake_http.requests.map(&:first)
+      end
+
+      test 'an open pull request emits the line stats of its files with its head commit' do
+        stub_pull_request_page
+
+        files = poll(since: Time.utc(2026, 12, 7)).find { it[:event_type] == 'pull_request_files' }
+
+        assert_equal [[{ 'filename' => 'app/models/order.rb', 'additions' => 40, 'deletions' => 10 }],
+                      { 'id' => 1041, 'number' => 41, 'head_sha' => 'head41', 'updated_at' => '2026-12-08T10:00:00Z' }],
+                     [files[:payload]['files'], files[:payload]['pull_request']]
+      end
+
+      test 'a pull request closed without a merge emits no file stats' do
+        stub_pull_request_page(state: 'closed')
+
+        envelopes = poll(since: Time.utc(2026, 12, 7))
+
+        assert_not_includes envelopes.pluck(:event_type), 'pull_request_files'
+        assert_not_includes fake_http.requests.map(&:first), "#{API}/pulls/41/files"
       end
 
       test 'a merged pull request also emits the line stats of each of its files' do
         stub_pull_request_page(merged_at: '2026-12-08T09:00:00Z')
-        fake_http.stub_get("#{API}/pulls/41/files",
-                           body: [{ 'filename' => 'app/models/order.rb', 'additions' => 40, 'deletions' => 10,
-                                    'patch' => '@@' }])
 
         files = poll(since: Time.utc(2026, 12, 7)).find { it[:event_type] == 'pull_request_files' }
 
@@ -209,15 +225,15 @@ module Providers
         end
       end
 
-      def stub_pull_request_page(merged_at: nil)
-        fake_http.stub_get("#{API}/pulls", body: [
-                             pull(41, updated_at: '2026-12-08T10:00:00Z').merge('merged_at' => merged_at),
-                             pull(40, updated_at: '2026-12-01T10:00:00Z')
-                           ])
+      def stub_pull_request_page(merged_at: nil, state: 'open')
+        listed = pull(41, updated_at: '2026-12-08T10:00:00Z').merge('merged_at' => merged_at, 'state' => state)
+        fake_http.stub_get("#{API}/pulls", body: [listed, pull(40, updated_at: '2026-12-01T10:00:00Z')])
         fake_http.stub_get("#{API}/pulls/41",
                            body: pull(41, updated_at: '2026-12-08T10:00:00Z').merge('additions' => 12))
         fake_http.stub_get("#{API}/pulls/41/commits", body: [{ 'sha' => 'c41', 'commit' => { 'message' => 'Add' } }])
         fake_http.stub_get("#{API}/pulls/41/reviews", body: [review_on(41)])
+        fake_http.stub_get("#{API}/pulls/41/files", body: [{ 'filename' => 'app/models/order.rb', 'additions' => 40,
+                                                             'deletions' => 10, 'patch' => '@@' }])
       end
 
       def pull(number, updated_at:)

@@ -285,6 +285,17 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_equal ['#1'], listed_numbers
   end
 
+  test "with contributors=true a bot's merged PR is not listed, and the sort links keep the filter" do
+    sign_in_as(users(:alice))
+    merged(1, loc: 10, author: 'alice')
+    merged(2, loc: 10, author: 'dependabot[bot]')
+
+    get pull_requests_path(range: '30d', contributors: true)
+
+    assert_equal ['#1'], listed_numbers
+    assert_select 'th a[href*=?]', 'contributors=true'
+  end
+
   private
 
   def review(pull_request, reviewer)

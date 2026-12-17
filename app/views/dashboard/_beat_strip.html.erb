@@ -68,6 +68,15 @@
               class="fill-ink-muted text-xs tabular<%= " max-sm:hidden" if index.odd? && filters.longer_than_a_year? %>"><%= chart_date(filters.start_date + offset, filters) %></text>
       <% end %>
     </svg>
+    <% kinds = [(:failed if result.ticks.any? { it.kind == :failed }), (:rollback if result.ticks.any? { it.kind == :rollback }),
+                (:rework if result.bands.any?)].compact %>
+    <% if kinds.any? %>
+      <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <% kinds.each do |kind| %>
+          <span class="inline-flex items-center gap-1"><%= deploy_glyph(kind) %><%= { failed: "Failed", rollback: "Rollback", rework: "Incident" }.fetch(kind) %></span>
+        <% end %>
+      </p>
+    <% end %>
     <%= render "shared/events_line", events: annotations, filters: filters %>
     <p class="text-sm"><%= link_to "See #{pluralize(result.deploy_count, "deploy")}", deployments_path(filters.to_query), class: "text-accent underline underline-offset-2" %></p>
   <% end %>

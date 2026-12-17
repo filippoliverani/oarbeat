@@ -49,6 +49,25 @@ module MetricsHelper
   # The design system's n < 5 rule: a value computed from fewer than 5 items shows muted, untrended and unranked.
   def too_few?(sample_size) = sample_size < 5
 
+  def cycle_time_takeaway(result)
+    stage = result.slowest_stage
+    return if stage.nil? || too_few?(result.stage_counts[stage])
+
+    median = format_duration(result.public_send(:"#{stage}_hours") * 60)
+    "#{t("stages.#{stage}")} is the longest stage, with a median of #{median}."
+  end
+
+  def dora_level_pill(metric, value)
+    level = DoraLevel.for(metric, value)
+    return if level.nil?
+
+    level_pill(level)
+  end
+
+  def level_pill(name)
+    tag.span(name, class: 'inline-block rounded-control border border-hairline px-1 text-center text-ink')
+  end
+
   def date_range(start_date, end_date)
     "#{start_date.strftime('%b %-d')} – #{end_date.strftime('%b %-d')}"
   end

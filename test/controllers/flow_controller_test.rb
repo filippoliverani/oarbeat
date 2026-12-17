@@ -164,7 +164,45 @@ class FlowControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Met
     assert_select '#time-in-status a[href=?]', '/issues?range=30d', text: 'See 2 completed issues'
   end
 
+  test 'the cycle time panel names the longest stage with its median, ' \
+       'and says nothing when that stage has fewer than 5 PRs' do
+    sign_in_as(users(:bob))
+    (1..4).each { merged_after_review(it, review_hours: 30) }
+
+    get flow_path(range: '30d')
+
+    assert_select '#cycle-time p', text: /longest stage/, count: 0
+
+    merged_after_review(5, review_hours: 30)
+    get flow_path(range: '30d')
+
+    assert_select '#cycle-time p', 'Review is the longest stage, with a median of 30 h.'
+  end
+
+  test 'the Merge frequency tile shows merged PRs per contributor per week with a link to those PRs' do
+    sign_in_as(users(:bob))
+    { 'alice' => 4, 'bob' => 2, 'dependabot[bot]' => 1 }.each do |author, count|
+      count.times do
+        number = PullRequest.count + 1
+        pull_request(number, opened_at: Time.utc(2026, 12, 4), state: 'merged', author:,
+                             merged_at: Time.utc(2026, 12, 5))
+      end
+    end
+
+    get flow_path(range: '7d')
+
+    assert_select '#tile-merge-frequency .figure', '3.0'
+    assert_select '#tile-merge-frequency p', text: /6 PRs by 2 contributors/
+    assert_select '#tile-merge-frequency a[href=?]', '/pull_requests?contributors=true&range=7d', text: 'See 6 PRs'
+  end
+
   private
+
+  def merged_after_review(number, review_hours:)
+    opened_at = Time.utc(2026, 12, 1, 8) + number.hours
+    pull_request(number, opened_at:, state: 'merged', first_commit_at: opened_at - 2.hours,
+                         first_reviewed_at: opened_at + 1.hour, merged_at: opened_at + 1.hour + review_hours.hours)
+  end
 
   def connect_jira
     ProviderConnection.create!(provider: 'jira', enabled: true, last_synced_at: 5.minutes.ago,
@@ -179,8 +217,8 @@ class FlowControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Met
     review(second, 'dave', at: Time.utc(2026, 12, 2, 17))
   end
 
-  def pull_request(number, opened_at:, state: 'open', **attributes)
-    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author: 'erin', opened_at:,
+  def pull_request(number, opened_at:, state: 'open', author: 'erin', **attributes)
+    PullRequest.create!(external_id: "pr-#{number}", number:, title: "PR #{number}", author:, opened_at:,
                         state:, **attributes)
   end
 

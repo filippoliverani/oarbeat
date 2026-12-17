@@ -11,12 +11,15 @@
         events: annotations, filters: filters %>
 <% end %>
 <%= render layout: "metrics/tile", locals: {
-      label: "Time to restore", provider: "datadog", n: result.count, unit: "incident",
+      label: "Time to restore", definition: "From an incident's trigger to its resolve",
+      provider: "datadog", n: result.count, unit: "incident",
       value: format_duration(result.p50_minutes),
       qualifier: "median, #{pluralize(result.count, "incident")}",
       change: change_line(current: result.p50_minutes, previous: previous.p50_minutes, n: result.count,
                           previous_n: previous.count, kind: :duration, days: filters.days),
       evidence_table: (incidents_table if local_assigns.fetch(:chart, true)),
+      indicators: local_assigns[:indicators],
+      level: dora_level_pill(:time_to_restore, result.p50_minutes),
       note: [("#{pluralize(result.open_count, "incident")} still open, not counted" if result.open_count.positive?),
              ("Not filtered by attribution" if filters.attribution)],
       connect_message: "Connect Datadog to measure time to restore.",

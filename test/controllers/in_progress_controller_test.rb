@@ -90,7 +90,8 @@ class InProgressControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     get in_progress_path
 
-    assert_equal(['Waiting for first review', 'CI failing'], css_select('[data-attention]').map { it.text.strip })
+    assert_equal(['Waiting for first review', 'CI failing'],
+                 css_select('#issues-in-progress [data-attention]').map { it.text.strip })
   end
 
   test "a bot's open pull request with no issue is not listed" do
@@ -179,6 +180,33 @@ class InProgressControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
     assert_select 'h1', 'In progress: carol'
     assert_equal(['OAR-1'], css_select('#issues-in-progress > ul > li').map { it.text[/OAR-\d+/] })
+  end
+
+  test 'the largest open PRs are listed with their lines changed, state, ' \
+       'and a link to Hotspots when they change one' do
+    sign_in_as(users(:bob))
+    merged = PullRequest.create!(external_id: 'pr-1', number: 1, author: 'carol', state: 'merged',
+                                 opened_at: 5.days.ago, merged_at: 4.days.ago)
+    merged.pull_request_files.create!(path: 'app/models/order.rb', additions: 10, deletions: 0)
+    pull_request(7, key: nil, author: 'alice', additions: 300, deletions: 100)
+      .pull_request_files.create!(path: 'app/models/order.rb', additions: 300, deletions: 100)
+    pull_request(8, key: nil, additions: 15, deletions: 5)
+      .pull_request_files.create!(path: 'app/other.rb', additions: 15, deletions: 5)
+
+    get in_progress_path(range: '30d')
+
+    assert_select '#largest-open-prs tbody tr:nth-child(1)', text: /#7.*400.*\+300.*Waiting for first review/m
+    assert_select '#largest-open-prs tbody tr:nth-child(1) a[href=?]', '/code_health?range=30d#hotspots',
+                  text: 'Changes 1 hotspot'
+    assert_select '#largest-open-prs tbody tr:nth-child(2)', text: /#8.*None/m
+  end
+
+  test 'with no open PRs the section says so' do
+    sign_in_as(users(:bob))
+
+    get in_progress_path
+
+    assert_select '#largest-open-prs p', 'No open PRs.'
   end
 
   private

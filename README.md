@@ -19,7 +19,7 @@ Every page filters by date range (7, 30 or 90 days, the quarter or custom dates)
 
 ### Delivery
 
-Delivery shows the four DORA metrics, how often the team deploys, the lead time for changes, the change failure rate and the time to restore, plus the rework rate. The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. Until a provider is connected and its first records are stored, the page shows a setup checklist.
+Delivery shows the four DORA metrics, how often the team deploys, the lead time for changes, the change failure rate and the time to restore, plus the rework rate. The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. Each DORA tile shows its DORA level, Elite, High, Medium or Low, from the values DORA published in its 2023 report, once the number rests on 5 or more deploys, PRs or incidents. Under each of those four tiles, "What moves this" lists the numbers from other pages that tend to move it, such as PR size and deploy time, each linked to the tile that owns it. Until a provider is connected and its first records are stored, the page shows a setup checklist.
 
 ### Flow
 
@@ -28,7 +28,7 @@ Delivery shows the four DORA metrics, how often the team deploys, the lead time 
   <img src="docs/screenshots/flow-light.png" alt="The Flow page: cycle time split into coding, pickup, review and deploy, with a weekly chart per stage and the PRs slowest in coding">
 </picture>
 
-Flow splits cycle time into coding, pickup, review and deploy, with a weekly chart per stage and the slowest PRs in each. It also shows time to first review, review rounds, reviewer load and the PRs waiting for a first review. With Jira connected, it adds the share of PRs with no issue, the issues that bounced back to a status they had already left, and the median time issues spent in each status.
+Flow splits cycle time into coding, pickup, review and deploy, with a weekly chart per stage and the slowest PRs in each. It also shows time to first review, review rounds, merge frequency (merged PRs per contributor per week, bots left out), reviewer load and the PRs waiting for a first review. With Jira connected, it adds the share of PRs with no issue, the issues that bounced back to a status they had already left, and the median time issues spent in each status.
 
 ### Code health
 
@@ -55,7 +55,7 @@ Deploys lists every production deploy by day, with what it shipped, its size and
   <img src="docs/screenshots/in-progress-light.png" alt="The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity, and the open PRs with no issue in progress">
 </picture>
 
-In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone. An issue is marked when it came back from a later status, or when it has had no PR activity for 5 days (the threshold is a setting on the Jira row). Open PRs with no issue in progress are listed apart.
+In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone. An issue is marked when it came back from a later status, or when it has had no PR activity for 5 days (the threshold is a setting on the Jira row). Open PRs with no issue in progress are listed apart. The five largest open PRs follow, with their lines changed, state and CI result, and a link to Hotspots on Code health when they change one of its top files.
 
 ### Behind the numbers
 
@@ -252,6 +252,7 @@ Some data only exists from the version that started collecting it. After upgradi
 - CI results: open pull requests stored before CI results existed show none until GitHub reports a change to them. Press "Reprocess all events" on the GitHub row to store their head commit, and the next poll fetches their CI results.
 - Jira issue keys: pull requests stored before the Jira project key was set keep the issue key guessed from their branch name. Press "Reprocess all events" on the GitHub row to link them to the project's issues.
 - Jira status history: issues stored before status history existed have none. Press "Reprocess all events" on the Jira row to fill it from the stored history, without any request to Jira.
+- Hotspots on open pull requests: open pull requests stored before their files were fetched show "No file data yet" on In progress until their next push. Run the GitHub backfill again to fetch them now.
 - 14-day churn and PR labels: pull requests stored before these existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
 
 ## License

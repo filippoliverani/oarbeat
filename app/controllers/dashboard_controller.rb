@@ -23,6 +23,16 @@ class DashboardController < ApplicationController
     @change_failure_rate, @previous_change_failure_rate = both_periods { change_failure_rate(it) }
     @time_to_restore, @previous_time_to_restore = both_periods { time_to_restore(it) }
     @rework_rate, @previous_rework_rate = both_periods { rework_rate(it) }
+    @indicator_sources = indicator_sources
+  end
+
+  def indicator_sources
+    args = @filters.query_args
+    { pr_size: Metrics::PrSize.new(**args).call(threshold: ProviderConnection.pr_size_threshold),
+      merge_frequency: Metrics::MergeFrequency.new(**args).call,
+      cycle_time: Metrics::CycleTimeBreakdown.new(**args).call(granularity: @filters.granularity),
+      churn: Metrics::CodeChurn.new(**args).call,
+      lead_time: @lead_time }
   end
 
   def both_periods(&)

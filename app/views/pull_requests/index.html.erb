@@ -1,6 +1,6 @@
 <% title = pull_requests_title(author:, path:, reviewer:, stage:) %>
 <% content_for :title, title %>
-<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :past_churn_window, :author, :reviewer, :path, :stage, :no_issue, :sort, :dir).to_h %>
+<% carry = params.permit(:deployed, :awaiting_review, :reviewed, :opened, :over_loc, :past_churn_window, :author, :reviewer, :path, :stage, :no_issue, :contributors, :sort, :dir).to_h %>
 <% sort_url = ->(sort_params) { pull_requests_path(carry.merge(@filters.to_query).merge(sort_params)) } %>
 
 <h1 class="text-lg font-semibold"><%= title %></h1>

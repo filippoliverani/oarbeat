@@ -164,6 +164,35 @@ module Providers
         assert_equal [42, 2], [PullRequest.sole.number, PullRequest.sole.pull_request_files.count]
       end
 
+      test 'a pull_request_files event for a new head commit replaces the stored file list' do
+        normalize 'pull_request', pushed('a' * 40, at: '2026-12-04T10:00:00Z')
+        normalize 'pull_request_files', head_files('a' * 40, %w[app/models/order.rb app/models/old.rb])
+        normalize 'pull_request', pushed('b' * 40, at: '2026-12-05T10:00:00Z')
+
+        normalize 'pull_request_files', head_files('b' * 40, %w[app/models/order.rb])
+
+        assert_equal ['app/models/order.rb'], PullRequestFile.pluck(:path)
+      end
+
+      test 'a pull_request_files event for an older head commit is ignored' do
+        normalize 'pull_request', pushed('b' * 40, at: '2026-12-05T10:00:00Z')
+        normalize 'pull_request_files', head_files('b' * 40, %w[app/models/order.rb])
+
+        normalize 'pull_request_files', head_files('a' * 40, %w[app/models/old.rb])
+
+        assert_equal ['app/models/order.rb'], PullRequestFile.pluck(:path)
+      end
+
+      test 'a pull_request_files event for a newer head arriving before its pull request event stores the files ' \
+           'and moves the head' do
+        normalize 'pull_request', pushed('a' * 40, at: '2026-12-04T10:00:00Z')
+        normalize 'pull_request_files', head_files('a' * 40, %w[app/models/old.rb])
+
+        normalize 'pull_request_files', head_files('b' * 40, %w[app/models/order.rb], at: '2026-12-05T10:00:00Z')
+
+        assert_equal [['app/models/order.rb'], 'b' * 40], [PullRequestFile.pluck(:path), PullRequest.sole.head_sha]
+      end
+
       test 'reprocessing a pull request whose branch carries no key of the Jira project clears the key stored before' do
         normalize 'pull_request', fixture('pull_request_merged')
         ProviderConnection.create!(provider: 'jira', settings: { 'project_key' => 'OAR' })
@@ -288,6 +317,20 @@ module Providers
           'files' => [{ 'filename' => 'app/models/order.rb', 'additions' => 40, 'deletions' => 10 },
                       { 'filename' => 'test/models/order_test.rb', 'additions' => 25, 'deletions' => 0 }]
         }
+      end
+
+      def pushed(sha, at:)
+        fixture('pull_request_opened').tap do |payload|
+          payload['pull_request']['head']['sha'] = sha
+          payload['pull_request']['updated_at'] = at
+        end
+      end
+
+      def head_files(sha, paths, at: nil)
+        pull_request = fixture('pull_request_opened')['pull_request']
+                       .slice('id', 'number').merge('head_sha' => sha, 'updated_at' => at)
+        { 'pull_request' => pull_request,
+          'files' => paths.map { { 'filename' => it, 'additions' => 10, 'deletions' => 0 } } }
       end
 
       def normalize(event_type, payload)

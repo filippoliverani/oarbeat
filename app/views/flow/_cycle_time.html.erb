@@ -28,20 +28,21 @@
   <% else %>
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div class="flex min-w-0 flex-col gap-4 lg:col-span-12">
+        <% takeaway = cycle_time_takeaway(result) %>
+        <% if takeaway %>
+          <p class="text-md"><%= takeaway %></p>
+        <% end %>
         <% if total.positive? %>
-          <svg class="block h-12 w-full" role="img"
+          <svg class="block h-6 w-full" role="img"
                aria-label="Stage medians: <%= medians.compact.map { |stage, hours| "#{t("stages.#{stage}")} #{format_duration(hours * 60)}" }.join("; ") %>">
             <% offset = 0.0 %>
             <% medians.each do |stage, hours| %>
               <% next unless hours %>
               <% width = hours / total * 100 %>
-              <rect x="<%= offset.round(3) %>%" y="20" width="<%= width.round(3) %>%" height="24"
+              <rect x="<%= offset.round(3) %>%" y="0" width="<%= width.round(3) %>%" height="24"
                     class="<%= fills[stage] %> stroke-surface" stroke-width="2">
                 <title><%= t("stages.#{stage}") %>: <%= format_duration(hours * 60) %></title>
               </rect>
-              <% if width >= 15 %>
-                <text x="<%= offset.round(3) %>%" y="14" dx="2" class="fill-ink text-xs"><%= t("stages.#{stage}") %></text>
-              <% end %>
               <% offset += width %>
             <% end %>
           </svg>

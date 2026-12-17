@@ -1,5 +1,5 @@
 <% account = capture do %>
-  <%= link_to "Settings", settings_provider_connections_path, class: "inline-flex min-h-11 items-center text-sm font-medium hover:text-accent lg:min-h-0",
+  <%= link_to "Settings", settings_provider_connections_path, class: NavigationHelper::NAV_LINK_CLASS,
         aria: { current: ("page" if controller_path.start_with?("settings/")) } if admin? %>
   <span class="text-sm text-ink-muted"><%= Current.user.github_login %></span>
   <%= button_to "Sign out", session_path, method: :delete, class: "btn btn-secondary" %>

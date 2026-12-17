@@ -56,11 +56,29 @@ module Providers
 
       def pull_request_files(payload)
         pull_request = upsert_pull_request(payload['pull_request'])
+        head_sha = payload.dig('pull_request', 'head_sha')
+        record_head(pull_request, head_sha, payload.dig('pull_request', 'updated_at'))
+        return :ignored if stale_head?(pull_request, head_sha)
+
         rows = payload['files'].map do |file|
           { pull_request_id: pull_request.id, path: file['filename'], additions: file['additions'].to_i,
             deletions: file['deletions'].to_i }
         end
-        PullRequestFile.upsert_all(rows, unique_by: %i[pull_request_id path]) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- one statement per PR's file list
+        store_files(pull_request, rows, replace: head_sha.present?)
+      end
+
+      def store_files(pull_request, rows, replace:)
+        PullRequestFile.transaction do
+          pull_request.pull_request_files.where.not(path: rows.pluck(:path)).delete_all if replace
+          PullRequestFile.upsert_all(rows, unique_by: %i[pull_request_id path]) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- one statement per PR's file list
+        end
+      end
+
+      def stale_head?(pull_request, head_sha)
+        return false if head_sha.blank?
+
+        stored_head = PullRequest.where(id: pull_request.id).pick(:head_sha)
+        stored_head.present? && stored_head != head_sha
       end
 
       def deployment_commits(payload)
@@ -102,13 +120,11 @@ module Providers
         attributes = pull_request_attributes(pull_request)
         record = upsert(PullRequest, attributes, unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
         clear_removed_issue_key(record, pull_request, attributes[:jira_issue_key])
-        record_head(record, pull_request)
+        record_head(record, pull_request.dig('head', 'sha'), pull_request['updated_at'])
         record
       end
 
-      def record_head(record, pull_request)
-        sha = pull_request.dig('head', 'sha')
-        at = pull_request['updated_at']
+      def record_head(record, sha, at)
         return if sha.blank? || at.blank?
 
         PullRequest.where(id: record.id).where(NEWER_HEAD_OR_EARLIER_PUSH, sha:, at:)

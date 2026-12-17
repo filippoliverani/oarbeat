@@ -24,6 +24,7 @@ module Metrics
     POSITION = "ROW_NUMBER() OVER (ORDER BY #{RANK_ORDER})".freeze
     PEAK_RANK = "MAX(#{RANK}) OVER ()".freeze
     PEAK_LINES_CHANGED = "MAX(#{LINES_CHANGED}) OVER ()".freeze
+    TOP = 20
 
     Result = Data.define(:rows, :peak_rank, :peak_lines_changed, :count, :file_count, :merged_count,
                          :stored_file_count, :analyzed_at)
@@ -34,7 +35,7 @@ module Metrics
       def rating = CodeRating.for(debt_minutes)
     end
 
-    def call(limit: 20, offset: 0, sort: nil)
+    def call(limit: TOP, offset: 0, sort: nil)
       rows, peak_rank, peak_lines_changed = page(limit, offset, sort)
       Result.new(rows:, peak_rank:, peak_lines_changed:,
                  count: files.distinct.count(:pull_request_id), file_count:, merged_count: merged_pull_requests.count,
@@ -49,6 +50,10 @@ module Metrics
         ListSort::Column.new('failed_deploys', 'Failed deploys', failed_deploy_count, :count)
       ]
       analyzed_at ? [rank_column, *columns.insert(2, *analysis_sort_columns)] : columns
+    end
+
+    def top_paths(limit: TOP)
+      ordered_files(nil).limit(limit).pluck(:path)
     end
 
     def file_count

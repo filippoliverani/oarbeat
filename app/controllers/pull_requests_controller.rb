@@ -17,13 +17,14 @@ class PullRequestsController < ApplicationController
 
   private
 
-  def pull_requests # rubocop:disable Metrics/AbcSize -- one line per list filter
+  def pull_requests # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity -- one line per list filter
     relation = base_relation
     relation = relation.where(attribution: @filters.attribution) if @filters.attribution
     relation = relation.where(author:) if author
     relation = relation.where(id: reviewed_by_reviewer) if reviewer
     relation = relation.where("#{LOC_SQL} > ?", over_loc) if over_loc
     relation = relation.where(id: touching_path) if path
+    relation = relation.by_contributors if params[:contributors] == 'true'
     relation = relation.without_issue.by_contributors if params[:no_issue] == 'true'
     relation
   end

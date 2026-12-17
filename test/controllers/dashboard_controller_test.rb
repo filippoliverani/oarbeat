@@ -138,6 +138,22 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     assert_select '#tile-change-failure-rate a[href=?]', '/deploys?failed=true&range=30d', text: 'See 1 failure'
   end
 
+  test 'the beat strip names the failed mark only when a deploy in the range failed' do
+    connect('github')
+    connect('heroku')
+    (1..5).each { ship(it, lead_time_hours: 5) }
+
+    get delivery_path(range: '30d')
+
+    assert_select '#beat-strip-title ~ p span', 0
+
+    Deployment.create!(external_id: 'rel-rollback', deployed_at: Time.utc(2026, 12, 4, 13), status: 'succeeded',
+                       is_rollback: true)
+    get delivery_path(range: '30d')
+
+    assert_equal(%w[Failed Rollback], css_select('#beat-strip-title ~ p span').map { it.text.strip })
+  end
+
   test 'with fewer than five deploys the Delivery page still shows the failure count next to the failure rate' do
     connect('github')
     connect('heroku')
@@ -206,6 +222,101 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     assert_select '#tile-rework-rate a[href=?]', '/deploys?range=30d&rework=true', text: 'See 1 deploy'
   end
 
+  test 'the Deploys tile lists PR size, merge frequency and deploy time ' \
+       'with links to the tiles that own them' do # rubocop:disable Minitest/MultipleAssertions -- three indicators, each with its link and value
+    connect('github')
+    connect('heroku')
+    (2..6).each do |number|
+      ship(number, lead_time_hours: 5, merge_to_deploy: 2.hours, author: 'alice', additions: 80, deletions: 20)
+    end
+
+    get delivery_path(range: '7d')
+
+    assert_select '#tile-deploys h3', 'What moves this'
+    assert_select '#tile-deploys dt a[href=?]', '/code_health?range=7d#tile-pr-size', text: 'PR size'
+    assert_select '#tile-deploys dd', text: '100 lines'
+    assert_select '#tile-deploys dd', text: '5 merged PRs'
+    assert_select '#tile-deploys dt a[href=?]', '/flow?range=7d#tile-merge-frequency', text: 'Merge frequency'
+    assert_select '#tile-deploys dd', text: '5.0 a week per contributor'
+    assert_select '#tile-deploys dt a[href=?]', '/flow?range=7d#cycle-time', text: 'Deploy time'
+    assert_select '#tile-deploys dd', text: '2 h'
+  end
+
+  test 'a tile with deploys and no merged PRs shows no What moves this list' do
+    connect('github')
+    connect('heroku')
+    (1..5).each do |day|
+      Deployment.create!(external_id: "rel-#{day}", deployed_at: Time.utc(2026, 12, day, 12), status: 'succeeded')
+    end
+
+    get delivery_path(range: '30d')
+
+    assert_select '#tile-deploys .figure', '5'
+    assert_select '#tile-deploys h3', 0
+  end
+
+  test 'an indicator from fewer than 5 PRs reads Based on N PRs' do
+    connect('github')
+    connect('heroku')
+    (1..3).each { ship(it, lead_time_hours: 5) }
+
+    get delivery_path(range: '30d')
+
+    assert_select '#tile-deploys dd', text: 'Based on 3 merged PRs'
+  end
+
+  test 'Lead time, Change failure rate and Time to restore each list their own indicators' do # rubocop:disable Minitest/MultipleAssertions -- three tiles with their own lists, and one with none
+    connect('github')
+    connect('heroku')
+    connect('datadog')
+    (1..5).each { ship(it, lead_time_hours: 5, first_reviewed_at: Time.utc(2026, 12, 1 + it, 8)) }
+    past_window = PullRequest.create!(external_id: 'pr-6', number: 6, opened_at: Time.utc(2026, 11, 14),
+                                      merged_at: Time.utc(2026, 11, 15), additions: 10, deletions: 0)
+    past_window.pull_request_files.create!(path: 'app/models/order.rb', additions: 10, deletions: 0)
+    Incident.create!(external_id: 'mon-1:a', triggered_at: Time.utc(2026, 12, 3, 13),
+                     resolved_at: Time.utc(2026, 12, 3, 14))
+
+    get delivery_path(range: '30d')
+
+    assert_equal ['Pickup time', 'Review time', 'Deploy time'], indicator_labels('lead-time')
+    assert_equal ['PR size', '14-day churn'], indicator_labels('change-failure-rate')
+    assert_equal ['Deploy time', 'Lead time'], indicator_labels('time-to-restore')
+    assert_select '#tile-rework-rate h3', 0
+  end
+
+  test 'each DORA tile shows its level from the published limits, ' \
+       'and Rework rate shows none' do # rubocop:disable Minitest/MultipleAssertions -- four tiles with a level, one without
+    connect('github')
+    connect('heroku')
+    connect('datadog')
+    (1..5).each { ship(it, lead_time_hours: 30) }
+    failed = Deployment.find_by!(external_id: 'rel-2')
+    (1..5).each do |day|
+      Incident.create!(external_id: "mon-1:#{day}", triggered_at: Time.utc(2026, 12, day, 14),
+                       resolved_at: Time.utc(2026, 12, day, 14, 30), deployment: failed)
+    end
+
+    get delivery_path(range: '30d')
+
+    # 30 days over 5 deploys is one every 6 days; 1 of 5 deploys failed is 20%
+    assert_select '#tile-deploys p', text: 'DORA level High'
+    assert_select '#tile-lead-time p', text: 'DORA level High'
+    assert_select '#tile-change-failure-rate p', text: 'DORA level Low'
+    assert_select '#tile-time-to-restore p', text: 'DORA level Elite'
+    assert_select '#tile-rework-rate', text: /DORA level/, count: 0
+  end
+
+  test 'a tile based on fewer than 5 deploys shows no DORA level' do
+    connect('github')
+    connect('heroku')
+    (1..3).each { ship(it, lead_time_hours: 30) }
+
+    get delivery_path(range: '30d')
+
+    assert_select '#tile-deploys .figure', '3'
+    assert_select '#tile-deploys', text: /DORA level/, count: 0
+  end
+
   test 'with nothing connected the page shows the setup checklist' do
     get delivery_path
 
@@ -267,15 +378,19 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
 
   private
 
+  def indicator_labels(tile)
+    css_select("#tile-#{tile} dt a").map { it.text.strip }
+  end
+
   def connect(provider, enabled: true)
     ProviderConnection.create!(provider:, enabled:, last_synced_at: 5.minutes.ago)
   end
 
-  def ship(number, lead_time_hours:, **attributes)
+  def ship(number, lead_time_hours:, merge_to_deploy: 1.minute, **attributes)
     deployed_at = Time.utc(2026, 12, 1 + number, 12)
     deployment = Deployment.create!(external_id: "rel-#{number}", deployed_at:, status: 'succeeded')
     Commit.create!(sha: "merge-#{number}", deployment:)
     PullRequest.create!(external_id: "pr-#{number}", number:, opened_at: deployed_at - lead_time_hours.hours,
-                        merged_at: deployed_at - 1.minute, merge_commit_sha: "merge-#{number}", **attributes)
+                        merged_at: deployed_at - merge_to_deploy, merge_commit_sha: "merge-#{number}", **attributes)
   end
 end
