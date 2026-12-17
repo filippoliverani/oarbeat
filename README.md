@@ -8,7 +8,7 @@ You host it yourself, for one team and one repository. People sign in with GitHu
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/delivery-dark.png">
-  <img src="docs/screenshots/delivery-light.png" alt="The Delivery page: the beat strip of production deploys over 90 days, with failed deploys marked by a cross, then the Deploys and Lead time tiles with their charts">
+  <img src="docs/screenshots/delivery-light.png" alt="The Delivery page: the beat strip of production deploys over 90 days, with failed deploys marked by a cross, then the Deploys and Lead time tiles, each with its DORA level, its weekly chart and the numbers that move it">
 </picture>
 
 ## What it shows
@@ -19,13 +19,13 @@ Every page filters by date range (7, 30 or 90 days, the quarter or custom dates)
 
 ### Delivery
 
-Delivery shows the four DORA metrics, how often the team deploys, the lead time for changes, the change failure rate and the time to restore, plus the rework rate. The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. Each DORA tile shows its DORA level, Elite, High, Medium or Low, from the values DORA published in its 2023 report, once the number rests on 5 or more deploys, PRs or incidents. Under each of those four tiles, "What moves this" lists the numbers from other pages that tend to move it, such as PR size and deploy time, each linked to the tile that owns it. Until a provider is connected and its first records are stored, the page shows a setup checklist.
+Delivery shows the four DORA metrics, how often the team deploys, the lead time for changes, the change failure rate and the time to restore, plus the rework rate. The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. Each of the four DORA tiles carries its DORA level (Elite, High, Medium or Low), set by the thresholds DORA published in its 2023 report. The level appears once the number rests on 5 or more deploys, PRs or incidents. Under each of those tiles, "What moves this" lists the numbers that tend to move it, such as PR size, merge frequency or review time, each linked to the tile that owns it. Until a provider is connected and its first records are stored, the page shows a setup checklist.
 
 ### Flow
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/flow-dark.png">
-  <img src="docs/screenshots/flow-light.png" alt="The Flow page: cycle time split into coding, pickup, review and deploy, with a weekly chart per stage and the PRs slowest in coding">
+  <img src="docs/screenshots/flow-light.png" alt="The Flow page: cycle time split into coding, pickup, review and deploy, with a sentence naming the longest stage, a weekly chart per stage and the PRs slowest in coding">
 </picture>
 
 Flow splits cycle time into coding, pickup, review and deploy, with a weekly chart per stage and the slowest PRs in each. It also shows time to first review, review rounds, merge frequency (merged PRs per contributor per week, bots left out), reviewer load and the PRs waiting for a first review. With Jira connected, it adds the share of PRs with no issue, the issues that bounced back to a status they had already left, and the median time issues spent in each status.
@@ -52,10 +52,10 @@ Deploys lists every production deploy by day, with what it shipped, its size and
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/in-progress-dark.png">
-  <img src="docs/screenshots/in-progress-light.png" alt="The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity, and the open PRs with no issue in progress">
+  <img src="docs/screenshots/in-progress-light.png" alt="The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity, the open PRs with no issue in progress, and the five largest open PRs with the hotspots they change">
 </picture>
 
-In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone. An issue is marked when it came back from a later status, or when it has had no PR activity for 5 days (the threshold is a setting on the Jira row). Open PRs with no issue in progress are listed apart. The five largest open PRs follow, with their lines changed, state and CI result, and a link to Hotspots on Code health when they change one of its top files.
+In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone. An issue is marked when it came back from a later status, or when it has had no PR activity for 5 days (the threshold is a setting on the Jira row). Open PRs with no issue in progress are listed apart. Largest open PRs closes the page: the five open PRs with the most lines changed, with their age, state and CI result. When a PR changes some of the top 20 files on Hotspots, it says how many, with a link to Hotspots on Code health.
 
 ### Behind the numbers
 
