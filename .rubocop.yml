@@ -10,6 +10,7 @@ AllCops:
     - "db/schema.rb"
     - "db/*_schema.rb"
     - "db/migrate/*_create_solid_*_tables.rb"
+    - "memory/**/*"
     - "node_modules/**/*"
     - "tmp/**/*"
     - "vendor/**/*"
