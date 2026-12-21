@@ -3,14 +3,20 @@
 require 'test_helper'
 
 class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
-  test 'pages report scripts without the request nonce and refuse to be framed' do
+  test 'pages refuse scripts without the request nonce and refuse to be framed' do
     get new_session_path
 
-    policy = response.headers['Content-Security-Policy-Report-Only']
+    policy = response.headers['Content-Security-Policy']
 
     assert_includes policy, "frame-ancestors 'none'"
     assert_includes policy, "form-action 'self' https://github.com"
     assert_match(/script-src 'self' 'nonce-[^']+'/, policy)
+  end
+
+  test 'pages send no report-only policy' do
+    get new_session_path
+
+    assert_nil response.headers['Content-Security-Policy-Report-Only']
   end
 
   test 'every script on a page with a chart carries the nonce the policy allows' do
@@ -23,7 +29,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
 
     get delivery_path(range: '30d')
 
-    nonce = response.headers['Content-Security-Policy-Report-Only'][/'nonce-([^']+)'/, 1]
+    nonce = response.headers['Content-Security-Policy'][/'nonce-([^']+)'/, 1]
     scripts = css_select('script')
 
     assert_operator scripts.count { it.text.include?('Chartkick') }, :>=, 1

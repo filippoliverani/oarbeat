@@ -27,7 +27,4 @@ Rails.application.configure do
     request.session[:csp_nonce] ||= SecureRandom.base64(16)
   }
   config.content_security_policy_nonce_directives = %w[script-src]
-
-  # Report violations in the browser console without enforcing the policy.
-  config.content_security_policy_report_only = true
 end
