@@ -2,8 +2,22 @@
 
 require 'active_support/core_ext/integer/time'
 
-Rails.application.configure do
+Rails.application.configure do # rubocop:disable Metrics/BlockLength -- one line per setting
   # Settings specified here will take precedence over those in config/application.rb.
+
+  # Secrets come from config vars: the repository holds no credentials file.
+  # The Dockerfile precompiles assets with SECRET_KEY_BASE_DUMMY and none of them.
+  unless ENV['SECRET_KEY_BASE_DUMMY']
+    config_var = lambda do |name|
+      ENV[name].presence ||
+        raise(KeyError, "#{name} is not set. Oarbeat needs it to start in production. See Config vars in the README.")
+    end
+    config.secret_key_base = config_var.call('SECRET_KEY_BASE')
+    config.active_record.encryption.primary_key = config_var.call('ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY')
+    config.active_record.encryption.deterministic_key = config_var.call('ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY')
+    config.active_record.encryption.key_derivation_salt =
+      config_var.call('ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT')
+  end
 
   # Code is not reloaded between requests.
   config.enable_reloading = false
@@ -61,7 +75,7 @@ Rails.application.configure do
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: 'example.com' }
 
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
+  # Specify outgoing SMTP server. Remember to set the smtp/* credentials.
   # config.action_mailer.smtp_settings = {
   #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
   #   password: Rails.application.credentials.dig(:smtp, :password),

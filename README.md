@@ -89,14 +89,6 @@ Every webhook delivery and every polled record is stored as an event first, then
 
 ## Running it locally
 
-The repository includes `config/credentials.yml.enc`, which only its key can open. Replace it with your own before the first run. The second command prints an `active_record_encryption` block. Paste it into the editor that the third command opens:
-
-```sh
-rm config/credentials.yml.enc
-bin/rails db:encryption:init
-bin/rails credentials:edit
-```
-
 Create a GitHub OAuth app with the callback URL `http://localhost:3000/auth/github/callback`, then export its client ID and secret, the organization whose members can sign in, and your own GitHub login, which makes you the first admin:
 
 ```sh
@@ -276,7 +268,8 @@ The GitHub OAuth app's callback URL is `https://<your host>/auth/github/callback
 
 ### Config vars
 
-- `RAILS_MASTER_KEY`: the content of `config/master.key`. The credentials themselves stay in `config/credentials.yml.enc`.
+- `SECRET_KEY_BASE`: signs sessions and cookies.
+- `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`: encrypt the provider tokens saved in Settings.
 - `DATABASE_URL`: the PostgreSQL address. Heroku sets it for you.
 - `SOLID_QUEUE_IN_PUMA=true`: starts Solid Queue inside Puma. The container sets it for you.
 - `WEB_CONCURRENCY=0`: 0 runs Puma in single mode. Solid Queue runs inside that one process and does not start with 1 or more workers. The container sets it for you.
@@ -284,6 +277,8 @@ The GitHub OAuth app's callback URL is `https://<your host>/auth/github/callback
 - `ALLOWED_GITHUB_ORG` or `ALLOWED_GITHUB_TEAM`: who can sign in. The organization's login, or a team written as `<org>/<team-slug>`. With neither set, nobody can sign in.
 - `ADMIN_GITHUB_LOGIN`: the GitHub login that becomes the first admin at sign-in. It does nothing once an admin exists, and you can unset it then.
 - `TIME_ZONE`: the time zone that days and times are shown and counted in, for example `Europe/Rome`. The default is `UTC`. The app does not start with a name it does not know.
+
+The app does not start in production while `SECRET_KEY_BASE` or one of the three encryption values is unset, and the error names the missing one. Generate each of the four once with `openssl rand -hex 32` and keep it. If the encryption values change, the stored tokens become unreadable. In a checkout, `bin/rails secret` and `bin/rails db:encryption:init` print values too. Development and tests have built-in throwaway keys and need none of the four.
 
 ### Heroku
 
@@ -294,7 +289,8 @@ Create the app and its database, set the config vars, push, then move the web dy
 ```sh
 heroku create <app>
 heroku addons:create heroku-postgresql:essential-0 -a <app>
-heroku config:set RAILS_MASTER_KEY="$(cat config/master.key)" SOLID_QUEUE_IN_PUMA=true WEB_CONCURRENCY=0 GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ALLOWED_GITHUB_ORG=... ADMIN_GITHUB_LOGIN=... -a <app>
+heroku config:set SECRET_KEY_BASE="$(openssl rand -hex 32)" ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY="$(openssl rand -hex 32)" ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY="$(openssl rand -hex 32)" ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT="$(openssl rand -hex 32)" -a <app>
+heroku config:set SOLID_QUEUE_IN_PUMA=true WEB_CONCURRENCY=0 GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ALLOWED_GITHUB_ORG=... ADMIN_GITHUB_LOGIN=... -a <app>
 git push heroku main
 heroku ps:type web=basic -a <app>
 ```
@@ -325,10 +321,15 @@ Build the image and run it with the config vars above:
 ```sh
 docker build -t oarbeat .
 docker run -d --name oarbeat -p 3000:80 \
-  -e DATABASE_URL=... -e RAILS_MASTER_KEY="$(cat config/master.key)" \
+  -e DATABASE_URL=... -e SECRET_KEY_BASE=... \
+  -e ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=... \
+  -e ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=... \
+  -e ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=... \
   -e GITHUB_CLIENT_ID=... -e GITHUB_CLIENT_SECRET=... \
   -e ALLOWED_GITHUB_ORG=... -e ADMIN_GITHUB_LOGIN=... oarbeat
 ```
+
+Generate `SECRET_KEY_BASE` and the three encryption values once with `openssl rand -hex 32`, and pass the same ones every time you start a container.
 
 The container prepares the database when it starts. It listens on port 80 through Thruster, a small proxy that compresses and caches the assets in front of Puma. If your host expects another port, set `HTTP_PORT`. `PORT` has no effect in the container. Run one container only, because the jobs run inside it.
 
@@ -364,6 +365,7 @@ curl -sI https://<your host>/ | grep -i strict-transport-security
 
 Some data only exists from the version that started collecting it. After upgrading from an earlier version:
 
+- Secrets as config vars: the app no longer reads `config/credentials.yml.enc`. Before you deploy this version, while the earlier one is still checked out, run `bin/rails credentials:show` with your `config/master.key` in place and set four config vars from its output. `secret_key_base` goes to `SECRET_KEY_BASE`. If your host already sets that var, keep its value. Under `active_record_encryption`, `primary_key` goes to `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `deterministic_key` to `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `key_derivation_salt` to `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. With the same values, the stored provider tokens stay readable.
 - Admins: an install from before admins existed has none, so Settings answers 404 to everyone. Set `ADMIN_GITHUB_LOGIN` to your GitHub login, sign out and sign in again. Syncs and webhooks keep working in the meantime.
 - Heroku environment: the Environment setting on the Heroku row is gone, and every release of the listed apps is a production deploy. If you had set it to anything but `production`, press "Reprocess all events" on the Heroku row to store those deploys as production.
 - Deploys stored while the upgrade was running can be missing their app and repository. "Reprocess all events" on the Heroku row fills them in.
