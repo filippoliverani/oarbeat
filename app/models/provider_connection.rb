@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ProviderConnection < ApplicationRecord
+  include CredentialGuards
+
   class UnknownRepository < StandardError; end
 
   PROVIDERS = %w[github heroku datadog jira qlty deploys].freeze
@@ -35,7 +37,6 @@ class ProviderConnection < ApplicationRecord
   encrypts :credentials
 
   validates :provider, inclusion: { in: PROVIDERS }, uniqueness: true
-  validate :site_url_uses_https
 
   def self.for(provider)
     find_or_initialize_by(provider:)
@@ -97,7 +98,7 @@ class ProviderConnection < ApplicationRecord
   end
 
   def assign_credentials(hash)
-    self.credentials = credentials.merge(hash.to_h.slice(*CREDENTIAL_KEYS.fetch(provider, [])).compact_blank)
+    self.credentials = credentials_for_host.merge(hash.to_h.slice(*CREDENTIAL_KEYS.fetch(provider, [])).compact_blank)
   end
 
   def sync_state
@@ -124,12 +125,5 @@ class ProviderConnection < ApplicationRecord
 
   def stale_after
     push_only? ? PUSH_STALE_AFTER : 1.hour
-  end
-
-  def site_url_uses_https
-    url = setting('site_url')
-    return if url.nil? || url.match?(%r{\Ahttps://}i)
-
-    errors.add(:site_url, 'The Jira site URL must start with https://')
   end
 end

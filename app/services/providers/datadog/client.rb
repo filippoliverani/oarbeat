@@ -30,6 +30,8 @@ module Providers
       end
 
       def get(path, params = {})
+        raise ApiError.new(connection.host_error, status: nil, body: nil) if connection.host_error
+
         response = http.get("#{api_url}#{path}", headers:, params:)
         return response if response.success?
 

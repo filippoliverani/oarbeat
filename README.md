@@ -208,7 +208,7 @@ A pull request belongs to the first deploy that shipped it. When one repository 
 
 ## Connecting Datadog
 
-Datadog is optional. Without it, the change failure rate counts rollbacks only. To count incidents, enter an API key, an application key and a webhook token on the Datadog row, and the tags that mark a production alert (for example `env:prod`). Then add a webhook in Datadog with the URL, the payload and the custom header shown on that row, and mention it in the monitors that should count. Datadog has no backfill: incidents start with the first alert the webhook receives.
+Datadog is optional. Without it, the change failure rate counts rollbacks only. To count incidents, enter an API key, an application key and a webhook token on the Datadog row, and the tags that mark a production alert (for example `env:prod`). The site must be one Datadog lists, and changing it clears the saved keys. Then add a webhook in Datadog with the URL, the payload and the custom header shown on that row, and mention it in the monitors that should count. Datadog has no backfill: incidents start with the first alert the webhook receives.
 
 Oarbeat links an incident to the latest deploy before it, whatever the service, within the correlation window set on the row (120 minutes by default). With several services, an incident in one can mark a deploy of another as failed.
 
@@ -216,7 +216,7 @@ Oarbeat links an incident to the latest deploy before it, whatever the service, 
 
 Jira is optional. Without it, coding time runs from the first commit to the PR being opened. With it, coding time starts when the issue moves to an in-progress status, if that is earlier, and the In progress page and the issue metrics on Flow light up.
 
-Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The in-progress statuses default to `In Progress`, so list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
+Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The site must be an `atlassian.net` address, and changing it clears the saved email and token. The in-progress statuses default to `In Progress`, so list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
 
 ## Connecting Qlty
 
@@ -367,6 +367,7 @@ Some data only exists from the version that started collecting it. After upgradi
 
 - Secrets as config vars: the app no longer reads `config/credentials.yml.enc`. Before you deploy this version, while the earlier one is still checked out, run `bin/rails credentials:show` with your `config/master.key` in place and set four config vars from its output. `secret_key_base` goes to `SECRET_KEY_BASE`. If your host already sets that var, keep its value. Under `active_record_encryption`, `primary_key` goes to `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `deterministic_key` to `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `key_derivation_salt` to `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. With the same values, the stored provider tokens stay readable.
 - Admins: an install from before admins existed has none, so Settings answers 404 to everyone. Set `ADMIN_GITHUB_LOGIN` to your GitHub login, sign out and sign in again. Syncs and webhooks keep working in the meantime.
+- Jira and Datadog sites: the Jira site must be an `atlassian.net` address, and the Datadog site must be one Datadog lists. A saved connection with any other site stops syncing, and "Test connection" shows the reason. Correct the site in Settings and enter the credentials again, because changing the site clears them.
 - Heroku environment: the Environment setting on the Heroku row is gone, and every release of the listed apps is a production deploy. If you had set it to anything but `production`, press "Reprocess all events" on the Heroku row to store those deploys as production.
 - Deploys stored while the upgrade was running can be missing their app and repository. "Reprocess all events" on the Heroku row fills them in.
 - CI results: open pull requests stored before CI results existed show none until GitHub reports a change to them. Press "Reprocess all events" on the GitHub row to store their head commit, and the next poll fetches their CI results.

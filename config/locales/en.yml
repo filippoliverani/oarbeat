@@ -119,7 +119,10 @@ en:
           app_name: "Required. Comma-separated Heroku apps that serve production, for example acme-shop-production. With several repositories, write each as app=owner/name."
           api_token: "A Heroku API key that can read the releases of every app."
           webhook_secret: "The secret entered on the webhook in Heroku."
+        datadog:
+          site: "One of Datadog's own sites, for example datadoghq.eu. Leave empty for datadoghq.com. Changing it clears the saved keys unless you enter new ones."
         jira:
+          site_url: "Your atlassian.net address, for example https://acme.atlassian.net. Changing it clears the saved email and API token unless you enter new ones."
           in_progress_statuses: "Issues in these statuses are listed on In progress, and the first move into one starts coding time."
           stale_after_days: "An issue in progress with no PR activity for this many days is marked on In progress. Leave empty for 5."
         qlty:

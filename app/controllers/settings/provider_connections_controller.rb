@@ -18,8 +18,8 @@ module Settings
     def edit; end
 
     def update
-      @connection.assign_credentials(connection_params.fetch(:credentials, {}))
       @connection.assign_attributes(enabled: connection_params[:enabled], settings: merged_settings)
+      @connection.assign_credentials(connection_params.fetch(:credentials, {}))
       return render_unsaved unless @connection.save
 
       RefreshReviewStatsJob.perform_later if excluded_logins_changed?

@@ -22,6 +22,25 @@ class ProviderConnectionTest < ActiveSupport::TestCase
     assert_equal({ 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_new' }, connection.reload.credentials)
   end
 
+  test 'writing the default Datadog site into an empty field keeps the saved keys' do
+    connection = ProviderConnection.create!(provider: 'datadog', credentials: { 'api_key' => 'dd0123456789abcd' })
+
+    connection.settings = { 'site' => 'datadoghq.com' }
+    connection.assign_credentials({})
+
+    assert_equal({ 'api_key' => 'dd0123456789abcd' }, connection.credentials)
+  end
+
+  test 'writing the same Jira host with a trailing slash or other case keeps the saved token' do
+    connection = ProviderConnection.create!(provider: 'jira', settings: { 'site_url' => 'https://acme.atlassian.net' },
+                                            credentials: { 'api_token' => 'jira-old-token-a1b2' })
+
+    connection.settings = { 'site_url' => 'https://Acme.atlassian.net/' }
+    connection.assign_credentials({})
+
+    assert_equal({ 'api_token' => 'jira-old-token-a1b2' }, connection.credentials)
+  end
+
   test 'a setting saved blank reads as its default' do
     connection = ProviderConnection.new(provider: 'heroku', settings: { 'environment' => '' })
 

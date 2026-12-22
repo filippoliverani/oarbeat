@@ -57,6 +57,17 @@ module Settings
       assert_select 'turbo-frame#test_result_github', text: /GitHub answered 401: Bad credentials/
     end
 
+    test 'test connection on a stored site outside the Datadog list shows only the reason' do
+      sign_in
+      ProviderConnection.new(provider: 'datadog', enabled: true, settings: { 'site' => 'attacker.example' })
+                        .save!(validate: false)
+
+      post test_settings_provider_connection_path('datadog')
+
+      assert_response :success
+      assert_select 'turbo-frame#test_result_datadog', text: /\A\s*The Datadog site must be one of Datadog's own/
+    end
+
     test 'replay enqueues a replay for that provider' do
       sign_in
 
@@ -178,6 +189,72 @@ module Settings
       assert_no_match(/9f3k/, response.body)
     end
 
+    test 'moving Jira to another site drops the credentials saved for the old one and keeps the webhook secret' do
+      sign_in
+      connect_jira
+
+      patch settings_provider_connection_path('jira'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { email: '', api_token: '', webhook_secret: '' },
+          settings: { site_url: 'https://other.atlassian.net' }
+        }
+      }
+      stored = ProviderConnection.find_by!(provider: 'jira')
+
+      assert_equal ['https://other.atlassian.net', { 'webhook_secret' => 'jira-webhook-secret' }],
+                   [stored.setting('site_url'), stored.credentials]
+    end
+
+    test 'moving Jira to another site with new credentials in the same save stores the new ones' do
+      sign_in
+      connect_jira
+
+      patch settings_provider_connection_path('jira'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { email: 'ops@example.com', api_token: 'jira-new-token-9f3k', webhook_secret: '' },
+          settings: { site_url: 'https://other.atlassian.net' }
+        }
+      }
+
+      assert_equal({ 'email' => 'ops@example.com', 'api_token' => 'jira-new-token-9f3k',
+                     'webhook_secret' => 'jira-webhook-secret' },
+                   ProviderConnection.find_by!(provider: 'jira').credentials)
+    end
+
+    test 'a Jira site URL outside atlassian.net stores nothing' do
+      sign_in
+      connect_jira
+
+      patch settings_provider_connection_path('jira'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_token: 'jira-new-token-9f3k' },
+          settings: { site_url: 'https://acme.atlassian.net.attacker.example' }
+        }
+      }
+      stored = ProviderConnection.find_by!(provider: 'jira')
+
+      assert_equal [422, 'https://acme.atlassian.net', 'jira-old-token-a1b2'],
+                   [response.status, stored.setting('site_url'), stored.credential('api_token')]
+      assert_select '#jira_site_url_error'
+    end
+
+    test 'a Datadog site that is not on the Datadog list stores nothing' do
+      sign_in
+      ProviderConnection.create!(provider: 'datadog', enabled: true, settings: { 'site' => 'datadoghq.eu' },
+                                 credentials: { 'api_key' => 'dd0123456789abcd' })
+
+      patch settings_provider_connection_path('datadog'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_key: 'dd-new-key-9f3k' }, settings: { site: 'attacker.example' }
+        }
+      }
+      stored = ProviderConnection.find_by!(provider: 'datadog')
+
+      assert_equal [422, 'datadoghq.eu', 'dd0123456789abcd'],
+                   [response.status, stored.setting('site'), stored.credential('api_key')]
+      assert_select '#datadog_site_error'
+    end
+
     test 'index offers a webhook URL only for providers that have a webhook endpoint' do
       sign_in
 
@@ -269,6 +346,14 @@ module Settings
       ProviderConnection.create!(
         provider: 'github', enabled: true, credentials: { 'api_token' => 'ghp_secret_token' },
         settings: { 'repo' => 'acme/shop' }
+      )
+    end
+
+    def connect_jira
+      ProviderConnection.create!(
+        provider: 'jira', enabled: true, settings: { 'site_url' => 'https://acme.atlassian.net' },
+        credentials: { 'email' => 'ops@example.com', 'api_token' => 'jira-old-token-a1b2',
+                       'webhook_secret' => 'jira-webhook-secret' }
       )
     end
   end

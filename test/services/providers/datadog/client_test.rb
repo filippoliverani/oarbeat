@@ -17,6 +17,15 @@ module Providers
         assert_equal 403, error.status
       end
 
+      test 'a stored site that is not a Datadog site sends no request, so the keys never leave' do
+        connection = ProviderConnection.new(provider: 'datadog', settings: { 'site' => 'attacker.example' },
+                                            credentials: { 'api_key' => 'k', 'app_key' => 'a' })
+
+        assert_raises(ApiError) { Client.new(connection, http: fake_http).verify }
+
+        assert_empty fake_http.requests
+      end
+
       private
 
       def client

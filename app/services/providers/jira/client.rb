@@ -38,6 +38,8 @@ module Providers
       attr_reader :connection, :http
 
       def get(path, params = {})
+        raise ApiError.new(connection.host_error, status: nil, body: nil) if connection.host_error
+
         response = http.get("#{site_url}#{path}", headers:, params:)
         return response if response.success?
 
@@ -45,10 +47,7 @@ module Providers
       end
 
       def site_url
-        url = connection.setting('site_url').to_s.chomp('/')
-        return url if url.match?(%r{\Ahttps://}i)
-
-        raise ApiError.new('The Jira site URL must start with https://', status: nil, body: nil)
+        connection.setting('site_url').chomp('/')
       end
 
       def headers
