@@ -88,11 +88,18 @@ module Providers
         return unless (repository_client = client_for(current.repository))
 
         external_id = "compare:#{current.external_id}:#{previous_sha || 'root'}"
-        return if seen?(external_id)
+        return if seen?(external_id) || linked_before_retention?(current)
 
         payload = { 'deployment_external_id' => current.external_id,
                     'commits' => shipped_commits(current, repository_client) }
         envelope('deployment_commits', external_id, payload, current.deployed_at)
+      end
+
+      def linked_before_retention?(current)
+        return false if [current.created_at, current.previous_created_at].compact.max > ProviderEvent::RETENTION.ago
+
+        Commit.joins(:deployment).where(sha: current.commit_sha)
+              .exists?(deployments: { deployed_at: ..current.deployed_at })
       end
 
       def shipped_commits(current, repository_client)

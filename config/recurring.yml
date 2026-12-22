@@ -16,6 +16,9 @@ production:
   clear_expired_sessions:
     command: "Session.expired.delete_all"
     schedule: at 4am every day
+  clear_expired_provider_events:
+    command: "ProviderEvent.expired.delete_all"
+    schedule: at 4am every day
   poll_github:
     class: PollProviderJob
     args: [ "github" ]

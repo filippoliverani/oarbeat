@@ -77,7 +77,7 @@ In progress lists the Jira issues in progress, with their PRs nested under them.
 
 ## How it works
 
-Every webhook delivery and every polled record is stored as an event first, then turned into deploys, pull requests, commits and reviews by a background job. An event that fails stays stored, and you can reprocess it from Settings after a fix. Jobs run on Solid Queue inside the web process, so the app needs only one web process and a PostgreSQL database.
+Every webhook delivery and every polled record is stored as an event first, then turned into deploys, pull requests, commits and reviews by a background job. An event that fails stays stored, and you can reprocess it from Settings after a fix. Processed events are deleted 90 days after they were stored, so "Reprocess all events" covers the last 90 days. Jobs run on Solid Queue inside the web process, so the app needs only one web process and a PostgreSQL database.
 
 ## Requirements
 
@@ -363,7 +363,7 @@ curl -sI https://<your host>/ | grep -i strict-transport-security
 
 ## Upgrading an existing install
 
-Some data only exists from the version that started collecting it. After upgrading from an earlier version:
+Some data only exists from the version that started collecting it. "Reprocess all events" covers only the events stored in the last 90 days. For older records, run the provider's backfill from a date that covers them. After upgrading from an earlier version:
 
 - Secrets as config vars: the app no longer reads `config/credentials.yml.enc`. Before you deploy this version, while the earlier one is still checked out, run `bin/rails credentials:show` with your `config/master.key` in place and set four config vars from its output. `secret_key_base` goes to `SECRET_KEY_BASE`. If your host already sets that var, keep its value. Under `active_record_encryption`, `primary_key` goes to `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `deterministic_key` to `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `key_derivation_salt` to `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. With the same values, the stored provider tokens stay readable.
 - Admins: an install from before admins existed has none, so Settings answers 404 to everyone. Set `ADMIN_GITHUB_LOGIN` to your GitHub login, sign out and sign in again. Syncs and webhooks keep working in the meantime.

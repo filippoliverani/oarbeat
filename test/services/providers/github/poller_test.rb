@@ -5,6 +5,8 @@ require 'test_helper'
 module Providers
   module Github
     class PollerTest < ActiveSupport::TestCase # rubocop:disable Metrics/ClassLength -- one test class for the poller's pull request and compare phases
+      include ActiveJob::TestHelper
+
       API = 'https://api.github.com/repos/acme/shop'
       OTHER_API = 'https://api.github.com/repos/acme/api'
 
@@ -102,6 +104,60 @@ module Providers
         envelopes = poll(since: 1.hour.ago)
 
         assert_equal %w[compare:v1:root compare:v2:aaa], envelopes.pluck(:external_id)
+      end
+
+      test 'a deploy whose expired compare event was deleted is not compared again' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{API}/compare/aaa...bbb", body: { 'commits' => [{ 'sha' => 'bbb' }] })
+        travel_to 91.days.ago do
+          deploy('v1', sha: 'aaa', at: 2.hours.ago)
+          deploy('v2', sha: 'bbb', at: 1.hour.ago)
+          perform_enqueued_jobs { poll(since: 1.day.ago) }
+        end
+        expire_and_clear_events
+        fake_http.requests.clear
+
+        assert_empty poll(since: 1.hour.ago)
+        assert_equal ["#{API}/pulls"], fake_http.requests.map(&:first)
+      end
+
+      test 'a deploy stored over 90 days ago and never linked is still compared' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        travel_to(91.days.ago) { deploy('v1', sha: 'aaa', at: 1.hour.ago) }
+
+        assert_equal %w[compare:v1:root], poll(since: 1.hour.ago).pluck(:external_id)
+      end
+
+      test 'a deploy linked over 90 days ago is compared again when a backfill stores the deploy before it' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{API}/compare/aaa...bbb", body: { 'commits' => [{ 'sha' => 'aab' }, { 'sha' => 'bbb' }] })
+        travel_to 91.days.ago do
+          deploy('v2', sha: 'bbb', at: 1.hour.ago)
+          perform_enqueued_jobs { poll(since: 1.day.ago) }
+        end
+        expire_and_clear_events
+        deploy('v1', sha: 'aaa', at: 92.days.ago)
+
+        assert_equal %w[compare:v1:root compare:v2:aaa], poll(since: 1.hour.ago).pluck(:external_id)
+      end
+
+      test 'a deploy that gets its commit over 90 days late takes its commits back from the deploy after it' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{API}/compare/aaa...ccc", body: { 'commits' => [{ 'sha' => 'bbb' }, { 'sha' => 'ccc' }] })
+        fake_http.stub_get("#{API}/compare/aaa...bbb", body: { 'commits' => [{ 'sha' => 'bbb' }] })
+        travel_to 91.days.ago do
+          deploy('v1', sha: 'aaa', at: 3.hours.ago)
+          deploy('v2', sha: nil, at: 2.hours.ago)
+          deploy('v3', sha: 'ccc', at: 1.hour.ago)
+          perform_enqueued_jobs { poll(since: 1.day.ago) }
+        end
+        expire_and_clear_events
+        Deployment.find_by!(external_id: 'v2').update!(commit_sha: 'bbb')
+
+        perform_enqueued_jobs { poll(since: 1.hour.ago) }
+
+        assert_equal({ 'aaa' => 'v1', 'bbb' => 'v2', 'ccc' => 'v3' },
+                     Commit.includes(:deployment).to_h { [it.sha, it.deployment.external_id] })
       end
 
       test 'a compare GitHub cannot answer ships only the deployed commit and later deployments are still compared' do
@@ -287,6 +343,11 @@ module Providers
       private
 
       attr_reader :connection
+
+      def expire_and_clear_events
+        ProviderEvent.find_each { it.update!(created_at: 91.days.ago) }
+        ProviderEvent.expired.delete_all
+      end
 
       def open_pull_request(number, head_sha:)
         PullRequest.create!(external_id: "pr-#{number}", number:, state: 'open', head_sha:)

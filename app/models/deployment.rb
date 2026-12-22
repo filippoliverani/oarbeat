@@ -31,11 +31,13 @@ class Deployment < ApplicationRecord
     production_succeeded.distinct.count(:service) > 1
   end
 
-  # Each succeeded production deploy with a commit, with the commit of the deploy before it in the same service.
+  # Each succeeded production deploy with a commit, with the commit of the deploy before it in the same service
+  # and the time that deploy was stored.
   def self.with_previous_commit
     windowed = production_succeeded.where.not(commit_sha: nil).select(
       'deployments.*',
-      'LAG(commit_sha) OVER (PARTITION BY repository, service ORDER BY deployed_at, id) AS previous_commit_sha'
+      'LAG(commit_sha) OVER (PARTITION BY repository, service ORDER BY deployed_at, id) AS previous_commit_sha',
+      'LAG(created_at) OVER (PARTITION BY repository, service ORDER BY deployed_at, id) AS previous_created_at'
     )
     unscoped.from(windowed, :deployments).order(:deployed_at, :id)
   end

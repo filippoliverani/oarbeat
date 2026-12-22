@@ -23,7 +23,8 @@
       <p class="text-sm text-ink-muted">
         No issue completed <%= between_dates(filters) %> has status history.
         <% if admin? %>
-          Reprocess all Jira events to fill it.
+          Reprocess all Jira events to fill it. For issues last updated more than
+          <%= ProviderEvent::RETENTION.in_days.to_i %> days ago, run the Jira backfill.
           <%= link_to "Open Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %>
         <% end %>
       </p>
