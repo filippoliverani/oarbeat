@@ -63,6 +63,10 @@ class ProviderConnection < ApplicationRecord
     settings[key].presence || default
   end
 
+  def setting_list(key, default = [])
+    setting(key).to_s.split(',').map(&:strip).compact_blank.presence || default
+  end
+
   def assign_credentials(hash)
     self.credentials = credentials.merge(hash.to_h.slice(*CREDENTIAL_KEYS.fetch(provider, [])).compact_blank)
   end

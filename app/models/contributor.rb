@@ -2,8 +2,7 @@
 
 module Contributor
   def self.excluded_logins
-    Current.excluded_logins ||= ProviderConnection.for('github').setting('excluded_logins', '')
-                                                  .split(',').map { |login| login.strip.downcase }.compact_blank
+    Current.excluded_logins ||= ProviderConnection.for('github').setting_list('excluded_logins').map(&:downcase)
   end
 
   def self.excluded?(login)

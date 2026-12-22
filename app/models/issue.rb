@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Issue < ApplicationRecord
-  DEFAULT_IN_PROGRESS_STATUSES = 'In Progress'
+  DEFAULT_IN_PROGRESS_STATUSES = ['In Progress'].freeze
 
   has_many :status_changes, class_name: 'IssueStatusChange', dependent: :delete_all
 
@@ -11,6 +11,6 @@ class Issue < ApplicationRecord
   }
 
   def self.in_progress_statuses
-    ProviderConnection.for('jira').setting('in_progress_statuses', DEFAULT_IN_PROGRESS_STATUSES).split(',').map(&:strip)
+    ProviderConnection.for('jira').setting_list('in_progress_statuses', DEFAULT_IN_PROGRESS_STATUSES)
   end
 end
