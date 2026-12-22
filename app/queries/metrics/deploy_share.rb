@@ -5,7 +5,7 @@ module Metrics
     private
 
     def deploy_share(flagged_ids, key:, granularity:)
-      deploys = Deployment.production_succeeded.where(deployed_at: time_range).pluck(:id, :deployed_at)
+      deploys = scoped_deployments.where(deployed_at: time_range).pluck(:id, :deployed_at)
       flagged = flagged_ids.to_set
 
       { rate: (flagged.size * 100.0 / deploys.size unless deploys.empty?), key => flagged.size, total: deploys.size,

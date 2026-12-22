@@ -5,7 +5,8 @@ class PullRequest < ApplicationRecord
 
   JIRA_ISSUE_KEY = /[A-Z][A-Z0-9]+-\d+/i
 
-  SHIPPED_TO_PRODUCTION = "shipped.environment = 'production' AND shipped.status = 'succeeded'"
+  SHIPPED_TO_PRODUCTION =
+    "shipped.environment = '#{Deployment::PRODUCTION}' AND shipped.status = 'succeeded'".freeze
 
   DEPLOYED_COLUMNS = <<~SQL.squish
     pull_requests.*,

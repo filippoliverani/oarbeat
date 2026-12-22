@@ -20,7 +20,7 @@ module Metrics
     private
 
     def deploys
-      Deployment.production_succeeded.where(deployed_at: time_range).order(:deployed_at)
+      scoped_deployments.where(deployed_at: time_range).order(:deployed_at)
     end
 
     def failed_ids

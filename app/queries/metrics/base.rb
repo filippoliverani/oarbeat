@@ -31,6 +31,10 @@ module Metrics
       scope
     end
 
+    def scoped_deployments
+      Deployment.production_succeeded
+    end
+
     def scoped_reviews
       PrReview.given.where(submitted_at: time_range).merge(scoped_pull_requests)
     end

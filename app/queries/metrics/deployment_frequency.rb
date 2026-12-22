@@ -5,7 +5,7 @@ module Metrics
     Result = Data.define(:total, :per_week, :days_per_deploy, :series)
 
     def call(granularity: :day)
-      deployed_ats = Deployment.production_succeeded.where(deployed_at: time_range).pluck(:deployed_at)
+      deployed_ats = scoped_deployments.where(deployed_at: time_range).pluck(:deployed_at)
 
       Result.new(total: deployed_ats.size,
                  per_week: (deployed_ats.size / (days / 7.0)).round(1),

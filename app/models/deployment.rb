@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Deployment < ApplicationRecord
+  PRODUCTION = 'production'
+
   DURING_INCIDENT = <<~SQL.squish
     EXISTS (
       SELECT 1 FROM incidents
@@ -12,7 +14,7 @@ class Deployment < ApplicationRecord
   has_many :commits, dependent: :nullify
   has_many :incidents, dependent: :nullify
 
-  scope :production_succeeded, -> { where(environment: 'production', status: 'succeeded') }
+  scope :production_succeeded, -> { where(environment: PRODUCTION, status: 'succeeded') }
 
   def self.pull_request_counts(ids)
     Commit.where(deployment_id: ids)
