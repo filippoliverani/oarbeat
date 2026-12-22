@@ -3,7 +3,7 @@
 module Metrics
   class BeatStrip < Base
     Result = Data.define(:mode, :ticks, :columns, :bands, :deploy_count, :failed_count, :incident_count)
-    Tick = Data.define(:deployment_id, :version, :deployed_at, :x, :kind, :pr_count)
+    Tick = Data.define(:deployment_id, :label, :deployed_at, :x, :kind, :pr_count)
     Band = Data.define(:incident_id, :x_start, :x_end, :open, :monitor_name, :triggered_at, :resolved_at)
 
     TICK_LIMIT = 150
@@ -24,14 +24,14 @@ module Metrics
     end
 
     def failed_ids
-      @failed_ids ||= Deployment.failed_ids(time_range).to_set
+      @failed_ids ||= Deployment.failed_ids(time_range, repository:).to_set
     end
 
     def ticks
       loaded = deploys.to_a
       pr_counts = Deployment.pull_request_counts(loaded.map(&:id))
       loaded.map do |deploy|
-        Tick.new(deployment_id: deploy.id, version: deploy.version, deployed_at: deploy.deployed_at,
+        Tick.new(deployment_id: deploy.id, label: deploy.label, deployed_at: deploy.deployed_at,
                  x: position(deploy.deployed_at), kind: kind(deploy), pr_count: pr_counts.fetch(deploy.id, 0))
       end
     end
@@ -43,7 +43,7 @@ module Metrics
     end
 
     def incident_bands
-      Incident.where(triggered_at: ..time_range.end)
+      Incident.in_repository(repository).where(triggered_at: ..time_range.end)
               .and(Incident.where(resolved_at: nil).or(Incident.where(resolved_at: time_range.begin..)))
               .order(:triggered_at, :id).map { band(it) }
     end

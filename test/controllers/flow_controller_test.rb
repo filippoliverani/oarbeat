@@ -19,6 +19,16 @@ class FlowControllerTest < ActionDispatch::IntegrationTest # rubocop:disable Met
     assert_select '#reviewer-load h3', 'Top reviewer did 67% of reviews'
   end
 
+  test 'the link to the last 90 days keeps the repository and attribution filters' do
+    ProviderConnection.for('github').update!(settings: { 'repo' => 'acme/shop, acme/api' })
+    sign_in_as(users(:bob))
+
+    get flow_path(range: '7d', repository: 'acme/api', attribution: 'human')
+
+    assert_select '#cycle-time a[href=?]', flow_url(attribution: 'human', range: '90d', repository: 'acme/api'),
+                  'See the last 90 days'
+  end
+
   test 'Reviewer load numbers the reviewers and names none' do
     sign_in_as(users(:bob))
     reviewed_by_carol_and_dave

@@ -72,7 +72,7 @@
         <% result.rows.each do |row| %>
           <% directory, file = File.split(row.path) %>
           <tr class="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4">
-            <td class="font-mono wrap-anywhere max-lg:col-span-2"><% unless directory == "." %><span class="text-ink-muted"><% directory.split("/").each do |part| %><%= part %>/<wbr><% end %></span><% end %><%= file %></td>
+            <td class="font-mono wrap-anywhere max-lg:col-span-2"><% if (repository = short_repository_name(row.repository)) %><span class="text-ink-muted"><%= repository %>:<wbr></span><% end %><% unless directory == "." %><span class="text-ink-muted"><% directory.split("/").each do |part| %><%= part %>/<wbr><% end %></span><% end %><%= file %></td>
             <% if analyzed %>
               <td data-label="Rank">
                 <span class="inline-flex items-center gap-2">
@@ -96,7 +96,7 @@
               </td>
             <% end %>
             <td class="whitespace-nowrap">
-              <%= link_to "See #{pluralize(row.pull_request_count, "PR")}", pull_requests_path(filters.to_query.merge(path: row.path)),
+              <%= link_to "See #{pluralize(row.pull_request_count, "PR")}", pull_requests_path(filters.to_query.merge(path: row.path, repository: row.repository)),
                     class: "text-accent underline underline-offset-2" %>
             </td>
             <% if analyzed %>

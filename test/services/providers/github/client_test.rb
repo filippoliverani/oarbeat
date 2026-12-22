@@ -49,10 +49,39 @@ module Providers
         assert_equal([['ci/test', 'failure']], statuses.map { it.values_at('context', 'state') })
       end
 
+      test 'a client scoped to a repository reads that repository' do
+        fake_http.stub_get('https://api.github.com/repos/acme/api/pulls', body: [])
+
+        client.for_repository('acme/api').pull_requests(page: 1)
+
+        assert_equal ['https://api.github.com/repos/acme/api/pulls'], fake_http.requests.map(&:first)
+      end
+
+      test 'testing the connection checks every repository' do
+        fake_http.stub_get('https://api.github.com/repos/acme/shop', body: {})
+        fake_http.stub_get('https://api.github.com/repos/acme/api', status: 404, body: { 'message' => 'Not Found' })
+
+        assert_raises(ApiError) { client(repo: 'acme/shop, acme/api').verify }
+      end
+
+      test 'deployments of an environment are read one page at a time' do
+        url = 'https://api.github.com/repos/acme/shop/deployments'
+        fake_http.stub_get(url, params: { environment: 'production', per_page: 100, page: 2 }, body: [{ 'id' => 7 }])
+
+        assert_equal [{ 'id' => 7 }], client.deployments(environment: 'production', page: 2)
+      end
+
+      test 'the statuses of a deployment are read newest first as GitHub returns them' do
+        fake_http.stub_get('https://api.github.com/repos/acme/shop/deployments/7/statuses',
+                           body: [{ 'id' => 2, 'state' => 'success' }, { 'id' => 1, 'state' => 'queued' }])
+
+        assert_equal(%w[success queued], client.deployment_statuses(7).pluck('state'))
+      end
+
       private
 
-      def client
-        Client.new(ProviderConnection.new(provider: 'github', settings: { 'repo' => 'acme/shop' }), http: fake_http)
+      def client(repo: 'acme/shop')
+        Client.new(ProviderConnection.new(provider: 'github', settings: { 'repo' => repo }), http: fake_http)
       end
     end
   end

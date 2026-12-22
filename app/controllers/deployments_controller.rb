@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 class DeploymentsController < ApplicationController
-  def index
+  def index # rubocop:disable Metrics/AbcSize -- one line per instance variable the list reads
     @filters = Metrics::Filters.from_params(params)
-    @failed_ids = Deployment.failed_ids(@filters.time_range).to_set
-    @rework_ids = Deployment.rework_ids(@filters.time_range).to_set
+    @failed_ids = Deployment.failed_ids(@filters.time_range, repository: @filters.repository).to_set
+    @rework_ids = Deployment.rework_ids(@filters.time_range, repository: @filters.repository).to_set
     @list_filter = list_filter
     @pagy, @deployments = pagy(:offset, listed_deployments.order(deployed_at: :desc), limit: 50)
     @shipped = Deployment.shipped_pull_requests(@deployments.map(&:id))
@@ -39,7 +39,7 @@ class DeploymentsController < ApplicationController
   end
 
   def listed_deployments
-    scope = Deployment.production_succeeded.where(deployed_at: @filters.time_range)
+    scope = Deployment.production_succeeded.in_repository(@filters.repository).where(deployed_at: @filters.time_range)
     case @list_filter
     when :failed then scope.where(id: @failed_ids.to_a)
     when :rework then scope.where(id: @rework_ids.to_a)

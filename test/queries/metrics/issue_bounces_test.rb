@@ -62,6 +62,17 @@ module Metrics
                    result.by_attribution)
     end
 
+    test 'counts only the issues with a pull request in the filtered repository' do
+      completed('OAR-1', changes: [['1', 'To Do', 'Done']])
+      completed('OAR-2', changes: [['2', 'To Do', 'Done']])
+      pull_request(1, 'OAR-1', :human, repository: 'acme/api')
+      pull_request(2, 'OAR-2', :human, repository: 'acme/shop')
+
+      result = bounces(repository: 'acme/api').call
+
+      assert_equal 1, result.count
+    end
+
     private
 
     def bounces(**)
@@ -81,8 +92,8 @@ module Metrics
       issue
     end
 
-    def pull_request(number, key, attribution)
-      PullRequest.create!(external_id: "pr-#{number}", number:, jira_issue_key: key, attribution:)
+    def pull_request(number, key, attribution, **)
+      PullRequest.create!(external_id: "pr-#{number}", number:, jira_issue_key: key, attribution:, **)
     end
   end
 end

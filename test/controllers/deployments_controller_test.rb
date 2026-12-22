@@ -24,6 +24,28 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal([%w[v2 2], %w[v1 0]], rows.map { |row| row.css('td').map { it.text.strip }.values_at(0, 3) })
   end
 
+  test 'the deploys list names the service once deploys come from more than one' do
+    deploy(1, at: Time.utc(2026, 12, 2, 10), service: 'api')
+    get deployments_path(range: '30d')
+
+    assert_select '#deploys', text: /api/, count: 0
+
+    deploy(2, at: Time.utc(2026, 12, 5, 10), service: 'web')
+    get deployments_path(range: '30d')
+
+    assert_equal(%w[web api], css_select('#deploys [data-role="deploy-service"]').map { it.text.strip })
+  end
+
+  test 'the list shows only the deploys of the filtered repository' do
+    ProviderConnection.create!(provider: 'github', settings: { 'repo' => 'acme/shop, acme/api' })
+    deploy(1, at: Time.utc(2026, 12, 2, 10), repository: 'acme/api')
+    deploy(2, at: Time.utc(2026, 12, 5, 10), repository: 'acme/shop')
+
+    get deployments_path(range: '30d', repository: 'acme/api')
+
+    assert_equal(%w[v1], css_select('#deploys tbody tr:has(td) td:first-child a').map(&:text))
+  end
+
   test 'the deploys list filtered to failed shows only failed deploys' do
     rolled_back = deploy(1, at: Time.utc(2026, 12, 2, 10))
     deploy(2, at: Time.utc(2026, 12, 2, 11), is_rollback: true)
@@ -97,9 +119,9 @@ class DeploymentsControllerTest < ActionDispatch::IntegrationTest
     css_select('#shipped tbody tr').map { |row| [row.at_css('td a').text[/#\d+/], row.css('td').last.text.strip] }
   end
 
-  def deploy(version, at:, status: 'succeeded', environment: 'production', is_rollback: false)
-    Deployment.create!(external_id: "rel-#{version}", version:, deployed_at: at, status:, environment:, is_rollback:,
-                       commit_sha: "sha#{version}abcdef")
+  def deploy(version, at:, **)
+    Deployment.create!(external_id: "rel-#{version}", version:, deployed_at: at, status: 'succeeded',
+                       commit_sha: "sha#{version}abcdef", **)
   end
 
   def ship(number, deployment:, first_commit_at: Time.utc(2026, 12, 1), author: 'erin')

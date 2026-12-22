@@ -6,6 +6,7 @@ module Providers
   module Heroku
     class PollerTest < ActiveSupport::TestCase
       API = 'https://api.heroku.com/apps/acme-shop'
+      OTHER_API = 'https://api.heroku.com/apps/acme-api'
 
       setup do
         @connection = ProviderConnection.create!(
@@ -55,21 +56,56 @@ module Providers
         assert_equal(['poll:release:r92:2026-12-07T00:10:00Z'], envelopes.pluck(:external_id))
       end
 
+      test 'polls the releases of every configured app' do
+        list_apps 'acme-shop, acme-api=acme/api'
+        fake_http.stub_get("#{API}/releases", body: [
+                             release('r90', 'Deploy e5bd3914', slug_id: 's90', created_at: '2026-12-08T10:00:00Z')
+                           ])
+        fake_http.stub_get("#{API}/slugs/s90", body: { 'commit' => 'e5bd3914' })
+        fake_http.stub_get("#{OTHER_API}/releases", body: [
+                             release('r7', 'Deploy 7638417d', slug_id: 's7', created_at: '2026-12-08T11:00:00Z',
+                                                              app: 'acme-api')
+                           ])
+        fake_http.stub_get("#{OTHER_API}/slugs/s7", body: { 'commit' => '7638417d' })
+
+        envelopes = poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal %w[poll:release:r90:2026-12-08T10:00:00Z poll:release:r7:2026-12-08T11:00:00Z],
+                     envelopes.pluck(:external_id)
+      end
+
+      test 'resumes a backfill from a cursor saved before apps became a list' do
+        list_apps 'acme-shop, acme-api'
+        fake_http.stub_get("#{API}/releases", body: [])
+        fake_http.stub_get("#{OTHER_API}/releases", body: [])
+
+        poll(since: Time.utc(2026, 12, 7), cursor: 'version ]88..; order=desc,max=100')
+
+        assert_equal([["#{API}/releases", 'version ]88..; order=desc,max=100'],
+                      ["#{OTHER_API}/releases", 'version ..; order=desc,max=100']],
+                     fake_http.requests.map { |url, headers, _params| [url, headers['Range']] })
+      end
+
       private
 
       attr_reader :connection
 
-      def poll(since:)
+      def list_apps(names)
+        connection.update!(settings: { 'app_name' => names })
+      end
+
+      def poll(since:, cursor: nil)
         poller = Poller.new(connection)
         [].tap do |envelopes|
-          poller.each_page(since:) { |page, _next_cursor| envelopes.concat(page) }
+          poller.each_page(since:, cursor:) { |page, _next_cursor| envelopes.concat(page) }
         end
       end
 
-      def release(id, description, slug_id:, created_at:, updated_at: created_at)
+      def release(id, description, slug_id:, created_at:, updated_at: created_at, app: 'acme-shop') # rubocop:disable Metrics/ParameterLists -- one keyword per release field a test varies
         {
           'id' => id, 'version' => id.delete('r').to_i, 'description' => description, 'status' => 'succeeded',
-          'slug' => { 'id' => slug_id }, 'created_at' => created_at, 'updated_at' => updated_at
+          'app' => { 'name' => app }, 'slug' => { 'id' => slug_id },
+          'created_at' => created_at, 'updated_at' => updated_at
         }
       end
     end

@@ -3,7 +3,7 @@
 <h1 class="text-lg font-semibold">Deploys</h1>
 
 <%= turbo_frame_tag "dashboard", target: "_top", class: "mt-4 flex flex-col gap-6" do %>
-  <%= render "shared/filter_bar", filters: @filters, url: deployments_path, attribution: false, providers: %w[heroku],
+  <%= render "shared/filter_bar", filters: @filters, url: deployments_path, attribution: false, providers: ProviderConnection.deploy_sources,
         carry: @list_filter ? { @list_filter => true } : {} %>
 
   <section id="deploys" class="panel flex flex-col gap-3" aria-labelledby="deploys-title">
@@ -20,6 +20,7 @@
         No <%= { failed: "failed deploys", rework: "deploys made during an incident" }.fetch(@list_filter, "deploys") %> <%= between_dates(@filters) %>.
       </p>
     <% else %>
+      <% several_services = Deployment.several_services? %>
       <table class="table-dense table-stack">
         <thead>
           <tr>
@@ -46,7 +47,10 @@
               <% pull_requests = @shipped.fetch(deployment.id, []) %>
               <tr>
                 <td class="whitespace-nowrap">
-                  <%= deploy_glyph(flags.first || :deploy, extra_class: "me-2 inline-block align-[-3px]") %><%= link_to "v#{deployment.version}", deployment_path(deployment), class: "text-accent underline underline-offset-2" %>
+                  <%= deploy_glyph(flags.first || :deploy, extra_class: "me-2 inline-block align-[-3px]") %><%= link_to deployment.label, deployment_path(deployment), class: "text-accent underline underline-offset-2" %>
+                  <% if several_services %>
+                    <span class="ms-2 text-ink-muted" data-role="deploy-service"><%= deployment.service %></span>
+                  <% end %>
                   <% if flags.any? %>
                     <span class="ms-2 font-medium" data-role="deploy-flags"><%= deploy_flags_label(flags) %></span>
                   <% end %>

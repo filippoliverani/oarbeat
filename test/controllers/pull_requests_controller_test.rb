@@ -273,6 +273,19 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
     assert_select 'h1', 'PRs that changed app/models/user.rb'
   end
 
+  test 'the path filter lists only the pull requests of the given repository' do
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', settings: { 'repo' => 'acme/shop, acme/api' })
+    { 1 => 'acme/shop', 2 => 'acme/api' }.each do |number, repository|
+      pull_request = merged(number, loc: 10).tap { it.update!(repository:) }
+      pull_request.pull_request_files.create!(path: 'README.md', additions: 1)
+    end
+
+    get pull_requests_path(range: '30d', path: 'README.md', repository: 'acme/api')
+
+    assert_equal ['#2'], listed_numbers
+  end
+
   test "the pull request list filtered to no issue lists merged pull requests with no issue key and leaves out bots'" do
     sign_in_as(users(:alice))
     merged(1, loc: 10, author: 'carol')
@@ -294,6 +307,27 @@ class PullRequestsControllerTest < ActionDispatch::IntegrationTest # rubocop:dis
 
     assert_equal ['#1'], listed_numbers
     assert_select 'th a[href*=?]', 'contributors=true'
+  end
+
+  test 'a pull request links to its own repository when several are tracked' do
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', settings: { 'repo' => 'acme/shop, acme/api' })
+    merged(7, loc: 10).update!(repository: 'acme/api')
+
+    get pull_requests_path(range: '30d')
+
+    assert_select '#pull-requests a[href=?]', 'https://github.com/acme/api/pull/7', text: 'api#7 PR 7'
+  end
+
+  test 'the list shows only the pull requests of the filtered repository' do
+    sign_in_as(users(:alice))
+    ProviderConnection.create!(provider: 'github', settings: { 'repo' => 'acme/shop, acme/api' })
+    merged(7, loc: 10).update!(repository: 'acme/api')
+    merged(8, loc: 10).update!(repository: 'acme/shop')
+
+    get pull_requests_path(range: '30d', repository: 'acme/api')
+
+    assert_equal ['#7'], listed_numbers
   end
 
   private

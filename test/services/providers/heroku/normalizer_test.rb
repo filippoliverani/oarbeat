@@ -5,6 +5,11 @@ require 'test_helper'
 module Providers
   module Heroku
     class NormalizerTest < ActiveSupport::TestCase
+      setup do
+        ProviderConnection.create!(provider: 'heroku', enabled: true,
+                                   settings: { 'app_name' => 'acme-shop-production' })
+      end
+
       test 'a Deploy release becomes one deployment, once on replay' do
         expected = {
           'external_id' => '9f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e51', 'version' => 87, 'status' => 'pending',
@@ -27,6 +32,29 @@ module Providers
         normalize 'release:create', fixture('release_rollback')
 
         assert_predicate Deployment.sole, :is_rollback?
+      end
+
+      test 'a release is stored as a production deploy of its app' do
+        normalize 'release:create', fixture('release_create')
+
+        assert_equal %w[heroku production acme-shop-production],
+                     Deployment.sole.values_at(:source, :environment, :service)
+      end
+
+      test 'a release of an app not on the connection is ignored' do
+        list_apps 'acme-api-production'
+
+        assert_equal :ignored, normalize('release:create', fixture('release_create'))
+        assert_equal 0, Deployment.count
+      end
+
+      test 'a release is stored with the repository its app is mapped to' do
+        ProviderConnection.create!(provider: 'github', enabled: true, settings: { 'repo' => 'acme/api, acme/shop' })
+        list_apps 'acme-api-production=acme/api, acme-shop-production=acme/shop'
+
+        normalize 'release:create', fixture('release_create')
+
+        assert_equal 'acme/shop', Deployment.sole.repository
       end
 
       test 'a config-var release creates no deployment' do
@@ -56,6 +84,10 @@ module Providers
       end
 
       private
+
+      def list_apps(names)
+        ProviderConnection.for('heroku').update!(settings: { 'app_name' => names })
+      end
 
       def normalize(event_type, payload)
         Normalizer.new.call(ProviderEvent.new(provider: 'heroku', event_type:, payload:))

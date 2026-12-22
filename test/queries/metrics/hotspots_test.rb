@@ -21,12 +21,12 @@ module Metrics
       assert_equal [3, 2], [result.count, result.file_count]
     end
 
-    test 'top_paths lists the highest ranked files in rank order and leaves files that are not code out' do
+    test 'top_files lists the highest ranked files in rank order and leaves files that are not code out' do
       merged_with_files(1, Time.utc(2026, 11, 5), files: { 'app/a.rb' => [300, 0], 'spec/a_spec.rb' => [900, 0] })
       merged_with_files(2, Time.utc(2026, 11, 12), files: { 'app/b.rb' => [100, 0] })
       merged_with_files(3, Time.utc(2026, 11, 20), files: { 'app/c.rb' => [50, 0] })
 
-      assert_equal ['app/a.rb', 'app/b.rb'], hotspots.top_paths(limit: 2)
+      assert_equal ['app/a.rb', 'app/b.rb'], hotspots.top_files(limit: 2).map(&:last)
     end
 
     test 'returns the files past an offset, up to the limit, and counts every file' do
@@ -191,6 +191,28 @@ module Metrics
       assert_equal([['a.rb', nil]], rows.map { [it.path, it.complexity] })
     end
 
+    test 'the same path in two repositories is two files' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'app/a.rb' => [30, 0] })
+      merged_with_files(2, Time.utc(2026, 11, 6), files: { 'app/a.rb' => [20, 0] }, repository: 'acme/api')
+
+      result = hotspots.call
+
+      assert_equal([['acme/shop', 'app/a.rb', 30], ['acme/api', 'app/a.rb', 20]],
+                   result.rows.map { [it.repository, it.path, it.lines_changed] })
+      assert_equal [2, 2], [result.file_count, result.stored_file_count]
+    end
+
+    test 'a file is ranked with the complexity of its own repository' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'app/a.rb' => [10, 0] })
+      merged_with_files(2, Time.utc(2026, 11, 6), files: { 'app/a.rb' => [10, 0] }, repository: 'acme/api')
+      analyzed('app/a.rb', complexity: 2)
+      analyzed('app/a.rb', complexity: 9, repository: 'acme/api')
+
+      rows = hotspots.call.rows
+
+      assert_equal([['acme/api', 9, 90], ['acme/shop', 2, 20]], rows.map { [it.repository, it.complexity, it.rank] })
+    end
+
     test 'a hotspot sorted by another column keeps its place in the rank order of the range' do
       three_ranked_files
 
@@ -244,9 +266,10 @@ module Metrics
       Hotspots.new(start_date: Date.new(2026, 11, 1), end_date: Date.new(2026, 11, 30), **scope)
     end
 
-    def merged_with_files(number, merged_at, files:, **attributes)
-      pull_request = PullRequest.create!(external_id: "pr-#{number}", number:, opened_at: merged_at - 1.day,
-                                         merged_at:, merge_commit_sha: "merge-#{number}", **attributes)
+    def merged_with_files(number, merged_at, files:, repository: 'acme/shop', **attributes)
+      pull_request = PullRequest.create!(external_id: "pr-#{number}", number:, repository:,
+                                         opened_at: merged_at - 1.day, merged_at:,
+                                         merge_commit_sha: "merge-#{number}", **attributes)
       files.each do |path, (additions, deletions)|
         pull_request.pull_request_files.create!(path:, additions:, deletions:)
       end

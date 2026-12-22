@@ -86,10 +86,16 @@ module Settings
     def stored_records
       {
         'github' => { noun: 'pull request', count: PullRequest.count, since: PullRequest.minimum(:opened_at) },
-        'heroku' => { noun: 'deploy', count: Deployment.count, since: Deployment.minimum(:deployed_at) },
+        'heroku' => stored_deploys('heroku'),
+        'deploys' => stored_deploys('deploys'),
         'qlty' => { noun: 'analysis report', count: CodeAnalysisRun.tracked.count,
                     since: CodeAnalysisRun.tracked.minimum(:analyzed_at) }
       }
+    end
+
+    def stored_deploys(source)
+      deploys = Deployment.where(source:)
+      { noun: 'deploy', count: deploys.count, since: deploys.minimum(:deployed_at) }
     end
 
     def provider_name

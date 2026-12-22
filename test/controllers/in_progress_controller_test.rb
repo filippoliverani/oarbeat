@@ -201,6 +201,22 @@ class InProgressControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
     assert_select '#largest-open-prs tbody tr:nth-child(2)', text: /#8.*None/m
   end
 
+  test 'a file with the path of a hotspot in another repository is not counted as a hotspot' do
+    sign_in_as(users(:bob))
+    merged = PullRequest.create!(external_id: 'pr-1', number: 1, author: 'carol', state: 'merged',
+                                 repository: 'acme/shop', opened_at: 5.days.ago, merged_at: 4.days.ago)
+    merged.pull_request_files.create!(path: 'app/models/order.rb', additions: 10, deletions: 0)
+    pull_request(7, key: nil, repository: 'acme/api', additions: 30, deletions: 0)
+      .pull_request_files.create!(path: 'app/models/order.rb', additions: 30, deletions: 0)
+    pull_request(8, key: nil, repository: 'acme/shop', additions: 20, deletions: 0)
+      .pull_request_files.create!(path: 'app/models/order.rb', additions: 20, deletions: 0)
+
+    get in_progress_path(range: '30d')
+
+    assert_select '#largest-open-prs tbody tr:nth-child(1)', text: /#7.*None/m
+    assert_select '#largest-open-prs tbody tr:nth-child(2)', text: /#8.*Changes 1 hotspot/m
+  end
+
   test 'with no open PRs the section says so' do
     sign_in_as(users(:bob))
 

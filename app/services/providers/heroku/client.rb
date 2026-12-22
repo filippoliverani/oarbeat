@@ -13,16 +13,20 @@ module Providers
       end
 
       def verify # rubocop:disable Naming/PredicateMethod -- contract name shared by every provider client; raises instead of returning false
-        get(app_path).success?
+        Apps.new(connection).names.each { get(app_path(it)) }.any?
       end
 
-      def releases(range: nil)
-        response = get("#{app_path}/releases", 'Range' => range || FIRST_RELEASES)
+      def releases(app:, range: nil)
+        response = get("#{app_path(app)}/releases", 'Range' => range || FIRST_RELEASES)
         [response.json, response.headers['next-range']]
       end
 
-      def slug_commit(slug_id)
-        get("#{app_path}/slugs/#{slug_id}").json['commit']
+      def release(app:, id:)
+        get("#{app_path(app)}/releases/#{id}").json
+      end
+
+      def slug_commit(app:, slug_id:)
+        get("#{app_path(app)}/slugs/#{slug_id}").json['commit']
       rescue ApiError => e
         raise unless e.status == 404
       end
@@ -31,8 +35,8 @@ module Providers
 
       attr_reader :connection, :http
 
-      def app_path
-        "/apps/#{connection.setting('app_name')}"
+      def app_path(app)
+        "/apps/#{app}"
       end
 
       def get(path, extra_headers = {})

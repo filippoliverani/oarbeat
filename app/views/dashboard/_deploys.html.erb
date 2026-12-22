@@ -1,7 +1,7 @@
 <% bucket_label = filters.granularity == :week ? "Week of" : "Day" %>
 <%= render layout: "metrics/tile", locals: {
       label: "Deploys", definition: "Production deploys that shipped code or rolled back",
-      provider: "heroku", n: result.total, unit: "deploy",
+      connected: ProviderConnection.deploys_connected?, n: result.total, unit: "deploy",
       value: result.total,
       qualifier: "#{number_with_precision(result.per_week, precision: 1)} a week",
       change: change_line(current: result.total, previous: previous.total, n: result.total, previous_n: previous.total,
@@ -10,7 +10,7 @@
       indicators: local_assigns[:indicators],
       level: dora_level_pill(:deploys, result.days_per_deploy),
       note: ("Not filtered by attribution" if filters.attribution),
-      connect_message: "Connect Heroku to measure deploys.",
+      connect_message: "Connect a deploy source to measure deploys.",
       empty_message: "No deploys #{between_dates(filters)}."
     } do %>
 <% if local_assigns.fetch(:chart, true) %>

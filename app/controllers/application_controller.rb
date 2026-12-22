@@ -15,7 +15,7 @@ class ApplicationController < ActionController::Base
   private
 
   # The current page for another date range. A controller that renders inside another page's frame overrides it.
-  def range_path(range) = url_for(range:)
+  def range_path(range) = url_for(Metrics::Filters.from_params(params).with(preset: range).to_query)
 
   def admin?
     Current.user&.admin? || false

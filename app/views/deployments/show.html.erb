@@ -1,9 +1,9 @@
-<% content_for :title, "Deploy v#{@deployment.version}" %>
+<% content_for :title, "Deploy #{@deployment.label}" %>
 
 <p class="text-sm"><%= link_to "Deploys", deployments_path, class: "text-accent underline underline-offset-2" %></p>
 
 <header class="mt-2 flex flex-col gap-1">
-  <h1 class="figure-sm">v<%= @deployment.version %></h1>
+  <h1 class="figure-sm"><%= @deployment.label %><% if Deployment.several_services? %> <span class="text-ink-muted"><%= @deployment.service %></span><% end %></h1>
   <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
     <span class="flex items-center gap-1 font-medium text-ink" data-role="deploy-status">
       <% if @failed %>
@@ -29,7 +29,7 @@
   <% if @rolled_back_by %>
     <p class="text-sm">
       Rolled back by
-      <%= link_to "v#{@rolled_back_by.version}", deployment_path(@rolled_back_by), class: "text-accent underline underline-offset-2" %>
+      <%= link_to @rolled_back_by.label, deployment_path(@rolled_back_by), class: "text-accent underline underline-offset-2" %>
     </p>
   <% end %>
 </header>
@@ -59,7 +59,7 @@
   <h2 id="shipped-title" class="text-md font-semibold">Pull requests shipped <span class="tabular text-ink-muted"><%= @pull_requests.size %></span></h2>
 
   <% if @pull_requests.empty? %>
-    <p class="text-sm text-ink-muted">No pull requests linked to this deploy yet. Links appear after the next GitHub sync.</p>
+    <p class="text-sm text-ink-muted">No pull requests linked to this deploy yet. Links appear after the next GitHub sync. A PR already linked to an earlier deploy stays with that one.</p>
   <% else %>
     <table class="table-dense table-stack">
       <thead>

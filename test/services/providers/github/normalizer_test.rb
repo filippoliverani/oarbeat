@@ -25,6 +25,14 @@ module Providers
         assert_equal expected, PullRequest.sole.attributes.slice(*expected.keys)
       end
 
+      test 'a pull request is stored with the repository it belongs to' do
+        ProviderConnection.for('github').update!(settings: { 'repo' => 'acme/shop, acme/api' })
+
+        normalize 'pull_request', fixture('pull_request_merged').merge('repository' => { 'full_name' => 'acme/api' })
+
+        assert_equal 'acme/api', PullRequest.sole.repository
+      end
+
       test 'normalizing the same pull_request event twice leaves one pull request' do
         2.times { normalize 'pull_request', fixture('pull_request_merged') }
 
@@ -292,7 +300,60 @@ module Providers
         assert_equal 0, CommitCheck.count
       end
 
+      test 'a successful deployment status in a deploy environment is stored as a production deploy ' \
+           'of that environment' do
+        deploy_from 'Production, api-production'
+
+        normalize 'deployment_status', fixture('deployment_status_webhook')
+
+        assert_equal ['github:8613270940', 'github', 'acme/shop', 'production', 'production', 'succeeded',
+                      'e5bd3914e2e596debea16f433f57875b5b90bcd6', Time.utc(2026, 12, 8, 10, 7), false],
+                     Deployment.sole.values_at(:external_id, :source, :repository, :service, :environment, :status,
+                                               :commit_sha, :deployed_at, :is_rollback)
+      end
+
+      test 'a deployment status in another environment is ignored' do
+        deploy_from 'api-production'
+
+        assert_equal :ignored, normalize('deployment_status', fixture('deployment_status_webhook'))
+        assert_equal 0, Deployment.count
+      end
+
+      test 'an in-progress deployment status is ignored' do
+        deploy_from 'production'
+        payload = fixture('deployment_status_webhook')
+        payload['deployment_status']['state'] = 'in_progress'
+
+        assert_equal :ignored, normalize('deployment_status', payload)
+        assert_equal 0, Deployment.count
+      end
+
+      test 'a deployment whose payload says rollback is stored as a rollback' do
+        deploy_from 'production'
+
+        normalize 'deployment_status', deployment_with('rollback' => true)
+
+        assert_predicate Deployment.sole, :is_rollback?
+      end
+
+      test 'a deployment whose payload is a JSON string is read' do
+        deploy_from 'production'
+
+        normalize 'deployment_status', deployment_with('{"rollback": true}')
+
+        assert_predicate Deployment.sole, :is_rollback?
+      end
+
       private
+
+      def deploy_from(environments)
+        ProviderConnection.for('github').update!(settings: { 'repo' => 'acme/shop',
+                                                             'deploy_environments' => environments })
+      end
+
+      def deployment_with(payload)
+        fixture('deployment_status_webhook').tap { it['deployment']['payload'] = payload }
+      end
 
       def deployment_commits(deployment)
         fixture('deployment_commits').merge('deployment_external_id' => deployment.external_id)

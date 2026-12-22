@@ -69,4 +69,28 @@ class ProviderConnectionTest < ActiveSupport::TestCase
 
     assert_equal [5.days, 1.day], [default, ProviderConnection.stale_after]
   end
+
+  test 'a deploy that names no repository belongs to the only tracked one' do
+    track 'acme/shop'
+
+    assert_equal 'acme/shop', ProviderConnection.resolve_repository(nil)
+  end
+
+  test 'a deploy that names no repository is refused when several are tracked' do
+    track 'acme/shop, acme/api'
+
+    assert_raises(ProviderConnection::UnknownRepository) { ProviderConnection.resolve_repository(nil) }
+  end
+
+  test 'a repository is matched in any letter case and returned as configured' do
+    track 'Acme/Shop'
+
+    assert_equal 'Acme/Shop', ProviderConnection.resolve_repository('acme/shop')
+  end
+
+  private
+
+  def track(repositories)
+    ProviderConnection.create!(provider: 'github', settings: { 'repo' => repositories })
+  end
 end

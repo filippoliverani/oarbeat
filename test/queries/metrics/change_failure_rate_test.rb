@@ -56,18 +56,40 @@ module Metrics
       assert_equal [Date.new(2026, 11, 30), Date.new(2026, 12, 7)], result.series.keys
     end
 
+    test 'a failure in another repository is left out of the filtered rate' do
+      deploy_and_roll_back_shop_around_api
+
+      result = change_failure_rate(repository: 'acme/api').call
+
+      assert_equal [0, 1], [result.failed, result.total]
+    end
+
+    test 'a failure in the filtered repository is counted' do
+      deploy_and_roll_back_shop_around_api
+
+      result = change_failure_rate(repository: 'acme/shop').call
+
+      assert_equal [1, 2], [result.failed, result.total]
+    end
+
     private
 
-    def change_failure_rate
-      ChangeFailureRate.new(start_date: Date.new(2026, 12, 1), end_date: Date.new(2026, 12, 10))
+    def deploy_and_roll_back_shop_around_api
+      deploy('shop-1', at: Time.utc(2026, 12, 3, 10), repository: 'acme/shop')
+      deploy('api-1', at: Time.utc(2026, 12, 3, 10, 30), repository: 'acme/api')
+      deploy('shop-2', at: Time.utc(2026, 12, 3, 11), is_rollback: true, repository: 'acme/shop')
+    end
+
+    def change_failure_rate(**)
+      ChangeFailureRate.new(start_date: Date.new(2026, 12, 1), end_date: Date.new(2026, 12, 10), **)
     end
 
     def range
       Time.utc(2026, 12, 1)..Time.utc(2026, 12, 10).end_of_day
     end
 
-    def deploy(external_id, at:, is_rollback: false)
-      Deployment.create!(external_id:, deployed_at: at, status: 'succeeded', is_rollback:)
+    def deploy(external_id, at:, is_rollback: false, **)
+      Deployment.create!(external_id:, deployed_at: at, status: 'succeeded', is_rollback:, **)
     end
   end
 end

@@ -4,7 +4,7 @@
 
 <section class="panel mt-6" aria-labelledby="connections-title">
   <h2 id="connections-title" class="text-md font-semibold">Connections</h2>
-  <p class="mt-1 max-w-prose text-sm text-ink-muted">Oarbeat reads deploys from Heroku and pull requests from GitHub. Connect Heroku first.</p>
+  <p class="mt-1 max-w-prose text-sm text-ink-muted">Oarbeat reads pull requests from GitHub and deploys from a deploy source: Heroku, GitHub Deployments or the deploy webhook. Connect the deploy source first, and use one per service: a service reported by two is counted twice.</p>
 
   <ul class="mt-4 divide-y divide-hairline border-t border-hairline">
     <%= render partial: "row", collection: @connections, as: :connection,

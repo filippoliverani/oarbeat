@@ -22,6 +22,7 @@ class CodeAnalysisRunsController < ApplicationController
   private
 
   def listed_runs
-    CodeAnalysisRun.tracked.with_smells_change.where(analyzed_at: @filters.time_range)
+    CodeAnalysisRun.tracked.in_repository(@filters.repository).with_smells_change
+                   .where(analyzed_at: @filters.time_range)
   end
 end

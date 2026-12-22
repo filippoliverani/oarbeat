@@ -2,7 +2,7 @@
 
 module Providers
   module Github
-    class Poller < BasePoller
+    class Poller < BasePoller # rubocop:disable Metrics/ClassLength -- the phases of one poll in the order they run; pull request and deployment envelopes have their own classes
       FIRST_PAGE = { 'phase' => 'pulls', 'page' => 1 }.freeze
       COMPARE_PHASE = { 'phase' => 'compare' }.freeze
       CHECK_RUN_FIELDS = %w[id name status conclusion started_at completed_at].freeze
@@ -10,46 +10,95 @@ module Providers
 
       def each_page(since:, cursor: nil)
         cursor ||= FIRST_PAGE
-        while cursor['phase'] == 'pulls'
-          pulls = client.pull_requests(page: cursor['page'])
-          cursor = next_cursor(pulls, since, cursor['page'])
-          yield pull_request_envelopes(pulls, since), cursor
+        until cursor == COMPARE_PHASE
+          envelopes, cursor = page_at(cursor, since)
+          yield envelopes, cursor
         end
         yield compare_envelopes, nil
         yield check_envelopes, nil
       end
 
+      def compare_envelopes(deployments = Deployment.with_previous_commit)
+        deployments.filter_map { compare_envelope(it) }
+      end
+
       private
 
-      def next_cursor(pulls, since, page)
-        return COMPARE_PHASE if pulls.empty? || updated_at(pulls.last) < since
+      def repositories = ProviderConnection.tracked_repositories
 
-        { 'phase' => 'pulls', 'page' => page + 1 }
+      def page_at(cursor, since)
+        cursor['phase'] == 'deployments' ? deployments_page(cursor, since) : pulls_page(cursor, since)
       end
 
-      def pull_request_envelopes(pulls, since)
-        PullRequestEnvelopes.new(client:, seen: method(:seen?)).call(pulls, since)
+      def pulls_page(cursor, since)
+        repository = cursor_repository(cursor)
+        pulls = client.for_repository(repository).pull_requests(page: cursor['page'])
+        [pull_request_envelopes(repository, pulls, since), next_cursor(pulls, since, repository, cursor['page'])]
       end
 
-      def compare_envelopes
-        deployments = Deployment.production_succeeded.where.not(commit_sha: nil).order(:deployed_at)
-        [nil, *deployments].each_cons(2).filter_map { |previous, current| compare_envelope(previous, current) }
+      def deployments_page(cursor, since)
+        repository = cursor_repository(cursor)
+        environment, page = cursor.values_at('environment', 'page')
+        envelopes, more = DeploymentEnvelopes.new(client: client.for_repository(repository), seen: method(:seen?))
+                                             .page(environment:, page:, since:)
+        following = more ? cursor.merge('page' => page + 1) : next_environment_cursor(repository, after: environment)
+        [in_repository(envelopes, repository), following]
       end
 
-      def compare_envelope(previous, current)
-        return if current.is_rollback? || previous&.commit_sha == current.commit_sha
+      def cursor_repository(cursor)
+        ProviderConnection.repository_named(cursor['repository']) || repositories.first
+      end
 
-        external_id = "compare:#{current.external_id}:#{previous&.commit_sha || 'root'}"
+      def next_cursor(pulls, since, repository, page)
+        return next_environment_cursor(repository) if pulls.empty? || updated_at(pulls.last) < since
+
+        { 'phase' => 'pulls', 'repository' => repository, 'page' => page + 1 }
+      end
+
+      def next_environment_cursor(repository, after: nil)
+        environments = connection.setting_list('deploy_environments')
+        environment = after ? environments.drop_while { it != after }.second : environments.first
+        return next_repository_cursor(repository) unless environment
+
+        { 'phase' => 'deployments', 'repository' => repository, 'environment' => environment, 'page' => 1 }
+      end
+
+      def next_repository_cursor(repository)
+        following = repositories.drop_while { it != repository }.second
+        following ? FIRST_PAGE.merge('repository' => following) : COMPARE_PHASE
+      end
+
+      def pull_request_envelopes(repository, pulls, since)
+        envelopes = PullRequestEnvelopes.new(client: client.for_repository(repository), seen: method(:seen?))
+        in_repository(envelopes.call(pulls, since), repository)
+      end
+
+      def in_repository(envelopes, repository)
+        envelopes.each { it[:payload]['repository'] = { 'full_name' => repository } }
+      end
+
+      def client_for(repository)
+        name = repository || (repositories.first if repositories.one?)
+        client.for_repository(name) if name
+      end
+
+      def compare_envelope(current)
+        previous_sha = current.previous_commit_sha
+        return if current.is_rollback? || previous_sha == current.commit_sha
+        return unless (repository_client = client_for(current.repository))
+
+        external_id = "compare:#{current.external_id}:#{previous_sha || 'root'}"
         return if seen?(external_id)
 
-        payload = { 'deployment_external_id' => current.external_id, 'commits' => shipped_commits(previous, current) }
+        payload = { 'deployment_external_id' => current.external_id,
+                    'commits' => shipped_commits(current, repository_client) }
         envelope('deployment_commits', external_id, payload, current.deployed_at)
       end
 
-      def shipped_commits(previous, current)
-        return [{ 'sha' => current.commit_sha }] unless previous
+      def shipped_commits(current, repository_client)
+        return [{ 'sha' => current.commit_sha }] unless current.previous_commit_sha
 
-        client.compare(previous.commit_sha, current.commit_sha)
+        repository_client.compare(current.previous_commit_sha, current.commit_sha)
       rescue ApiError => e
         raise unless [404, 422].include?(e.status)
 
@@ -57,22 +106,24 @@ module Providers
       end
 
       def check_envelopes
-        PullRequest.where(state: 'open').where.not(head_sha: nil).distinct.pluck(:head_sha)
-                   .filter_map { check_envelope(it) }
+        PullRequest.where(state: 'open').where.not(head_sha: nil).distinct.pluck(:repository, :head_sha)
+                   .filter_map { |repository, sha| check_envelope(client_for(repository), sha) }
       end
 
-      def check_envelope(sha)
-        payload = checks_payload(sha)
+      def check_envelope(repository_client, sha)
+        return unless repository_client
+
+        payload = checks_payload(repository_client, sha)
         return if payload['check_runs'].empty? && payload['statuses'].empty?
 
         external_id = "poll:commit_checks:#{sha}:#{Digest::SHA256.hexdigest(payload.to_json).first(16)}"
         envelope('commit_checks', external_id, payload, Time.current) unless seen?(external_id)
       end
 
-      def checks_payload(sha)
+      def checks_payload(repository_client, sha)
         { 'sha' => sha,
-          'check_runs' => results_or_none { client.check_runs(sha) }.map { it.slice(*CHECK_RUN_FIELDS) },
-          'statuses' => results_or_none { client.commit_statuses(sha) }.map { it.slice(*STATUS_FIELDS) } }
+          'check_runs' => results_or_none { repository_client.check_runs(sha) }.map { it.slice(*CHECK_RUN_FIELDS) },
+          'statuses' => results_or_none { repository_client.commit_statuses(sha) }.map { it.slice(*STATUS_FIELDS) } }
       end
 
       def results_or_none

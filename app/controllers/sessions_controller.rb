@@ -8,7 +8,7 @@ class SessionsController < ApplicationController
   def create
     return redirect_to(new_session_path, alert: GithubMembership.denial_message) unless membership.allowed?
 
-    start_new_session_for User.from_omniauth(auth)
+    start_new_session_for user
     redirect_to after_authentication_url
   rescue GithubMembership::Unavailable => e
     Rails.logger.warn("GitHub membership check failed: #{e.message}")
@@ -27,6 +27,8 @@ class SessionsController < ApplicationController
   private
 
   def auth = request.env['omniauth.auth']
+
+  def user = User.from_omniauth(auth, first_admin_login: ENV.fetch('ADMIN_GITHUB_LOGIN', nil))
 
   def membership = GithubMembership.new(token: auth.credentials.token, login: auth.info.nickname)
 end

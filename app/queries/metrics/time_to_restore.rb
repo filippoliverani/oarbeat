@@ -9,13 +9,17 @@ module Metrics
       recoveries = resolved_incidents.map { recovery(it) }
 
       Result.new(p50_minutes: percentile(recoveries.map(&:minutes), 50), count: recoveries.size,
-                 open_count: Incident.open.where(triggered_at: time_range).count, incidents: recoveries)
+                 open_count: incidents.open.count, incidents: recoveries)
     end
 
     private
 
+    def incidents
+      Incident.in_repository(repository).where(triggered_at: time_range)
+    end
+
     def resolved_incidents
-      Incident.resolved.where(triggered_at: time_range).order(:triggered_at, :id)
+      incidents.resolved.order(:triggered_at, :id)
     end
 
     def recovery(incident)

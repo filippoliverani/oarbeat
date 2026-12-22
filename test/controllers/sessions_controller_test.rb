@@ -128,7 +128,24 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest # rubocop:disable
     assert_select 'form[action="/auth/github"] button', 'Sign in with GitHub'
   end
 
+  test 'signing in as ADMIN_GITHUB_LOGIN on a new install opens Settings' do
+    fake_http.stub_get('https://api.github.com/user/memberships/orgs/acme', body: { state: 'active' })
+
+    with_first_admin('alice') { with_allowed_gate(org: 'acme') { get '/auth/github/callback' } }
+    get settings_provider_connections_path
+
+    assert_response :success
+  end
+
   private
+
+  def with_first_admin(login)
+    previous = ENV.fetch('ADMIN_GITHUB_LOGIN', nil)
+    ENV['ADMIN_GITHUB_LOGIN'] = login
+    yield
+  ensure
+    ENV['ADMIN_GITHUB_LOGIN'] = previous
+  end
 
   def with_allowed_gate(org: nil, team: nil)
     previous = ENV.slice('ALLOWED_GITHUB_ORG', 'ALLOWED_GITHUB_TEAM')

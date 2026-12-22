@@ -185,7 +185,7 @@ module Settings
 
       assert_response :success
       assert_equal ['Copy GitHub webhook URL', 'Copy Heroku webhook URL', 'Copy Datadog webhook URL',
-                    'Copy Jira webhook URL', 'Copy Qlty webhook URL'],
+                    'Copy Jira webhook URL', 'Copy Qlty webhook URL', 'Copy Deploy webhook URL'],
                    css_select('button[aria-label$="webhook URL"]').pluck('aria-label')
     end
 
@@ -200,6 +200,18 @@ module Settings
       assert_select '[aria-label="Test connection for Qlty"]', count: 0
       assert_select '[aria-label="Sync now for Qlty"]', count: 0
       assert_select '[aria-label="Test connection for GitHub"]', count: 1
+    end
+
+    test 'the deploy webhook row counts only its own deploys' do
+      sign_in
+      ProviderConnection.create!(provider: 'deploys', enabled: true)
+      { 'heroku' => 1, 'deploys' => 2 }.each do |source, count|
+        count.times { Deployment.create!(external_id: "#{source}-#{it}", source:, deployed_at: Time.utc(2026, 12, 1)) }
+      end
+
+      get settings_provider_connections_path
+
+      assert_select 'li[aria-labelledby="deploys-title"]', text: /2 deploys stored, from Dec 1, 2026/
     end
 
     test 'index offers sync now and backfill only on enabled connections' do

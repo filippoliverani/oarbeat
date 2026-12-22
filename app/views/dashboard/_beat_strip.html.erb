@@ -1,4 +1,4 @@
-<% state = tile_state(provider: "heroku", n: result.deploy_count) %>
+<% state = tile_state(connected: ProviderConnection.deploys_connected?, n: result.deploy_count) %>
 <% axis_days = (0..4).map { (it * (filters.days - 1) / 4.0).round }.uniq %>
 <section class="panel flex flex-col gap-2" aria-labelledby="beat-strip-title">
   <h2 id="beat-strip-title" class="text-md font-semibold">Production deploys</h2>
@@ -6,7 +6,7 @@
   <% case state %>
   <% when :not_connected %>
     <p class="text-sm text-ink-muted">
-      Connect Heroku to see each deploy.
+      Connect a deploy source to see each deploy.
       <%= link_to "Open Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" if admin? %>
     </p>
   <% when :empty %>
@@ -28,7 +28,7 @@
         <% result.ticks.each do |tick| %>
           <% x = "#{(tick.x * 100).round(3)}%" %>
           <a href="<%= deployment_path(tick.deployment_id) %>" tabindex="-1" class="group">
-            <title>v<%= tick.version %>, <%= chart_date(tick.deployed_at, filters) %>, <%= tick.deployed_at.strftime("%H:%M") %>, <%= pluralize(tick.pr_count, "PR") %><%= ", rollback" if tick.kind == :rollback %><%= ", failed" if tick.kind == :failed %></title>
+            <title><%= tick.label %>, <%= chart_date(tick.deployed_at, filters) %>, <%= tick.deployed_at.strftime("%H:%M") %>, <%= pluralize(tick.pr_count, "PR") %><%= ", rollback" if tick.kind == :rollback %><%= ", failed" if tick.kind == :failed %></title>
             <line x1="<%= x %>" x2="<%= x %>" y1="14" y2="42" class="stroke-transparent" stroke-width="10" />
             <line x1="<%= x %>" x2="<%= x %>" y1="14" y2="42" class="<%= tick.kind == :failed ? "stroke-status-critical" : "stroke-ink" %> group-hover:stroke-accent" stroke-width="2" />
             <% if tick.kind == :failed %>

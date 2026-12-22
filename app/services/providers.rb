@@ -10,6 +10,7 @@ module Providers
     when 'datadog' then Providers::Datadog::Normalizer
     when 'jira' then Providers::Jira::Normalizer
     when 'qlty' then Providers::Qlty::Normalizer
+    when 'deploys' then Providers::Deploys::Normalizer
     end
   end
 

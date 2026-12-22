@@ -1,0 +1,28 @@
+{
+  "action": "created",
+  "deployment_status": {
+    "id": 25032622916,
+    "state": "success",
+    "description": "",
+    "environment": "production",
+    "created_at": "2026-12-08T10:07:00Z",
+    "updated_at": "2026-12-08T10:07:00Z"
+  },
+  "deployment": {
+    "id": 8613270940,
+    "sha": "e5bd3914e2e596debea16f433f57875b5b90bcd6",
+    "ref": "main",
+    "task": "deploy",
+    "payload": {},
+    "environment": "production",
+    "original_environment": "production",
+    "description": "Express checkout",
+    "created_at": "2026-12-08T10:00:00Z",
+    "updated_at": "2026-12-08T10:07:00Z"
+  },
+  "repository": {
+    "id": 900100200,
+    "name": "shop",
+    "full_name": "acme/shop"
+  }
+}

@@ -18,6 +18,17 @@ module Metrics
       assert_equal({ p50: nil, p90: nil }, result.series.fetch(Date.new(2026, 12, 7)))
     end
 
+    test 'puts a deploy on its day in the configured time zone' do
+      Time.use_zone('America/Los_Angeles') do
+        shipped_pull_request(1, first_commit_at: Time.utc(2026, 12, 1, 23), deployed_at: Time.utc(2026, 12, 2, 3))
+
+        series = lead_time.call(granularity: :day).series
+
+        # 03:00 UTC on Dec 2 is 19:00 on Dec 1 in Los Angeles
+        assert_equal [4.0, nil], series.values_at(Date.new(2026, 12, 1), Date.new(2026, 12, 2)).pluck(:p50)
+      end
+    end
+
     test 'falls back to opened_at when the pull request has no first commit' do
       shipped_pull_request(1, first_commit_at: nil, opened_at: Time.utc(2026, 12, 1, 10),
                               deployed_at: Time.utc(2026, 12, 1, 16))
@@ -64,6 +75,18 @@ module Metrics
                               author: 'bob')
 
       result = lead_time(author: 'alice').call
+
+      assert_equal 1, result.count
+      assert_in_delta 2.0, result.p50_hours
+    end
+
+    test 'lead time counts only the pull requests of the filtered repository' do
+      shipped_pull_request(1, first_commit_at: Time.utc(2026, 12, 1, 10), deployed_at: Time.utc(2026, 12, 1, 12),
+                              repository: 'acme/api')
+      shipped_pull_request(2, first_commit_at: Time.utc(2026, 12, 1, 10), deployed_at: Time.utc(2026, 12, 1, 20),
+                              repository: 'acme/shop')
+
+      result = lead_time(repository: 'acme/api').call
 
       assert_equal 1, result.count
       assert_in_delta 2.0, result.p50_hours

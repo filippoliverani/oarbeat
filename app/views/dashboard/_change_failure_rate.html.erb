@@ -5,7 +5,7 @@
 <% failures_of_deploys = "#{result.failed} of #{pluralize(result.total, "deploy")}" %>
 <%= render layout: "metrics/tile", locals: {
       label: "Change failure rate", definition: "Deploys followed by a rollback or linked to an incident",
-      provider: "heroku", n: result.total, unit: "deploy",
+      connected: ProviderConnection.deploys_connected?, n: result.total, unit: "deploy",
       value: (number_to_percentage(result.rate, precision: 0) if result.rate),
       qualifier: failures_of_deploys, few_qualifier: failures_of_deploys,
       change: change_line(current: result.rate, previous: previous.rate, n: result.total, previous_n: previous.total,
@@ -16,7 +16,7 @@
       level: dora_level_pill(:change_failure_rate, result.rate),
       note: [("Counting rollbacks only. Connect Datadog to count incidents." if rollbacks_only),
              ("Not filtered by attribution" if filters.attribution)],
-      connect_message: "Connect Heroku to measure change failure rate.",
+      connect_message: "Connect a deploy source to measure change failure rate.",
       empty_message: "No deploys #{between_dates(filters)}."
     } do %>
 <% if local_assigns.fetch(:chart, true) %>

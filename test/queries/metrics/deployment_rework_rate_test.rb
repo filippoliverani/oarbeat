@@ -40,6 +40,17 @@ module Metrics
       assert_equal [1, 3], [result.rework, result.total]
     end
 
+    test 'under a repository, only incidents linked to its own deploys make rework' do
+      shop = deploy('rel-1', at: Time.utc(2026, 12, 3, 10), repository: 'acme/shop')
+      deploy('rel-2', at: Time.utc(2026, 12, 3, 12), repository: 'acme/shop')
+      deploy('rel-3', at: Time.utc(2026, 12, 3, 12), repository: 'acme/api')
+      incident(triggered_at: Time.utc(2026, 12, 3, 11), resolved_at: Time.utc(2026, 12, 3, 13), deployment: shop)
+
+      rework = ['acme/shop', 'acme/api', nil].map { rework_rate(repository: it).call.rework }
+
+      assert_equal [1, 0, 2], rework
+    end
+
     test 'returns nil rate with zero deploys' do
       result = rework_rate.call(granularity: :week)
 
@@ -49,16 +60,16 @@ module Metrics
 
     private
 
-    def rework_rate
-      DeploymentReworkRate.new(start_date: Date.new(2026, 12, 1), end_date: Date.new(2026, 12, 10))
+    def rework_rate(**)
+      DeploymentReworkRate.new(start_date: Date.new(2026, 12, 1), end_date: Date.new(2026, 12, 10), **)
     end
 
-    def deploy(external_id, at:)
-      Deployment.create!(external_id:, deployed_at: at, status: 'succeeded')
+    def deploy(external_id, at:, **)
+      Deployment.create!(external_id:, deployed_at: at, status: 'succeeded', **)
     end
 
-    def incident(triggered_at:, resolved_at:)
-      Incident.create!(external_id: "mon-1:#{triggered_at.to_i}", triggered_at:, resolved_at:)
+    def incident(triggered_at:, resolved_at:, **)
+      Incident.create!(external_id: "mon-1:#{triggered_at.to_i}", triggered_at:, resolved_at:, **)
     end
   end
 end

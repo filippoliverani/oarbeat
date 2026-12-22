@@ -6,13 +6,18 @@ module Providers
       API_URL = 'https://api.github.com'
       PER_PAGE = 100
 
-      def initialize(connection, http: Providers.http)
+      def initialize(connection, repository: connection.setting_list('repo').first, http: Providers.http)
         @connection = connection
+        @repository = repository
         @http = http
       end
 
-      def verify # rubocop:disable Naming/PredicateMethod -- contract name shared by every provider client; raises instead of returning false
-        get(repo_path).success?
+      def for_repository(name)
+        self.class.new(connection, repository: name, http:)
+      end
+
+      def verify
+        connection.setting_list('repo', [nil]).each { for_repository(it).verify_repository }
       end
 
       def pull_requests(page:)
@@ -51,12 +56,28 @@ module Providers
         all_pages { |page| get("#{repo_path}/commits/#{sha}/status", per_page: PER_PAGE, page:).json['statuses'] }
       end
 
+      def deployments(environment:, page:)
+        get("#{repo_path}/deployments", environment:, per_page: PER_PAGE, page:).json
+      end
+
+      def deployment_statuses(id)
+        get("#{repo_path}/deployments/#{id}/statuses", per_page: PER_PAGE).json
+      end
+
+      protected
+
+      def verify_repository
+        get(repo_path)
+      rescue ApiError => e
+        raise ApiError.new("#{e.message} (#{repository})", status: e.status, body: e.body)
+      end
+
       private
 
-      attr_reader :connection, :http
+      attr_reader :connection, :http, :repository
 
       def repo_path
-        "/repos/#{connection.setting('repo')}"
+        "/repos/#{repository}"
       end
 
       def all_pages

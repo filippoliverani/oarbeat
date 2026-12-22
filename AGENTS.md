@@ -1,6 +1,6 @@
 # Oarbeat
 
-Rails 8.1 app that measures a team's software delivery from GitHub pull requests and Heroku releases. `README.md` covers what it does, local setup and deployment.
+Rails 8.1 app that measures a team's software delivery from GitHub pull requests and the deploys of a deploy source (Heroku, GitHub Deployments or the deploy webhook). `README.md` covers what it does, local setup and deployment.
 
 Maintainers may keep local instructions in `AGENTS.local.md` (gitignored); read it first when it exists.
 
@@ -18,7 +18,8 @@ Write American English everywhere a human reads it: UI copy, error messages, com
 ## How the code is laid out
 
 - Every webhook delivery and polled record is stored as an event first, then a background job (`ProcessProviderEventJob`) turns it into deploys, pull requests, commits and reviews. A failed event stays stored for reprocessing, so ingestion code never drops a payload it cannot read.
-- Each provider lives under `app/services/providers/<name>/` with a client, a normalizer and a poller that share a contract with the other providers. Change the contract in every provider at once. Qlty is push-only: a webhook controller and a normalizer, with no client and no poller.
-- Jobs run on Solid Queue inside the Puma process. There is no worker dyno, so nothing may assume a separate job process.
-- Pull requests are linked to deploys already stored: Heroku data is ingested before GitHub data, in backfills and in tests that set up both.
+- Each provider lives under `app/services/providers/<name>/` with a client, a normalizer and a poller that share a contract with the other providers. Change the contract in every provider at once. Qlty and the deploy webhook (`deploys`) are push-only: a webhook controller and a normalizer, with no client and no poller.
+- Jobs run on Solid Queue inside the Puma process. There is no worker dyno or container, so nothing may assume a separate job process.
+- Pull requests are linked to deploys already stored: the Heroku backfill runs before the GitHub one, and the GitHub poller reads pull requests, then GitHub Deployments, then the commits each stored deploy shipped. Tests that set up both store the deploys first.
+- Every deploy source writes through `Deployment.record!`, which also enqueues `LinkDeploymentJob`, the job that links the deploy to its commits. A new source adds no linking code.
 - Provider tokens and webhook secrets are encrypted with Active Record encryption. Keep them out of logs, fixtures and error messages.

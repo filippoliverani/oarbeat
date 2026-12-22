@@ -106,8 +106,9 @@ class HotspotsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def merged_with_files(count)
-    pull_request = PullRequest.create!(external_id: 'pr-1', number: 1, opened_at: Time.utc(2026, 12, 1),
-                                       merged_at: Time.utc(2026, 12, 2), state: 'closed')
+    pull_request = PullRequest.create!(external_id: 'pr-1', number: 1, repository: 'acme/shop',
+                                       opened_at: Time.utc(2026, 12, 1), merged_at: Time.utc(2026, 12, 2),
+                                       state: 'closed')
     (1..count).each do |index|
       pull_request.pull_request_files.create!(path: "app/models/file_#{index}.rb", additions: index, deletions: 0)
     end

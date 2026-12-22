@@ -85,19 +85,24 @@
       <span class="text-ink-muted">Webhook URL</span>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span class="break-all"><%= webhook_url %></span>
-        <button type="button" class="btn btn-secondary" aria-label="Copy <%= name %> webhook URL"
+        <button type="button" class="btn btn-secondary" aria-label="Copy <%= name.delete_suffix(" webhook") %> webhook URL"
                 data-action="clipboard#copy">Copy</button>
         <span class="text-ink-muted" role="status" data-clipboard-target="status"></span>
       </div>
       <% if provider == "github" %>
         <p class="text-ink-muted">In GitHub, set the webhook's content type to application/json.</p>
       <% end %>
+      <% if provider == "deploys" %>
+        <p class="max-w-prose text-ink-muted">
+          Any CI or platform can post a signed deploy here. The README section "Sending deploys from CI" has the payload.
+        </p>
+      <% end %>
       <% if provider == "qlty" %>
         <p class="max-w-prose text-ink-muted">
           Reports are pushed from CI after each main build. Send the header
           <code class="font-mono whitespace-nowrap"><%= Webhooks::BaseController::TOKEN_HEADER %></code>
-          with the webhook token saved on this connection. A report counts only when its repository is the one on the
-          GitHub connection. The README has the payload.
+          with the webhook token saved on this connection. A report counts only when its repository is one of those on
+          the GitHub connection. The README has the payload.
         </p>
       <% end %>
     </div>
@@ -140,7 +145,7 @@
       <summary class="w-fit cursor-pointer py-3.5 sm:py-2">Reprocess stored events</summary>
       <div class="flex flex-col gap-3 pt-1">
         <p class="max-w-prose text-ink-muted">
-          Rebuilds the data from the <%= name %> events already stored. Nothing is fetched from <%= name %> again.
+          Rebuilds the data from the <%= name %> events already stored.
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <% if unprocessed.positive? %>

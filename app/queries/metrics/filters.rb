@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Metrics
-  Filters = Data.define(:start_date, :end_date, :preset, :granularity, :attribution) do
+  Filters = Data.define(:start_date, :end_date, :preset, :granularity, :attribution, :repository) do
     include DateSpan
 
     def self.from_params(params, today: Date.current)
@@ -9,7 +9,8 @@ module Metrics
 
       new(start_date:, end_date:, preset:,
           granularity: granularity_from(params[:granularity], start_date, end_date),
-          attribution: params[:attribution].presence_in(PullRequest.attributions.keys))
+          attribution: params[:attribution].presence_in(PullRequest.attributions.keys),
+          repository: ProviderConnection.repository_named(params[:repository]))
     end
 
     def date_range
@@ -25,11 +26,11 @@ module Metrics
     end
 
     def query_args
-      { start_date:, end_date:, attribution: }
+      { start_date:, end_date:, attribution:, repository: }
     end
 
     def to_query
-      query = { range: preset, attribution: }.compact
+      query = { range: preset, attribution:, repository: }.compact
       return query unless preset == 'custom'
 
       query.merge(start_date: start_date.iso8601, end_date: end_date.iso8601)

@@ -14,17 +14,27 @@ module Providers
 
       def release(payload)
         release = payload['data']
-        return :ignored unless CODE_RELEASE.match?(release['description'])
+        app = release.dig('app', 'name')
+        return :ignored unless CODE_RELEASE.match?(release['description']) && apps.include?(app)
 
-        upsert(Deployment, deployment_attributes(release, payload['slug_commit']), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
-          .tap { IncidentCorrelator.call }
+        deployment = Deployment.record!(source: 'heroku', id: release['id'], repository: apps.repository_for(app),
+                                        **deployment_attributes(release, payload['slug_commit']))
+        FetchReleaseCommitJob.perform_later(deployment) if commit_unread?(deployment, payload)
+      end
+
+      def apps
+        @apps ||= Apps.new(connection)
+      end
+
+      def commit_unread?(deployment, payload)
+        !payload.key?('slug_commit') && deployment.status == 'succeeded' && deployment.commit_sha.nil?
       end
 
       def deployment_attributes(release, commit_sha)
         {
-          external_id: release['id'], version: release['version'], status: release['status'],
+          service: release.dig('app', 'name'), version: release['version'], status: release['status'],
           description: release['description'], is_rollback: ROLLBACK.match?(release['description']),
-          deployed_at: release['created_at'], environment: connection.setting('environment', 'production'), commit_sha:
+          deployed_at: release['created_at'], commit_sha:
         }
       end
     end

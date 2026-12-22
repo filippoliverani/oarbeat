@@ -8,6 +8,8 @@ module Providers
         OR (head_sha = :sha AND head_pushed_at > :at)
       SQL
 
+      DEPLOY_RESULTS = { 'success' => 'succeeded', 'failure' => 'failed', 'error' => 'failed' }.freeze
+
       handle 'pull_request', with: :pull_request
       handle 'pull_request_review', with: :pull_request_review
       handle 'pull_request_commits', with: :pull_request_commits
@@ -16,9 +18,12 @@ module Providers
       handle 'check_run', with: :check_run
       handle 'status', with: :commit_status
       handle 'commit_checks', with: :commit_checks
+      handle 'deployment_status', with: :deployment_status
 
       def call(event)
-        return :ignored if foreign_repository?(event.payload)
+        full_name = event.payload.dig('repository', 'full_name')
+        @repository = ProviderConnection.repository_named(full_name)
+        return :ignored if full_name.present? && @repository.nil?
 
         super
       end
@@ -90,6 +95,30 @@ module Providers
               .update_all(deployment_id: deployment.id) # rubocop:disable Rails/SkipsModelValidations -- one statement links the whole range
       end
 
+      def deployment_status(payload)
+        deployment, deployment_status = payload.values_at('deployment', 'deployment_status')
+        status = DEPLOY_RESULTS[deployment_status['state']]
+        return :ignored unless status && deploy_environment?(deployment['environment'])
+
+        Deployment.record!(
+          source: 'github', id: deployment['id'], repository: @repository, service: deployment['environment'],
+          status:, commit_sha: deployment['sha'], deployed_at: deployment_status['created_at'],
+          is_rollback: rollback?(deployment), description: deployment['description']
+        )
+      end
+
+      def deploy_environment?(name)
+        connection.setting_list('deploy_environments').any? { it.casecmp?(name) }
+      end
+
+      def rollback?(deployment)
+        payload = deployment['payload']
+        payload = JSON.parse(payload) if payload.is_a?(String)
+        payload.is_a?(Hash) && payload['rollback'] == true
+      rescue JSON::ParserError
+        false
+      end
+
       def check_run(payload)
         run = payload.fetch('check_run')
         return :ignored unless run['completed_at'] || run['started_at']
@@ -142,8 +171,9 @@ module Providers
         merged_at = pull_request['merged_at']
         head_branch = pull_request.dig('head', 'ref')
         {
-          external_id: pull_request['id'].to_s, number: pull_request['number'], title: pull_request['title'],
-          author: pull_request.dig('user', 'login'), state: merged_at ? 'merged' : pull_request['state'], head_branch:,
+          external_id: pull_request['id'].to_s, repository: @repository, number: pull_request['number'],
+          title: pull_request['title'], author: pull_request.dig('user', 'login'),
+          state: merged_at ? 'merged' : pull_request['state'], head_branch:,
           merge_commit_sha: (pull_request['merge_commit_sha'] if merged_at), merged_at:,
           additions: pull_request['additions'], deletions: pull_request['deletions'],
           changed_files: pull_request['changed_files'], opened_at: pull_request['created_at'],
@@ -155,11 +185,6 @@ module Providers
 
       def jira_project_key
         @jira_project_key ||= ProviderConnection.for('jira').setting('project_key')
-      end
-
-      def foreign_repository?(payload)
-        full_name = payload.dig('repository', 'full_name')
-        full_name.present? && full_name != connection.setting('repo')
       end
     end
   end

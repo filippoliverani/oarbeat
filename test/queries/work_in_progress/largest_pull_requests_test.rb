@@ -29,16 +29,17 @@ class WorkInProgress
       pull_request(2, loc: 200)
       with_files(pull_request(3, loc: 100), 'app/c.rb')
 
-      counts = largest(hotspot_paths: ['app/a.rb', 'app/b.rb']).to_h { [it.pull_request.number, it.hotspot_count] }
+      hotspot_files = [[nil, 'app/a.rb'], [nil, 'app/b.rb']]
+      counts = largest(hotspot_files:).to_h { [it.pull_request.number, it.hotspot_count] }
 
       assert_equal({ 1 => 1, 2 => nil, 3 => 0 }, counts)
     end
 
     private
 
-    def largest(hotspot_paths: [])
+    def largest(hotspot_files: [])
       work = WorkInProgress.new(stale_after: 5.days).call
-      LargestPullRequests.new(work.issues.flat_map(&:pull_requests) + work.other_pull_requests, hotspot_paths:).call
+      LargestPullRequests.new(work.issues.flat_map(&:pull_requests) + work.other_pull_requests, hotspot_files:).call
     end
 
     def pull_request(number, loc:, state: 'open', author: 'alice', **)

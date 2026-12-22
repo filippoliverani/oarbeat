@@ -29,7 +29,8 @@ class IssuesController < ApplicationController
   end
 
   def listed_issues
-    issues = Issue.with_attribution(@filters.attribution).where(completed_at: @filters.time_range)
+    issues = Issue.with_pull_requests(attribution: @filters.attribution, repository: @filters.repository)
+                  .where(completed_at: @filters.time_range)
     bounced? ? issues.where(id: IssueStatusChange.bounces.select(:issue_id)) : issues
   end
 

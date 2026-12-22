@@ -36,14 +36,34 @@ module Metrics
                    [result.total, result.per_week, result.days_per_deploy, result.series]
     end
 
-    private
+    test 'counts a deploy on the day it happened in the configured time zone' do
+      Time.use_zone('America/Los_Angeles') do
+        deploy('rel-1', at: Time.utc(2026, 12, 2, 3))
 
-    def frequency(start_date, end_date)
-      DeploymentFrequency.new(start_date:, end_date:)
+        result = frequency(Date.new(2026, 12, 1), Date.new(2026, 12, 2)).call(granularity: :day)
+
+        assert_equal({ Date.new(2026, 12, 1) => 1, Date.new(2026, 12, 2) => 0 }, result.series)
+      end
     end
 
-    def deploy(external_id, at:, status: 'succeeded', environment: 'production')
-      Deployment.create!(external_id:, deployed_at: at, status:, environment:)
+    test 'counts only the deploys of the filtered repository' do
+      deploy('api-1', at: Time.utc(2026, 12, 2, 10), repository: 'acme/api')
+      deploy('api-2', at: Time.utc(2026, 12, 3, 10), repository: 'acme/api')
+      deploy('shop-1', at: Time.utc(2026, 12, 3, 11), repository: 'acme/shop')
+
+      result = frequency(Date.new(2026, 12, 1), Date.new(2026, 12, 7), repository: 'acme/api').call
+
+      assert_equal 2, result.total
+    end
+
+    private
+
+    def frequency(start_date, end_date, **)
+      DeploymentFrequency.new(start_date:, end_date:, **)
+    end
+
+    def deploy(external_id, at:, status: 'succeeded', environment: 'production', **)
+      Deployment.create!(external_id:, deployed_at: at, status:, environment:, **)
     end
   end
 end

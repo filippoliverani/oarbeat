@@ -52,6 +52,27 @@ module Metrics
       assert_equal [nil, 0], [result.latest, result.count]
     end
 
+    test 'totals add up the latest report of each repository' do
+      report_in_two_repositories
+
+      result = totals(start_date: Date.new(2026, 11, 9), end_date: Date.new(2026, 11, 10)).call(granularity: :day)
+
+      assert_equal [14, 2, Time.utc(2026, 11, 10)], [result.latest.smells, result.count, result.read_at]
+      assert_equal({ Date.new(2026, 11, 9) => 10, Date.new(2026, 11, 10) => 14 },
+                   result.series.transform_values(&:smells))
+    end
+
+    test 'totals for one repository leave the others out' do
+      report_in_two_repositories
+
+      result = totals(start_date: Date.new(2026, 11, 9), end_date: Date.new(2026, 11, 10), repository: 'acme/api')
+               .call(granularity: :day)
+
+      assert_equal 4, result.latest.smells
+      assert_equal({ Date.new(2026, 11, 9) => nil, Date.new(2026, 11, 10) => 4 },
+                   result.series.transform_values { it&.smells })
+    end
+
     test 'a report with no lines of code has no complexity per 1,000 lines' do
       report(Time.utc(2026, 11, 10), smells: 0, complexity: 0, lines: 0)
 
@@ -60,8 +81,14 @@ module Metrics
 
     private
 
-    def totals(start_date: Date.new(2026, 11, 1), end_date: Date.new(2026, 11, 30))
-      CodeAnalysisTotals.new(start_date:, end_date:)
+    def totals(start_date: Date.new(2026, 11, 1), end_date: Date.new(2026, 11, 30), **)
+      CodeAnalysisTotals.new(start_date:, end_date:, **)
+    end
+
+    def report_in_two_repositories
+      ProviderConnection.for('github').update!(settings: { 'repo' => 'acme/shop, acme/api' })
+      report(Time.utc(2026, 11, 9), smells: 10)
+      report(Time.utc(2026, 11, 10), smells: 4, repository: 'acme/api')
     end
 
     def report(analyzed_at, smells:, repository: 'acme/shop', **totals)

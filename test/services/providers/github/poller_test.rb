@@ -6,6 +6,7 @@ module Providers
   module Github
     class PollerTest < ActiveSupport::TestCase # rubocop:disable Metrics/ClassLength -- one test class for the poller's pull request and compare phases
       API = 'https://api.github.com/repos/acme/shop'
+      OTHER_API = 'https://api.github.com/repos/acme/api'
 
       setup do
         @connection = ProviderConnection.create!(
@@ -80,6 +81,18 @@ module Providers
         assert_equal(expected, envelopes.map { [it[:external_id], it[:payload]['commits']] })
       end
 
+      test 'compares each deploy with the previous deploy of the same service' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{API}/compare/aaa...ccc", body: { 'commits' => [{ 'sha' => 'ccc' }] })
+        deploy('v1', sha: 'aaa', at: Time.utc(2026, 12, 1), service: 'api')
+        deploy('v2', sha: 'bbb', at: Time.utc(2026, 12, 2), service: 'web')
+        deploy('v3', sha: 'ccc', at: Time.utc(2026, 12, 3), service: 'api')
+
+        poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal ["#{API}/compare/aaa...ccc"], fake_http.requests.map(&:first).grep(/compare/)
+      end
+
       test 'the compare phase covers deployments older than the poll watermark' do
         fake_http.stub_get("#{API}/pulls", body: [])
         fake_http.stub_get("#{API}/compare/aaa...bbb", body: { 'commits' => [{ 'sha' => 'bbb' }] })
@@ -106,6 +119,88 @@ module Providers
                     ['compare:v3:fff', [{ 'sha' => 'ccc' }]]]
 
         assert_equal(expected, envelopes.map { [it[:external_id], it[:payload]['commits']] })
+      end
+
+      test 'polls the pull requests of every tracked repository' do
+        track 'acme/api, acme/shop'
+        stub_pull_request_page
+        fake_http.stub_get("#{OTHER_API}/pulls", body: [pull(7, updated_at: '2026-12-08T11:00:00Z'),
+                                                        pull(6, updated_at: '2026-12-01T11:00:00Z')])
+        fake_http.stub_get("#{OTHER_API}/pulls/7", body: pull(7, updated_at: '2026-12-08T11:00:00Z'))
+        %w[commits reviews files].each { fake_http.stub_get("#{OTHER_API}/pulls/7/#{it}", body: []) }
+
+        details = poll(since: Time.utc(2026, 12, 7)).select { it[:event_type] == 'pull_request' }
+
+        assert_equal(%w[acme/api acme/shop], details.map { it[:payload]['repository']['full_name'] })
+      end
+
+      test 'a repository or an environment listed twice is polled once' do
+        track 'acme/shop, Acme/Shop'
+        deploy_from 'production, production'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        stub_deployments 'production'
+
+        Timeout.timeout(5) { poll(since: Time.utc(2026, 12, 7)) }
+
+        assert_equal ["#{API}/pulls", "#{API}/deployments"], fake_http.requests.map(&:first)
+      end
+
+      test 'resumes a backfill from a cursor saved before repositories became a list' do
+        track 'acme/shop, acme/api'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{OTHER_API}/pulls", body: [])
+
+        poll(since: Time.utc(2026, 12, 7), cursor: { 'phase' => 'pulls', 'page' => 2 })
+
+        assert_equal([["#{API}/pulls", 2], ["#{OTHER_API}/pulls", 1]],
+                     fake_http.requests.map { |url, _headers, params| [url, params[:page]] })
+      end
+
+      test 'polls deployments of each deploy environment created since the last sync' do
+        deploy_from 'api-production, web-production'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        stub_deployments 'api-production', github_fixture('deployment').merge('id' => 11),
+                         github_fixture('deployment').merge('id' => 10, 'created_at' => '2026-12-05T23:59:00Z')
+        stub_deployments 'web-production', github_fixture('deployment').merge('id' => 12)
+        fake_http.stub_get("#{API}/deployments/11/statuses", body: [status(111, 'success')])
+        fake_http.stub_get("#{API}/deployments/12/statuses", body: [status(121, 'failure')])
+
+        envelopes = poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal %w[poll:deployment_status:111 poll:deployment_status:121], envelopes.pluck(:external_id)
+        assert_equal('acme/shop', envelopes.first[:payload].dig('repository', 'full_name'))
+      end
+
+      test 'reads the deploy result of a deployment that has since gone inactive' do
+        deploy_from 'production'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        stub_deployments 'production', github_fixture('deployment')
+        fake_http.stub_get("#{API}/deployments/8613270940/statuses", body: github_fixture('deployment_statuses'))
+
+        envelopes = poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal ['poll:deployment_status:25032622916'], envelopes.pluck(:external_id)
+      end
+
+      test 'skips the deployments phase when no deploy environment is set' do
+        fake_http.stub_get("#{API}/pulls", body: [])
+
+        poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal ["#{API}/pulls"], fake_http.requests.map(&:first)
+      end
+
+      test 'compares a deploy in the repository it belongs to' do
+        track 'acme/shop, acme/api'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{OTHER_API}/pulls", body: [])
+        fake_http.stub_get("#{OTHER_API}/compare/aaa...bbb", body: { 'commits' => [{ 'sha' => 'bbb' }] })
+        deploy('v1', sha: 'aaa', at: Time.utc(2026, 12, 1), repository: 'acme/api')
+        deploy('v2', sha: 'bbb', at: Time.utc(2026, 12, 2), repository: 'acme/api')
+
+        poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal ["#{OTHER_API}/compare/aaa...bbb"], fake_http.requests.map(&:first).grep(/compare/)
       end
 
       test "a poll emits one commit checks event for each open pull request's head commit, " \
@@ -215,10 +310,30 @@ module Providers
           'updated_at' => '2026-12-08T10:03:00Z' }
       end
 
-      def poll(since:)
+      def deploy_from(environments)
+        connection.update!(settings: connection.settings.merge('deploy_environments' => environments))
+      end
+
+      def stub_deployments(environment, *deployments)
+        fake_http.stub_get("#{API}/deployments", params: { environment:, per_page: 100, page: 1 }, body: deployments)
+      end
+
+      def status(id, state)
+        { 'id' => id, 'state' => state, 'created_at' => '2026-12-08T10:07:00Z' }
+      end
+
+      def github_fixture(name)
+        JSON.parse(file_fixture("providers/github/#{name}.json").read)
+      end
+
+      def track(repositories)
+        connection.update!(settings: { 'repo' => repositories })
+      end
+
+      def poll(since:, cursor: nil)
         poller = Poller.new(connection)
         [].tap do |envelopes|
-          poller.each_page(since:) do |page, _next_cursor|
+          poller.each_page(since:, cursor:) do |page, _next_cursor|
             poller.ingest_page(page)
             envelopes.concat(page)
           end
@@ -251,8 +366,8 @@ module Providers
         }
       end
 
-      def deploy(external_id, sha:, at:, is_rollback: false)
-        Deployment.create!(external_id:, commit_sha: sha, deployed_at: at, is_rollback:, status: 'succeeded')
+      def deploy(external_id, sha:, at:, is_rollback: false, **)
+        Deployment.create!(external_id:, commit_sha: sha, deployed_at: at, is_rollback:, status: 'succeeded', **)
       end
     end
   end

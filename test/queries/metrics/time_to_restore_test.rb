@@ -33,14 +33,25 @@ module Metrics
       assert_equal [nil, 0, 0, []], [result.p50_minutes, result.count, result.open_count, result.incidents]
     end
 
-    private
+    test 'an incident counts for the repository of the deploy it is linked to' do
+      deployment = Deployment.create!(external_id: 'rel-1', deployed_at: Time.utc(2026, 12, 2, 9),
+                                      status: 'succeeded', repository: 'acme/api')
+      incident('mon-1:a', triggered_at: Time.utc(2026, 12, 2, 10), resolved_at: Time.utc(2026, 12, 2, 11), deployment:)
+      incident('mon-2:a', triggered_at: Time.utc(2026, 12, 3, 10), resolved_at: Time.utc(2026, 12, 3, 11))
 
-    def time_to_restore
-      TimeToRestore.new(start_date: Date.new(2026, 12, 1), end_date: Date.new(2026, 12, 10))
+      counts = ['acme/api', nil].map { time_to_restore(repository: it).call.count }
+
+      assert_equal [1, 2], counts
     end
 
-    def incident(external_id, triggered_at:, resolved_at:)
-      Incident.create!(external_id:, monitor_name: "Monitor #{external_id}", triggered_at:, resolved_at:)
+    private
+
+    def time_to_restore(**)
+      TimeToRestore.new(start_date: Date.new(2026, 12, 1), end_date: Date.new(2026, 12, 10), **)
+    end
+
+    def incident(external_id, triggered_at:, resolved_at:, **)
+      Incident.create!(external_id:, monitor_name: "Monitor #{external_id}", triggered_at:, resolved_at:, **)
     end
   end
 end

@@ -15,7 +15,7 @@ module Metrics
     private
 
     def completed
-      @completed ||= Issue.with_attribution(attribution).where(completed_at: time_range)
+      @completed ||= Issue.with_pull_requests(attribution:, repository:).where(completed_at: time_range)
     end
 
     def status_changes

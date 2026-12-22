@@ -20,6 +20,7 @@ class PullRequestsController < ApplicationController
   def pull_requests # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity -- one line per list filter
     relation = base_relation
     relation = relation.where(attribution: @filters.attribution) if @filters.attribution
+    relation = relation.in_repository(@filters.repository)
     relation = relation.where(author:) if author
     relation = relation.where(id: reviewed_by_reviewer) if reviewer
     relation = relation.where("#{LOC_SQL} > ?", over_loc) if over_loc

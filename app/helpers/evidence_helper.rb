@@ -2,16 +2,21 @@
 
 module EvidenceHelper
   def github_pull_request_url(pull_request)
-    "https://github.com/#{github_repo}/pull/#{pull_request.number}"
+    repository = pull_request.repository || ProviderConnection.tracked_repositories.first
+    "https://github.com/#{repository}/pull/#{pull_request.number}"
   end
 
-  def github_commit_url(sha)
-    "https://github.com/#{github_repo}/commit/#{sha}"
+  def github_commit_url(sha, repository)
+    "https://github.com/#{repository}/commit/#{sha}"
   end
 
   def link_to_pull_request(pull_request)
-    link_to "##{pull_request.number} #{pull_request.title}", github_pull_request_url(pull_request),
-            class: 'text-accent underline underline-offset-2'
+    link_to "#{short_repository_name(pull_request.repository)}##{pull_request.number} #{pull_request.title}",
+            github_pull_request_url(pull_request), class: 'text-accent underline underline-offset-2'
+  end
+
+  def short_repository_name(repository)
+    repository&.split('/')&.last if ProviderConnection.tracked_repositories.many?
   end
 
   def link_to_issue(issue)
@@ -50,10 +55,6 @@ module EvidenceHelper
     return "PRs by #{author}" if author
 
     "PRs reviewed by #{reviewer}" if reviewer
-  end
-
-  def github_repo
-    @github_repo ||= ProviderConnection.for('github').setting('repo')
   end
 
   def jira_site_url

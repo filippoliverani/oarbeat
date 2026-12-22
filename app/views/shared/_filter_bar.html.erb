@@ -21,6 +21,15 @@
       </div>
     </div>
 
+    <% if ProviderConnection.tracked_repositories.many? %>
+      <div class="flex flex-col gap-1">
+        <%= form.label :repository, "Repository", class: "text-sm text-ink-muted" %>
+        <%= form.select :repository,
+              options_for_select([["All repositories", ""]] + ProviderConnection.tracked_repositories, filters.repository),
+              {}, class: "select w-auto" %>
+      </div>
+    <% end %>
+
     <% if local_assigns.fetch(:attribution, true) %>
       <% attribution_counts = local_assigns[:attribution_counts] || Metrics::AttributionShare.new(**filters.query_args).counts %>
       <div class="flex flex-col gap-1">
@@ -34,7 +43,7 @@
 
   <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
     <span class="tabular"><%= date_range(filters.start_date, filters.end_date) %><% if local_assigns.fetch(:comparison, true) %>, compared with <%= date_range(filters.previous.start_date, filters.previous.end_date) %><% end %>.</span>
-    <%= render "shared/freshness", providers: local_assigns.fetch(:providers, %w[github heroku]) %>
+    <%= render "shared/freshness", providers: local_assigns.fetch(:providers) { %w[github] | ProviderConnection.deploy_sources } %>
   </p>
 <% end %>
 <% if turbo_frame_request? %>

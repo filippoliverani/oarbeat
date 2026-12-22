@@ -56,6 +56,18 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     get delivery_path
 
     assert_select 'turbo-frame#dashboard form input[type=radio]', 5
+    assert_select 'select[name=repository]', 0
+  end
+
+  test 'the filter bar offers a repository once two are tracked' do
+    connect('github').update!(settings: { 'repo' => 'acme/shop, acme/api' })
+    connect('heroku')
+    ship(1, lead_time_hours: 5)
+
+    get delivery_path
+
+    assert_equal(['All repositories', 'acme/shop', 'acme/api'],
+                 css_select('select[name=repository] option').map(&:text))
   end
 
   test 'a filter change inside the dashboard frame carries the new filters to the nav links' do
@@ -76,7 +88,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
 
     get delivery_path
 
-    assert_select '#tile-deploys', text: /Connect Heroku to measure deploys\./
+    assert_select '#tile-deploys', text: /Connect a deploy source to measure deploys\./
     assert_select '#tile-deploys .figure', 0
   end
 
@@ -324,6 +336,15 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     assert_select 'turbo-frame#dashboard', 0
   end
 
+  test 'the setup list marks the deploy source done when only the deploy webhook is enabled' do
+    connect('deploys')
+
+    get delivery_path
+
+    assert_select 'section[aria-labelledby="setup-title"] li', text: /Connect a deploy source\s+Done/
+    assert_select 'section[aria-labelledby="setup-title"] li', text: /Connect GitHub\s+Not done/
+  end
+
   test 'the first-run steps link to the connection forms for an admin only' do
     get delivery_path
 
@@ -346,14 +367,14 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest # rubocop:disabl
     assert_select 'section[aria-labelledby="setup-title"] p', text: /An admin/, count: 0
   end
 
-  test 'a member sees a failed sync and an unconnected Heroku ' \
+  test 'a member sees a failed sync and no deploy source ' \
        'with no link to Settings' do # rubocop:disable Minitest/MultipleAssertions -- both states for a member, then both links for an admin
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago,
                                last_sync_error: 'Bad credentials', last_sync_error_at: 1.hour.ago)
     PullRequest.create!(external_id: 'pr-1', number: 1, opened_at: Time.utc(2026, 12, 1))
     get delivery_path
 
-    assert_select '#beat-strip-title ~ p', text: /Connect Heroku to see each deploy\./
+    assert_select '#beat-strip-title ~ p', text: /Connect a deploy source to see each deploy\./
     assert_select 'span', text: /GitHub sync failed at \d\d:\d\d:\s+Bad credentials\./
     assert_select 'a[href^="/settings"]', count: 0
 

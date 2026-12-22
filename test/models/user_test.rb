@@ -21,6 +21,25 @@ class UserTest < ActiveSupport::TestCase
     assert_predicate alice, :admin?
   end
 
+  test 'the first admin login becomes admin when no admin exists' do
+    auth = github_auth(uid: '3001', nickname: 'Carol', name: 'Carol')
+
+    assert_predicate User.from_omniauth(auth, first_admin_login: 'carol').reload, :admin?
+  end
+
+  test 'the first admin login does not become admin once another admin exists' do
+    users(:alice).update!(admin: true)
+    auth = github_auth(uid: '3001', nickname: 'carol', name: 'Carol')
+
+    assert_not User.from_omniauth(auth, first_admin_login: 'carol').admin?
+  end
+
+  test 'another login does not become admin' do
+    auth = github_auth(uid: '3001', nickname: 'carol', name: 'Carol')
+
+    assert_not User.from_omniauth(auth, first_admin_login: 'dave').admin?
+  end
+
   private
 
   def github_auth(uid:, nickname:, name:)

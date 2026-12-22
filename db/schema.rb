@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_163006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,6 +99,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_163006) do
     t.datetime "deployed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "source"
+    t.string "service"
+    t.string "repository"
     t.index ["commit_sha"], name: "index_deployments_on_commit_sha"
     t.index ["deployed_at"], name: "index_deployments_on_deployed_at"
     t.index ["external_id"], name: "index_deployments_on_external_id", unique: true
@@ -237,6 +240,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_163006) do
     t.jsonb "labels", default: [], null: false
     t.string "head_sha"
     t.datetime "head_pushed_at"
+    t.string "repository"
     t.index ["author"], name: "index_pull_requests_on_author"
     t.index ["external_id"], name: "index_pull_requests_on_external_id", unique: true
     t.index ["head_sha"], name: "index_pull_requests_on_head_sha"

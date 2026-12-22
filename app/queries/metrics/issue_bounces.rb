@@ -15,7 +15,11 @@ module Metrics
     private
 
     def completed
-      @completed ||= Issue.with_attribution(attribution).where(completed_at: time_range)
+      @completed ||= Issue.with_pull_requests(attribution:, repository:).where(completed_at: time_range)
+    end
+
+    def completed_pull_requests
+      PullRequest.in_repository(repository).where(jira_issue_key: completed.select(:external_id))
     end
 
     def percent(bounced_count, count)
@@ -23,9 +27,8 @@ module Metrics
     end
 
     def by_attribution(bounced_keys)
-      keys_by_attribution = PullRequest.where(jira_issue_key: completed.select(:external_id)).distinct
-                                       .pluck(:jira_issue_key, :attribution)
-                                       .group_by(&:last).transform_values { it.map(&:first) }
+      keys_by_attribution = completed_pull_requests.distinct.pluck(:jira_issue_key, :attribution)
+                                                   .group_by(&:last).transform_values { it.map(&:first) }
       PullRequest.attributions.keys.index_with do |attribution|
         keys = keys_by_attribution.fetch(attribution, [])
         [(keys & bounced_keys).size, keys.size]

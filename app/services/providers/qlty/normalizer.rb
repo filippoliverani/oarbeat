@@ -15,15 +15,11 @@ module Providers
       def report(payload)
         raise UnsupportedVersion, "report version #{payload['version'].inspect}" unless payload['version'] == 1
 
-        repository = ProviderConnection.tracked_repository
-        return :ignored unless tracked?(payload, repository) && payload['branch'] == tracked_branch
+        repository = ProviderConnection.repository_named(payload['repository'])
+        return :ignored unless repository && payload['branch'] == tracked_branch
 
         store(payload, repository)
         connection.update!(last_synced_at: Time.current)
-      end
-
-      def tracked?(payload, repository)
-        repository.present? && payload['repository'].to_s.casecmp?(repository)
       end
 
       def tracked_branch

@@ -66,6 +66,15 @@ module Providers
         assert_equal 'acme/shop', CodeAnalysisRun.sole.repository
       end
 
+      test 'a report for the second tracked repository is stored under it' do
+        ProviderConnection.for('github').update!(settings: { 'repo' => 'acme/shop, acme/api' })
+
+        normalize report('repository' => 'Acme/Api')
+
+        assert_equal 'acme/api', CodeAnalysisRun.sole.repository
+        assert_equal ['acme/api'], AnalyzedFile.distinct.pluck(:repository)
+      end
+
       test 'a report in a version this code does not know raises and stores nothing' do
         assert_raises(Normalizer::UnsupportedVersion) { normalize report('version' => 2) }
 

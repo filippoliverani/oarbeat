@@ -80,7 +80,8 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
     get code_health_path
 
     assert_select '#hotspots tbody tr:first-child td:first-child', 'app/models/user.rb'
-    assert_select '#hotspots a[href=?]', '/pull_requests?path=app%2Fmodels%2Fuser.rb&range=30d', text: 'See 2 PRs'
+    assert_select '#hotspots a[href=?]', '/pull_requests?path=app%2Fmodels%2Fuser.rb&range=30d&repository=acme%2Fshop',
+                  text: 'See 2 PRs'
   end
 
   test 'Hotspots says no PRs merged in the range, not to run a backfill, when none merged' do
@@ -364,7 +365,8 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
   end
 
   def merged_pull_request(number, loc:)
-    PullRequest.create!(external_id: "pr-#{number}", number:, opened_at: Time.utc(2026, 12, 1), additions: loc,
-                        deletions: 0, merged_at: Time.utc(2026, 12, 2), state: 'closed')
+    PullRequest.create!(external_id: "pr-#{number}", number:, repository: 'acme/shop',
+                        opened_at: Time.utc(2026, 12, 1), additions: loc, deletions: 0,
+                        merged_at: Time.utc(2026, 12, 2), state: 'closed')
   end
 end

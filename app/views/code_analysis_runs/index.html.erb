@@ -1,6 +1,7 @@
 <% content_for :title, "Analysis reports" %>
 <% carry = params.permit(:sort, :dir).to_h %>
 <% sort_url = ->(sort_params) { code_analysis_runs_path(carry.merge(@filters.to_query).merge(sort_params)) } %>
+<% several_repositories = ProviderConnection.tracked_repositories.many? %>
 
 <h1 class="text-lg font-semibold">Analysis reports</h1>
 
@@ -22,6 +23,9 @@
           <tr>
             <% header = ->(key, css = nil) { render "shared/sort_header", sort: @sort, column: @sort.column(key), url_for_params: sort_url, class: css } %>
             <%= header.("analyzed_at") %>
+            <% if several_repositories %>
+              <th scope="col">Repository</th>
+            <% end %>
             <th scope="col">Commit</th>
             <%= header.("smells", "lg:text-end") %>
             <%= header.("change") %>
@@ -38,8 +42,11 @@
             <% pull_request = @pull_requests[run.commit_sha] %>
             <tr>
               <td class="whitespace-nowrap"><%= run.analyzed_at.strftime("%b %-d, %H:%M") %></td>
+              <% if several_repositories %>
+                <td data-label="Repository"><%= short_repository_name(run.repository) %></td>
+              <% end %>
               <td data-label="Commit" class="font-mono">
-                <%= link_to run.commit_sha.first(7), github_commit_url(run.commit_sha), class: "text-accent underline underline-offset-2" %>
+                <%= link_to run.commit_sha.first(7), github_commit_url(run.commit_sha, run.repository), class: "text-accent underline underline-offset-2" %>
               </td>
               <td data-label="Smells" class="tabular lg:text-end"><%= number_with_delimiter(run.smells_count) %></td>
               <% if change %>

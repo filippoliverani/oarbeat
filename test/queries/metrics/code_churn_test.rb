@@ -37,6 +37,15 @@ module Metrics
       assert_in_delta 0.0, result.churn_percent
     end
 
+    test 'a later change to the same path in another repository is not churn' do
+      merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [100, 0] }, repository: 'acme/shop')
+      merged_with_files(2, Time.utc(2026, 11, 10), files: { 'a.rb' => [0, 30] }, repository: 'acme/api')
+
+      result = churn.call
+
+      assert_in_delta 0.0, result.churn_percent
+    end
+
     test 'pull requests merged less than 14 days ago are left out' do
       merged_with_files(1, Time.utc(2026, 11, 5), files: { 'a.rb' => [100, 0] })
       merged_with_files(2, Time.utc(2026, 11, 30), files: { 'a.rb' => [50, 0] })

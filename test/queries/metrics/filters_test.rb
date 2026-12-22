@@ -44,5 +44,28 @@ module Metrics
       assert_nil unknown.attribution
       assert_equal 'agent', known.attribution
     end
+
+    test 'a tracked repository is kept in the filter and in links' do
+      track_two_repositories
+
+      filters = Filters.from_params({ repository: 'acme/api' })
+
+      assert_equal 'acme/api', filters.repository
+      assert_equal({ range: '30d', repository: 'acme/api' }, filters.to_query)
+    end
+
+    test 'an unknown repository is dropped' do
+      track_two_repositories
+
+      filters = Filters.from_params({ repository: 'evil/x' })
+
+      assert_equal({ range: '30d' }, filters.to_query)
+    end
+
+    private
+
+    def track_two_repositories
+      ProviderConnection.create!(provider: 'github', settings: { 'repo' => 'acme/shop, acme/api' })
+    end
   end
 end

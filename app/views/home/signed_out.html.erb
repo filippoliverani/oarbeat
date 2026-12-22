@@ -1,7 +1,7 @@
 <%# locals: (sign_in_required: false) -%>
 <% content_for :title, "Oarbeat" %>
 <% content_for :head do %>
-  <%= tag.meta(name: "description", content: "Oarbeat measures a team's software delivery from GitHub pull requests and Heroku deploys.") %>
+  <%= tag.meta(name: "description", content: "Oarbeat measures a team's software delivery from its GitHub pull requests and production deploys.") %>
   <%= tag.meta(name: "turbo-visit-control", content: "reload") %>
 <% end %>
 
@@ -12,7 +12,7 @@
 
   <section aria-labelledby="home-title" class="flex flex-col items-start gap-4">
     <h1 id="home-title" class="max-w-[20ch] font-condensed font-semibold text-figure sm:text-display">See how your team's delivery is going</h1>
-    <p class="max-w-[65ch] text-md text-ink-muted">Oarbeat reads pull requests from GitHub and deploys from Heroku, and links each merged pull request to the deploy that shipped it. From there it measures how often the team deploys, how long a change takes to ship and how often a deploy fails.</p>
+    <p class="max-w-[65ch] text-md text-ink-muted">Oarbeat reads pull requests from GitHub and deploys from Heroku, GitHub Deployments or any CI step, and links each merged pull request to the deploy that shipped it. From there it measures how often the team deploys, how long a change takes to ship and how often a deploy fails.</p>
     <% if sign_in_required %>
       <p class="notice" role="status">Sign in to open that page.</p>
     <% end %>
@@ -43,5 +43,5 @@
     </div>
   </section>
 
-  <p class="text-sm text-ink-muted">Oarbeat is hosted by your team, for one team and one repository.</p>
+  <p class="text-sm text-ink-muted">Oarbeat is hosted by your team, for one team.</p>
 </div>

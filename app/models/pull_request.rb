@@ -2,6 +2,7 @@
 
 class PullRequest < ApplicationRecord
   include Attributable
+  include RepositoryScoped
 
   JIRA_ISSUE_KEY = /[A-Z][A-Z0-9]+-\d+/i
 

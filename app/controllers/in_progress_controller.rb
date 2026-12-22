@@ -18,8 +18,8 @@ class InProgressController < ApplicationController
 
   def largest_pull_requests
     rows = @work.issues.flat_map(&:pull_requests) + @work.other_pull_requests
-    hotspot_paths = Metrics::Hotspots.new(**@filters.query_args).top_paths
-    WorkInProgress::LargestPullRequests.new(rows, hotspot_paths:).call
+    hotspot_files = Metrics::Hotspots.new(**@filters.query_args).top_files
+    WorkInProgress::LargestPullRequests.new(rows, hotspot_files:).call
   end
 
   def assignee

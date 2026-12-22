@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 class ProviderConnection < ApplicationRecord
-  PROVIDERS = %w[github heroku datadog jira qlty].freeze
+  class UnknownRepository < StandardError; end
+
+  PROVIDERS = %w[github heroku datadog jira qlty deploys].freeze
+  DEPLOY_PROVIDERS = %w[heroku deploys github].freeze
   PUSH_STALE_AFTER = 7.days
 
   CREDENTIAL_KEYS = {
@@ -9,15 +12,17 @@ class ProviderConnection < ApplicationRecord
     'heroku' => %w[api_token webhook_secret],
     'datadog' => %w[api_key app_key webhook_token],
     'jira' => %w[email api_token webhook_secret],
-    'qlty' => %w[webhook_token]
+    'qlty' => %w[webhook_token],
+    'deploys' => %w[webhook_secret]
   }.freeze
 
   SETTING_KEYS = {
-    'github' => %w[repo pr_size_loc_threshold excluded_logins],
-    'heroku' => %w[app_name environment],
+    'github' => %w[repo deploy_environments pr_size_loc_threshold excluded_logins],
+    'heroku' => %w[app_name],
     'datadog' => %w[site prod_tags correlation_window_minutes],
     'jira' => %w[site_url project_key in_progress_statuses stale_after_days],
-    'qlty' => %w[branch]
+    'qlty' => %w[branch],
+    'deploys' => %w[production_environment]
   }.freeze
 
   PROVIDER_ISSUED_CREDENTIALS = %w[api_key api_token app_key].freeze
@@ -44,8 +49,32 @@ class ProviderConnection < ApplicationRecord
     [self.for('jira').setting('stale_after_days', 5).to_i, 1].max.days
   end
 
-  def self.tracked_repository
-    self.for('github').setting('repo')
+  def self.tracked_repositories
+    Current.tracked_repositories ||= self.for('github').setting_list('repo').uniq(&:downcase)
+  end
+
+  def self.repository_named(name)
+    tracked_repositories.find { it.casecmp?(name) } if name.is_a?(String)
+  end
+
+  def self.resolve_repository(name)
+    if name.blank?
+      raise UnknownRepository, 'the deploy names no repository and several are tracked' if tracked_repositories.many?
+
+      return tracked_repositories.first
+    end
+    return name if tracked_repositories.empty?
+
+    repository_named(name) || raise(UnknownRepository, "#{name} is not one of the tracked repositories")
+  end
+
+  def self.deploy_sources
+    where(provider: DEPLOY_PROVIDERS, enabled: true).select(&:deploy_source?).map(&:provider)
+                                                    .sort_by { DEPLOY_PROVIDERS.index(it) }
+  end
+
+  def self.deploys_connected?
+    deploy_sources.any?
   end
 
   def credential(key)
@@ -64,7 +93,7 @@ class ProviderConnection < ApplicationRecord
   end
 
   def setting_list(key, default = [])
-    setting(key).to_s.split(',').map(&:strip).compact_blank.presence || default
+    setting(key).to_s.split(',').map(&:strip).compact_blank.uniq.presence || default
   end
 
   def assign_credentials(hash)
@@ -81,6 +110,10 @@ class ProviderConnection < ApplicationRecord
 
   def backfilling?
     backfill_started_at.present?
+  end
+
+  def deploy_source?
+    enabled? && (provider != 'github' || setting_list('deploy_environments').any?)
   end
 
   def push_only?

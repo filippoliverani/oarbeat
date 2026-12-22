@@ -40,6 +40,7 @@ en:
     datadog: "Datadog"
     jira: "Jira"
     qlty: "Qlty"
+    deploys: "Deploy webhook"
   attributions:
     unknown: "Unknown"
     human: "Human"
@@ -104,19 +105,19 @@ en:
         missing_date: "Pick a start date"
       not_enabled: "Enable the %{provider} connection first"
       backfill_hints:
-        github: "Run the Heroku backfill first: pull requests are linked to the deploys already stored."
+        github: "Run the deploy source's backfill first: pull requests are linked to the deploys already stored."
         heroku: "Fetches the releases created since this date. Run it before the GitHub backfill."
       hints:
         github:
-          repo: "Required. Written as owner/name, for example acme/shop. Events from other repositories are ignored."
+          repo: "Required. Comma-separated, each written as owner/name, for example acme/shop, acme/api. Events from other repositories are ignored."
+          deploy_environments: "Comma-separated GitHub environments that are production, for example production or api-production, web-production. Leave empty if deploys come from Heroku or the deploy webhook."
           pr_size_loc_threshold: "In lines changed."
           excluded_logins: "Comma-separated GitHub logins. Their reviews don't count toward review time or review rounds. Bots are always left out."
-          api_token: "A personal access token that can read the repository, its pull requests and its check runs and commit statuses."
+          api_token: "A personal access token that can read the repositories, their pull requests and their check runs and commit statuses."
           webhook_secret: "The secret entered on the webhook in GitHub."
         heroku:
-          app_name: "Required. The Heroku app that serves production, for example acme-shop-production."
-          environment: "Leave empty for production."
-          api_token: "A Heroku API key that can read the app's releases."
+          app_name: "Required. Comma-separated Heroku apps that serve production, for example acme-shop-production. With several repositories, write each as app=owner/name."
+          api_token: "A Heroku API key that can read the releases of every app."
           webhook_secret: "The secret entered on the webhook in Heroku."
         jira:
           in_progress_statuses: "Issues in these statuses are listed on In progress, and the first move into one starts coding time."
@@ -124,6 +125,9 @@ en:
         qlty:
           branch: "Reports for other branches are ignored. Leave empty for main."
           webhook_token: "A secret you choose. CI sends it in the X-Oarbeat-Token header."
+        deploys:
+          production_environment: "Deploys to other environments are stored and ignored. Leave empty for production."
+          webhook_secret: "The secret your CI signs each deploy with."
       fields:
         api_token: "API token"
         webhook_secret: "Webhook secret"
@@ -131,11 +135,11 @@ en:
         app_key: "Application key"
         webhook_token: "Webhook token"
         email: "Account email"
-        repo: "Repository"
+        repo: "Repositories"
+        deploy_environments: "Deploy environments"
         pr_size_loc_threshold: "Oversized PR threshold"
         excluded_logins: "Excluded logins"
-        app_name: "Production app"
-        environment: "Environment"
+        app_name: "Apps"
         site: "Datadog site"
         prod_tags: "Production tags (comma-separated)"
         correlation_window_minutes: "Incident correlation window (minutes)"
@@ -144,3 +148,4 @@ en:
         in_progress_statuses: "In-progress statuses (comma-separated)"
         stale_after_days: "No PR activity after (days)"
         branch: "Branch"
+        production_environment: "Production environment"

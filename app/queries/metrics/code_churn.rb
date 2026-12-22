@@ -11,6 +11,7 @@ module Metrics
         FROM pull_request_files later_files
         INNER JOIN pull_requests later_pull_requests ON later_pull_requests.id = later_files.pull_request_id
         WHERE later_files.path = pull_request_files.path
+          AND later_pull_requests.repository IS NOT DISTINCT FROM pull_requests.repository
           AND later_files.pull_request_id <> pull_request_files.pull_request_id
           AND later_pull_requests.merged_at > pull_requests.merged_at
           AND later_pull_requests.merged_at <= pull_requests.merged_at + INTERVAL '14 days'
@@ -18,13 +19,13 @@ module Metrics
     SQL
     COLUMNS = [
       'pull_requests.id', 'pull_requests.number', 'pull_requests.title', 'pull_requests.merged_at',
-      'pull_requests.author',
+      'pull_requests.author', 'pull_requests.repository',
       Arel.sql('SUM(pull_request_files.additions)'),
       Arel.sql('SUM(LEAST(pull_request_files.additions, COALESCE(later.deletions, 0)))')
     ].freeze
 
     Result = Data.define(:churn_percent, :added, :churned, :count, :series, :pull_requests)
-    PullRequestChurn = Data.define(:id, :number, :title, :merged_at, :author, :added, :churned) do
+    PullRequestChurn = Data.define(:id, :number, :title, :merged_at, :author, :repository, :added, :churned) do
       def initialize(added:, churned:, **) = super(added: added.to_i, churned: churned.to_i, **)
     end
 

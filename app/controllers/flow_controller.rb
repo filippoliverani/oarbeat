@@ -47,13 +47,14 @@ class FlowController < ApplicationController
     return PullRequest.none unless stage
 
     column = PullRequest::STAGE_COLUMNS.fetch(stage)
-    slowest = PullRequest.with_stages.where(merged_at: @filters.time_range).where.not(column => nil)
+    slowest = PullRequest.with_stages.in_repository(@filters.repository)
+                         .where(merged_at: @filters.time_range).where.not(column => nil)
     slowest = slowest.where(attribution: @filters.attribution) if @filters.attribution
     slowest.order(column => :desc, id: :desc).limit(SLOWEST_LIMIT)
   end
 
   def review_queue
-    queue = PullRequest.awaiting_review
+    queue = PullRequest.awaiting_review.in_repository(@filters.repository)
     @filters.attribution ? queue.where(attribution: @filters.attribution) : queue
   end
 end

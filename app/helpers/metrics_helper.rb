@@ -37,8 +37,9 @@ module MetricsHelper
     kind == :duration ? duration_change(pct) : count_change(pct, days)
   end
 
-  def tile_state(provider:, n:, exact: false) # rubocop:disable Naming/MethodParameterName -- n is the sample size the tile prints
-    return :not_connected if ProviderConnection.for(provider).sync_state == :not_connected
+  def tile_state(n:, provider: nil, exact: false, # rubocop:disable Naming/MethodParameterName -- n is the sample size the tile prints
+                 connected: ProviderConnection.for(provider).sync_state != :not_connected)
+    return :not_connected unless connected
     return :ok if exact
     return :empty if n.zero?
     return :few if too_few?(n)
