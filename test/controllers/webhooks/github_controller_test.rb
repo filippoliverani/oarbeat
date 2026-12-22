@@ -55,7 +55,41 @@ module Webhooks
       assert_equal 0, ProviderEvent.count
     end
 
+    test 'the log names a delivery without its body' do
+      connect_github
+      body = { zen: 'Keep the title out of the log', hook: { config: 'nested-text' } }.to_json
+
+      log = capture_log { deliver body, delivery_id: 'delivery-1' }
+
+      assert_response :accepted
+      assert_includes log, 'Processing by Webhooks::GithubController#create'
+      assert_no_match(/Keep the title|nested-text/, log)
+    end
+
+    test 'the log names a delivery sent without a JSON content type without its body' do
+      connect_github
+      body = { zen: 'Keep the title out of the log' }.to_json
+
+      log = capture_log do
+        deliver body, delivery_id: 'delivery-1', content_type: 'application/x-www-form-urlencoded'
+      end
+
+      assert_response :accepted
+      assert_includes log, 'Processing by Webhooks::GithubController#create'
+      assert_no_match(/Keep the title/, log)
+    end
+
     private
+
+    def capture_log
+      output = StringIO.new
+      previous = ActionController::Base.logger
+      ActionController::Base.logger = ActiveSupport::Logger.new(output, level: :info)
+      yield
+      output.string
+    ensure
+      ActionController::Base.logger = previous
+    end
 
     def connect_github(enabled: true)
       ProviderConnection.create!(provider: 'github', enabled:, credentials: { 'webhook_secret' => SECRET })
@@ -65,9 +99,9 @@ module Webhooks
       file_fixture('providers/github/ping.json').read
     end
 
-    def deliver(body, delivery_id:, signature: sign(body))
+    def deliver(body, delivery_id:, signature: sign(body), content_type: 'application/json')
       headers = {
-        'Content-Type' => 'application/json',
+        'Content-Type' => content_type,
         'X-GitHub-Event' => 'ping',
         'X-GitHub-Delivery' => delivery_id,
         'X-Hub-Signature-256' => signature

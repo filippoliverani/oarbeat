@@ -18,6 +18,11 @@ module Webhooks
 
     private
 
+    def process_action(*)
+      request.filtered_parameters.clear
+      super
+    end
+
     def connection
       return @connection if defined?(@connection)
 
