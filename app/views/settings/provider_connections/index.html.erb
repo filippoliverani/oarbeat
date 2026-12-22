@@ -12,6 +12,13 @@
   </ul>
 </section>
 
+<section class="panel mt-6" aria-labelledby="signed-in-users-title">
+  <h2 id="signed-in-users-title" class="text-md font-semibold">
+    <%= link_to "Signed-in users", settings_signed_in_users_path, class: "text-accent underline underline-offset-2" %>
+  </h2>
+  <p class="mt-1 max-w-prose text-sm text-ink-muted">Sign someone out when they leave the team.</p>
+</section>
+
 <section class="panel mt-6" aria-labelledby="event-markers-title">
   <h2 id="event-markers-title" class="text-md font-semibold">
     <%= link_to "Event markers", settings_annotations_path, class: "text-accent underline underline-offset-2" %>

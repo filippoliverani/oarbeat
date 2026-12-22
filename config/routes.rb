@@ -33,6 +33,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength -- the on
         post :backfill
       end
     end
+    resources :signed_in_users, only: %i[index destroy]
     resources :annotations, only: %i[index create update destroy]
     resources :jira_identities, only: %i[index update]
     resources :attribution_rules, only: %i[index create update destroy] do

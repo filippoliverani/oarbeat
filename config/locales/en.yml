@@ -87,6 +87,9 @@ en:
       update:
         saved: "Match saved"
         unknown_login: "Pick a login from the list"
+    signed_in_users:
+      destroy:
+        signed_out: "Signed out %{login}"
     attribution_rules:
       create:
         created: "Rule added"

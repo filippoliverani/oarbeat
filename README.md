@@ -274,7 +274,7 @@ The GitHub OAuth app's callback URL is `https://<your host>/auth/github/callback
 - `SOLID_QUEUE_IN_PUMA=true`: starts Solid Queue inside Puma. The container sets it for you.
 - `WEB_CONCURRENCY=0`: 0 runs Puma in single mode. Solid Queue runs inside that one process and does not start with 1 or more workers. The container sets it for you.
 - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: from the GitHub OAuth app.
-- `ALLOWED_GITHUB_ORG` or `ALLOWED_GITHUB_TEAM`: who can sign in. The organization's login, or a team written as `<org>/<team-slug>`. With neither set, nobody can sign in.
+- `ALLOWED_GITHUB_ORG` or `ALLOWED_GITHUB_TEAM`: who can sign in. The organization's login, or a team written as `<org>/<team-slug>`. With neither set, nobody can sign in. Membership is checked at sign-in, which lasts a week. When someone leaves, remove them on GitHub, then sign them out in Settings, under Signed-in users.
 - `ADMIN_GITHUB_LOGIN`: the GitHub login that becomes the first admin at sign-in. It does nothing once an admin exists, and you can unset it then.
 - `TIME_ZONE`: the time zone that days and times are shown and counted in, for example `Europe/Rome`. The default is `UTC`. The app does not start with a name it does not know.
 

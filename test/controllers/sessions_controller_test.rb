@@ -109,10 +109,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest # rubocop:disable
     assert_select '.notice', count: 1
   end
 
-  test 'a session older than two weeks is signed out' do
+  test 'a session older than one week is signed out' do
     sign_in_as users(:alice)
 
-    travel 2.weeks + 1.minute
+    travel 1.week + 1.minute
 
     assert_signed_out
   end
