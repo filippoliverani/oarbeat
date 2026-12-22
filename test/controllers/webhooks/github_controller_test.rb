@@ -4,7 +4,7 @@ require 'test_helper'
 
 module Webhooks
   class GithubControllerTest < ActionDispatch::IntegrationTest
-    SECRET = 'whsec_github'
+    SECRET = 'whsec_github_shared'
 
     test 'a correctly signed delivery is stored and answered with 202' do
       connect_github

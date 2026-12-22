@@ -4,7 +4,7 @@ require 'test_helper'
 
 module Webhooks
   class HerokuControllerTest < ActionDispatch::IntegrationTest
-    SECRET = 'whsec_heroku'
+    SECRET = 'whsec_heroku_shared'
 
     test 'a release signed with the base64 HMAC is accepted with 202' do
       connect_heroku

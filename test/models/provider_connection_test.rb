@@ -16,10 +16,11 @@ class ProviderConnectionTest < ActiveSupport::TestCase
   test 'a blank credential field keeps the stored value' do
     connection = ProviderConnection.create!(provider: 'github', credentials: { 'api_token' => 'ghp_secret_token' })
 
-    connection.assign_credentials('api_token' => '', 'webhook_secret' => 'whsec_new')
+    connection.assign_credentials('api_token' => '', 'webhook_secret' => 'whsec_new_shared')
     connection.save!
 
-    assert_equal({ 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_new' }, connection.reload.credentials)
+    assert_equal({ 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_new_shared' },
+                 connection.reload.credentials)
   end
 
   test 'writing the default Datadog site into an empty field keeps the saved keys' do

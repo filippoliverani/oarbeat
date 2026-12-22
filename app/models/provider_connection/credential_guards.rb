@@ -12,9 +12,11 @@ class ProviderConnection
     JIRA_SITE_URL = %r{\Ahttps://[a-z0-9-]+\.atlassian\.net/?\z}i
 
     WEBHOOK_CREDENTIALS = %w[webhook_secret webhook_token].freeze
+    SHORTEST_WEBHOOK_CREDENTIAL = 16
 
     included do
       validate :host_belongs_to_provider, if: :settings_changed?
+      validate :new_webhook_credentials_are_long_enough, if: :credentials_changed?
     end
 
     def host_error
@@ -57,6 +59,15 @@ class ProviderConnection
     def host_belongs_to_provider
       key = HOST_SETTINGS[provider]
       errors.add(key, host_error) if key && setting(key) && host_error
+    end
+
+    def new_webhook_credentials_are_long_enough
+      WEBHOOK_CREDENTIALS.each do |key|
+        value = credential(key)
+        next if value.blank? || value == credentials_in_database[key] || value.length >= SHORTEST_WEBHOOK_CREDENTIAL
+
+        errors.add(key, "Use at least #{SHORTEST_WEBHOOK_CREDENTIAL} characters")
+      end
     end
   end
 end

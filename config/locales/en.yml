@@ -114,23 +114,25 @@ en:
           pr_size_loc_threshold: "In lines changed."
           excluded_logins: "Comma-separated GitHub logins. Their reviews don't count toward review time or review rounds. Bots are always left out."
           api_token: "A personal access token that can read the repositories, their pull requests and their check runs and commit statuses."
-          webhook_secret: "The secret entered on the webhook in GitHub."
+          webhook_secret: "The secret entered on the webhook in GitHub. At least 16 characters."
         heroku:
           app_name: "Required. Comma-separated Heroku apps that serve production, for example acme-shop-production. With several repositories, write each as app=owner/name."
           api_token: "A Heroku API key that can read the releases of every app."
-          webhook_secret: "The secret entered on the webhook in Heroku."
+          webhook_secret: "The secret entered on the webhook in Heroku. At least 16 characters."
         datadog:
           site: "One of Datadog's own sites, for example datadoghq.eu. Leave empty for datadoghq.com. Changing it clears the saved keys unless you enter new ones."
+          webhook_token: "A secret you choose. Datadog sends it in the X-Oarbeat-Token header. At least 16 characters."
         jira:
           site_url: "Your atlassian.net address, for example https://acme.atlassian.net. Changing it clears the saved email and API token unless you enter new ones."
+          webhook_secret: "The secret entered on the webhook in Jira. At least 16 characters."
           in_progress_statuses: "Issues in these statuses are listed on In progress, and the first move into one starts coding time."
           stale_after_days: "An issue in progress with no PR activity for this many days is marked on In progress. Leave empty for 5."
         qlty:
           branch: "Reports for other branches are ignored. Leave empty for main."
-          webhook_token: "A secret you choose. CI sends it in the X-Oarbeat-Token header."
+          webhook_token: "A secret you choose. CI sends it in the X-Oarbeat-Token header. At least 16 characters."
         deploys:
           production_environment: "Deploys to other environments are stored and ignored. Leave empty for production."
-          webhook_secret: "The secret your CI signs each deploy with."
+          webhook_secret: "The secret your CI signs each deploy with. At least 16 characters."
       fields:
         api_token: "API token"
         webhook_secret: "Webhook secret"

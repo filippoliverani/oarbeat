@@ -4,7 +4,7 @@ require 'test_helper'
 
 module Webhooks
   class DatadogControllerTest < ActionDispatch::IntegrationTest
-    TOKEN = 'dd-shared-token'
+    TOKEN = 'datadog-shared-token'
 
     test 'a delivery with the shared token is accepted' do
       connect_datadog

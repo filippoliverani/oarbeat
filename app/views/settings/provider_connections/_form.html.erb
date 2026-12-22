@@ -36,9 +36,15 @@
         <% saved = connection.credential(key).present? %>
         <% hint = t("settings.provider_connections.hints.#{provider}.#{key}", default: "") %>
         <% hint_id = "#{provider}_#{key}_hint" %>
+        <% error = connection.errors.messages_for(key).to_sentence.presence %>
+        <% error_id = "#{provider}_#{key}_error" if error %>
         <div class="flex flex-col gap-1">
           <%= fields.label key, t("settings.provider_connections.fields.#{key}") %>
-          <%= fields.password_field key, class: "field", autocomplete: "new-password", aria: { describedby: hint_id } %>
+          <%= fields.password_field key, class: "field", autocomplete: "new-password", autofocus: error.present?,
+                aria: { invalid: error.present? || nil, describedby: [error_id, hint_id].compact.join(" ") } %>
+          <% if error %>
+            <p id="<%= error_id %>" class="text-sm text-critical-text"><%= error %></p>
+          <% end %>
           <p id="<%= hint_id %>" class="text-sm text-ink-muted">
             <%= hint %>
             <% if (ending = connection.credential_ending(key)) %>

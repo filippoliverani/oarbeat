@@ -10,13 +10,13 @@ module Settings
       patch settings_provider_connection_path('github'), params: {
         provider_connection: {
           enabled: '1',
-          credentials: { api_token: 'ghp_secret_token', webhook_secret: 'whsec_secret' },
+          credentials: { api_token: 'ghp_secret_token', webhook_secret: 'whsec_secret_shared' },
           settings: { repo: 'acme/shop' }
         }
       }
       get edit_settings_provider_connection_path('github')
 
-      assert_equal({ 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_secret' },
+      assert_equal({ 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_secret_shared' },
                    ProviderConnection.find_by!(provider: 'github').credentials)
       assert_response :success
       assert_no_match(/ghp_secret_token|whsec_secret/, response.body)
@@ -25,7 +25,8 @@ module Settings
     test 'the edit form names a saved key by its last four characters and a saved secret not at all' do
       sign_in
       ProviderConnection.create!(provider: 'github', enabled: true, settings: { repo: 'acme/shop' },
-                                 credentials: { 'api_token' => 'ghp_secret_token', 'webhook_secret' => 'whsec_secret' })
+                                 credentials: { 'api_token' => 'ghp_secret_token',
+                                                'webhook_secret' => 'whsec_secret_shared' })
 
       get edit_settings_provider_connection_path('github')
 
@@ -255,6 +256,40 @@ module Settings
       assert_select '#datadog_site_error'
     end
 
+    test 'a webhook secret under 16 characters is refused with the reason at its field' do
+      sign_in
+      connect_github
+
+      patch settings_provider_connection_path('github'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_token: '', webhook_secret: 'fifteen-chars-x' },
+          settings: { repo: 'acme/shop' }
+        }
+      }
+
+      assert_equal [422, nil],
+                   [response.status, ProviderConnection.find_by!(provider: 'github').credential('webhook_secret')]
+      assert_select '#github_webhook_secret_error', 'Use at least 16 characters'
+      assert_no_match(/fifteen-chars-x/, response.body)
+    end
+
+    test 'a short webhook secret saved before the minimum does not block saving other settings' do
+      sign_in
+      connection = connect_github
+      connection.credentials = connection.credentials.merge('webhook_secret' => 'short')
+      connection.save!(validate: false)
+
+      patch settings_provider_connection_path('github'), params: {
+        provider_connection: {
+          enabled: '1', credentials: { api_token: 'ghp_other_token', webhook_secret: '' },
+          settings: { repo: 'acme/api' }
+        }
+      }
+
+      assert_redirected_to settings_provider_connections_path
+      assert_equal 'acme/api', connection.reload.setting('repo')
+    end
+
     test 'index offers a webhook URL only for providers that have a webhook endpoint' do
       sign_in
 
@@ -269,7 +304,8 @@ module Settings
     test 'the Qlty row shows its webhook URL and offers neither Test connection nor Sync now' do # rubocop:disable Minitest/MultipleAssertions -- the URL, the two missing buttons and one button the page can show
       sign_in
       connect_github
-      ProviderConnection.create!(provider: 'qlty', enabled: true, credentials: { 'webhook_token' => 'qlty-token' })
+      ProviderConnection.create!(provider: 'qlty', enabled: true,
+                                 credentials: { 'webhook_token' => 'qlty-shared-token' })
 
       get settings_provider_connections_path
 
