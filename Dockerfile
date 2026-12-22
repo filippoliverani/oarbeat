@@ -9,9 +9,8 @@
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
-ARG RUBY_VERSION=4.0.10
-FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
+# Make sure the image tag matches the Ruby version in .ruby-version. The digest decides which image is used.
+FROM docker.io/library/ruby:4.0.10-slim@sha256:eaecebca63205af55a09292294e4d2421c20b07ae5ee7192ae6a9c3f7aff07f5 AS base
 
 # Rails app lives here
 WORKDIR /rails
