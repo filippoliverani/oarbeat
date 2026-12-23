@@ -1,6 +1,9 @@
 # Oarbeat
 
-<img src="public/icon.png" alt="Oarbeat icon" width="128">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="app/assets/images/logo-dark.svg">
+  <img src="app/assets/images/logo.svg" alt="Oarbeat icon" width="128">
+</picture>
 
 Oarbeat shows a team how its software delivery is going. It reads pull requests from GitHub and deploys from Heroku, GitHub Deployments or a webhook that any CI can call, and it links each merged pull request to the deploy that shipped it. From there it measures how often the team deploys, how long a change takes to reach production, how often a deploy fails and where the time goes between the first commit and production.
 

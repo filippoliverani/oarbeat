@@ -1,5 +1,8 @@
 <%# locals: (size: 28, text_class: "text-md") -%>
 <span class="inline-flex items-center gap-2">
-  <%= image_tag "logo.png", alt: "", width: size, height: size, class: "shrink-0 rounded-control border border-hairline" %>
+  <picture class="shrink-0">
+    <source srcset="<%= image_path "logo-dark.svg" %>" media="(prefers-color-scheme: dark)">
+    <%= image_tag "logo.svg", alt: "", width: size, height: size %>
+  </picture>
   <span class="<%= text_class %> font-semibold">Oarbeat</span>
 </span>
