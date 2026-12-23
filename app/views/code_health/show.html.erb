@@ -14,7 +14,7 @@
   </div>
 
   <%= render "code_health/code_analysis", result: @code_analysis, previous: @previous_code_analysis,
-        annotations: @annotations, filters: @filters %>
+        annotations: @annotations, filters: @filters, listed_smells: @listed_smells %>
 
   <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
     <div class="panel p-0 lg:col-span-7">

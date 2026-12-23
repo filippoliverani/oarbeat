@@ -68,6 +68,7 @@ In progress lists the Jira issues in progress, with their PRs nested under them.
 - A page for each person with their own numbers beside the team's.
 - Event markers, the dates you add in Settings for a feature freeze or a launch, drawn as a line on every chart.
 - Attribution rules, which mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins.
+- With Qlty, the list of analysis reports and the list of smells in the latest one.
 
 ## Providers
 
@@ -239,11 +240,53 @@ Enter the site URL (for example `https://acme.atlassian.net`), the project key, 
 
 ## Connecting Qlty
 
-Qlty is optional. With it, Hotspots ranks files by lines changed times complexity, and Code health shows the smells, technical debt and complexity of the main branch over time.
+Qlty is optional. With it, Hotspots ranks files by lines changed times complexity, and Code health shows the smells, technical debt and complexity of the main branch over time. Oarbeat also lists the smells of the latest report, each with Qlty's message and a link to its lines on GitHub.
 
-The Qlty CLI runs in your CI, and Oarbeat needs no Qlty account. After each main build, CI posts one report to the webhook URL on the Qlty row. Set up the row with a webhook token you choose, leave the branch empty for `main`, and enable it. There is nothing to poll and no backfill: the data starts with the first report.
+The Qlty CLI runs in your CI, and Oarbeat needs no Qlty account. After each main build, CI posts Qlty's output to the webhook URL on the Qlty row. Set up the row with a webhook token you choose, leave the branch empty for `main`, and enable it. There is nothing to poll and no backfill: the data starts with the first report.
 
-The report is JSON, version 1:
+### Sending the analysis from CI
+
+The repository needs the Qlty CLI, which you install as the [Qlty docs](https://qlty.sh/docs) describe, and a `.qlty/qlty.toml`, which `qlty init` writes. In GitHub Actions, add this step to the main build, with the address of your Oarbeat and the webhook token saved as repository secrets:
+
+```yaml
+- name: Send the Qlty analysis to Oarbeat
+  if: github.ref == 'refs/heads/main'
+  continue-on-error: true
+  env:
+    OARBEAT_URL: ${{ secrets.OARBEAT_URL }}
+    OARBEAT_TOKEN: ${{ secrets.OARBEAT_TOKEN }}
+  run: |
+    qlty metrics --all --json --quiet > metrics.json
+    qlty smells --all --json --quiet > smells.json
+    curl --fail-with-body "$OARBEAT_URL/webhooks/qlty" \
+      -H "X-Oarbeat-Token: $OARBEAT_TOKEN" \
+      --form-string "repository=$GITHUB_REPOSITORY" \
+      --form-string "commit_sha=$GITHUB_SHA" \
+      --form-string "branch=$GITHUB_REF_NAME" \
+      --form-string "analyzed_at=$(git show -s --format=%cI HEAD)" \
+      -F "metrics=@metrics.json" \
+      -F "smells=@smells.json"
+```
+
+- Another CI runs the same three commands and fills `repository`, `commit_sha` and `branch` from its own variables. All four fields and both files are required.
+- `repository` is the GitHub full name and must match one of the repositories on the GitHub connection, in any letter case. A report for another repository or another branch is stored and ignored.
+- `analyzed_at` is the commit's date, so reports that arrive out of order still leave the newest commit's files and smells in place.
+- `continue-on-error` keeps a failed post from failing the build.
+- Oarbeat reads each file's cognitive complexity and lines of code from the metrics file. From the smells file it keeps, for each smell, the rule, the kind, the file, the line numbers, the effort minutes and Qlty's message.
+- A message can name a function or a class from your code, as in "Function with high complexity (count = 42): call". Everyone who can sign in to your Oarbeat sees the messages on the smells page.
+- The smells file also carries snippets of the code around each smell. Oarbeat discards them and stores no snippet.
+- The smells page links each smell to its lines on GitHub at the report's commit, so a reader sees the code itself only with access to the repository there. The page lists only the latest report of each repository. The lists of older reports stay in the stored events, which are deleted after 90 days once processed. An event that fails stays stored.
+
+Oarbeat answers with one of four status codes:
+
+- `202`: the report is stored. A report repeated for the same repository and commit is ignored.
+- `401`: the token is wrong or missing.
+- `400`: the body is neither JSON nor a form with both files, a file is not Qlty's JSON, a form has no `branch`, or `repository`, `commit_sha` or `analyzed_at` is missing or unreadable.
+- `404`: the Qlty connection is missing or turned off.
+
+### Building the report yourself
+
+A CI that already processes Qlty's output can post the report as JSON, version 1. This report carries counts only, so Oarbeat shows the tiles and Hotspots for it and lists no smells.
 
 ```json
 {
@@ -259,17 +302,9 @@ The report is JSON, version 1:
 }
 ```
 
-- `repository` is the GitHub full name and must match one of the repositories on the GitHub connection, in any letter case. A report for another repository or another branch is stored and ignored.
 - `complexity` is the file's cognitive complexity, `lines` its lines of code, `smells` the number of Qlty smells in it and `debt_minutes` the sum of their effort minutes. A file with smells and no metrics has `complexity` and `lines` set to `null`.
-- A smell counts once, in the file of its first location: a duplication across three files adds 1 to one file's `smells`, not 3.
+- Each smell counts once, in the file of its `location.path`. Qlty reports a duplication once for each place it appears.
 - `duplication_smells` is the number of duplication smells across the repository. They are included in the files' `smells`, so it is never more than their sum. A report with more is stored and fails processing.
-
-Oarbeat answers with one of four status codes:
-
-- `202`: the report is stored. A report repeated for the same repository and commit is ignored.
-- `401`: the token is wrong or missing.
-- `400`: the body is not JSON, or `repository`, `commit_sha` or `analyzed_at` is missing or unreadable.
-- `404`: the Qlty connection is missing or turned off.
 
 A 202 means stored, not read: a report Oarbeat cannot read stays stored as a failed event.
 
@@ -401,6 +436,7 @@ Some data only exists from the version that started collecting it. "Reprocess al
 - Jira status history: issues stored before status history existed have none. Press "Reprocess all events" on the Jira row to fill it from the stored history, without any request to Jira.
 - Hotspots on open pull requests: open pull requests stored before their files were fetched show "No file data yet" on In progress until their next push. Run the GitHub backfill again to fetch them now.
 - 14-day churn and PR labels: pull requests stored before these existed have neither. Run the GitHub backfill again to fetch their file stats, and press "Reprocess all events" on the GitHub row to fill their labels and classify them with your attribution rules.
+- Smells list: a CI that posts the report as JSON sends counts only, so Oarbeat lists no smells for it. Send Qlty's own files instead, with the step in [Sending the analysis from CI](#sending-the-analysis-from-ci).
 
 ## Contributing
 

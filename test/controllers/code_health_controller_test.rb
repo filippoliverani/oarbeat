@@ -336,6 +336,33 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
                  css_select('#code-analysis p').map(&:text).grep(/on prior/)
   end
 
+  test 'the Smells tile links to the listed smells of the latest report, ' \
+       'and has no such link when the report lists none' do
+    connect_qlty
+    run = analysis_report(Time.utc(2026, 12, 8), smells: 3)
+    get code_health_path
+    links_with_no_list = css_select('#tile-smells a[href^="/smells"]').size
+
+    list_smells(run, 'app/models/user.rb', count: 3)
+    get code_health_path
+
+    assert_equal 0, links_with_no_list
+    assert_select '#tile-smells a[href=?]', '/smells?range=30d', text: 'See 3 smells from the latest report'
+  end
+
+  test "a hotspot's smell count links to that file's smells when its repository's report lists them" do
+    analyzed_hotspots('app/services/checkout.rb' => [149, 3, 2075])
+    get code_health_path
+    links_with_no_list = css_select('#hotspots td[data-label=Smells] a').size
+
+    list_smells(CodeAnalysisRun.sole, 'app/services/checkout.rb', count: 3)
+    get code_health_path
+
+    assert_equal 0, links_with_no_list
+    assert_select '#hotspots td[data-label=Smells] a[href=?]',
+                  '/smells?path=app%2Fservices%2Fcheckout.rb&range=30d&repository=acme%2Fshop', text: '3'
+  end
+
   private
 
   def connect_qlty
@@ -351,6 +378,13 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
                             smells_count: smells, duplication_smells_count: totals.fetch(:duplication_smells, 0),
                             debt_minutes: totals.fetch(:debt_minutes, 0), complexity: totals.fetch(:complexity, 0),
                             lines: totals.fetch(:lines, 1000))
+  end
+
+  def list_smells(run, path, count:)
+    count.times do
+      CodeSmell.create!(code_analysis_run: run, path:, start_line: 1, end_line: 9, rule: 'function-complexity',
+                        category: 'structure', debt_minutes: 5, message: 'Function with high complexity')
+    end
   end
 
   def analyzed_hotspots(files)

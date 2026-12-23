@@ -14,6 +14,7 @@
                           unit:, days: filters.days),
       evidence_path: (code_analysis_runs_path(filters.to_query.except(:attribution)) if result.count.positive?),
       evidence_label: "See #{pluralize(result.count, "report")}",
+      more_evidence: local_assigns[:more_evidence],
       note: ("Not filtered by attribution: Qlty measures the whole codebase." if filters.attribution),
       connect_message: "Connect Qlty to see #{label.downcase}.",
       empty_message: "No analysis reports yet. One arrives after each main build."

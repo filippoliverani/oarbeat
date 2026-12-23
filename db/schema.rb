@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -58,6 +58,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_110000) do
     t.datetime "updated_at", null: false
     t.index ["repository", "analyzed_at"], name: "index_code_analysis_runs_on_repository_and_analyzed_at"
     t.index ["repository", "commit_sha"], name: "index_code_analysis_runs_on_repository_and_commit_sha", unique: true
+  end
+
+  create_table "code_smells", force: :cascade do |t|
+    t.bigint "code_analysis_run_id", null: false
+    t.string "path", null: false
+    t.integer "start_line", null: false
+    t.integer "end_line", null: false
+    t.string "rule", null: false
+    t.string "category", null: false
+    t.integer "debt_minutes", null: false
+    t.text "message", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code_analysis_run_id"], name: "index_code_smells_on_code_analysis_run_id"
   end
 
   create_table "commit_checks", force: :cascade do |t|
@@ -443,6 +457,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_110000) do
     t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'steward'::character varying]::text[])", name: "users_role_check"
   end
 
+  add_foreign_key "code_smells", "code_analysis_runs", on_delete: :cascade
   add_foreign_key "commits", "deployments"
   add_foreign_key "commits", "pull_requests"
   add_foreign_key "incidents", "deployments"

@@ -1,25 +1,28 @@
+<% show_range = local_assigns.fetch(:range, true) %>
 <%= form_with url:, method: :get, class: "flex flex-col gap-3",
       data: { turbo_frame: "dashboard", turbo_action: "advance", controller: "autosubmit", action: "change->autosubmit#submit" } do |form| %>
   <% local_assigns.fetch(:carry, {}).each do |name, value| %>
     <%= hidden_field_tag name, value, id: nil %>
   <% end %>
   <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-    <div class="segmented flex-wrap" role="radiogroup" aria-label="Range">
-      <% [["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["quarter", "Quarter"], ["custom", "Custom"]].each do |value, label| %>
-        <label><%= form.radio_button :range, value, checked: filters.preset == value %><%= label %></label>
-      <% end %>
-    </div>
+    <% if show_range %>
+      <div class="segmented flex-wrap" role="radiogroup" aria-label="Range">
+        <% [["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["quarter", "Quarter"], ["custom", "Custom"]].each do |value, label| %>
+          <label><%= form.radio_button :range, value, checked: filters.preset == value %><%= label %></label>
+        <% end %>
+      </div>
 
-    <div class="flex flex-wrap items-end gap-3" <%= "hidden" unless filters.preset == "custom" %>>
-      <div class="flex flex-col gap-1">
-        <%= form.label :start_date, "From", class: "text-sm text-ink-muted" %>
-        <%= form.date_field :start_date, value: filters.start_date, max: Date.current, class: "field w-auto tabular" %>
+      <div class="flex flex-wrap items-end gap-3" <%= "hidden" unless filters.preset == "custom" %>>
+        <div class="flex flex-col gap-1">
+          <%= form.label :start_date, "From", class: "text-sm text-ink-muted" %>
+          <%= form.date_field :start_date, value: filters.start_date, max: Date.current, class: "field w-auto tabular" %>
+        </div>
+        <div class="flex flex-col gap-1">
+          <%= form.label :end_date, "To", class: "text-sm text-ink-muted" %>
+          <%= form.date_field :end_date, value: filters.end_date, max: Date.current, class: "field w-auto tabular" %>
+        </div>
       </div>
-      <div class="flex flex-col gap-1">
-        <%= form.label :end_date, "To", class: "text-sm text-ink-muted" %>
-        <%= form.date_field :end_date, value: filters.end_date, max: Date.current, class: "field w-auto tabular" %>
-      </div>
-    </div>
+    <% end %>
 
     <% if ProviderConnection.tracked_repositories.many? %>
       <div class="flex flex-col gap-1">
@@ -42,7 +45,9 @@
   </div>
 
   <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-    <span class="tabular"><%= date_range(filters.start_date, filters.end_date) %><% if local_assigns.fetch(:comparison, true) %>, compared with <%= date_range(filters.previous.start_date, filters.previous.end_date) %><% end %>.</span>
+    <% if show_range %>
+      <span class="tabular"><%= date_range(filters.start_date, filters.end_date) %><% if local_assigns.fetch(:comparison, true) %>, compared with <%= date_range(filters.previous.start_date, filters.previous.end_date) %><% end %>.</span>
+    <% end %>
     <%= render "shared/freshness", providers: local_assigns.fetch(:providers) { %w[github] | ProviderConnection.deploy_sources } %>
   </p>
 <% end %>

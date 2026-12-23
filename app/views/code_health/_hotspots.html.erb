@@ -101,7 +101,14 @@
             <% if analyzed %>
               <% if row.analyzed? %>
                 <td data-label="Complexity" class="tabular lg:text-end"><%= row.complexity ? number_with_delimiter(row.complexity) : "None" %></td>
-                <td data-label="Smells" class="tabular lg:text-end"><%= number_with_delimiter(row.smells) %></td>
+                <td data-label="Smells" class="tabular lg:text-end">
+                  <% if row.smells.positive? && smells_listed?(row.repository) %>
+                    <%= link_to number_with_delimiter(row.smells), code_smells_path(filters.to_query.merge(repository: row.repository, path: row.path)),
+                          class: "text-accent underline underline-offset-2", aria: { label: "See #{pluralize(row.smells, "smell")} in #{row.path}" } %>
+                  <% else %>
+                    <%= number_with_delimiter(row.smells) %>
+                  <% end %>
+                </td>
                 <% debt = "#{number_with_delimiter(row.debt_minutes)} #{"minute".pluralize(row.debt_minutes)} of technical debt" %>
                 <td data-label="Rating" class="max-lg:col-span-2 lg:text-center">
                   <span class="inline-block min-w-6 rounded-control border border-hairline px-1 text-center text-ink"

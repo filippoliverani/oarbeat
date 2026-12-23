@@ -34,7 +34,10 @@ module Providers
         ApplicationRecord.transaction do
           connection.lock!
           upsert_run(payload, files, repository:, analyzed_at:)
-          replace_files(files, repository) if analyzed_at >= CodeAnalysisRun.where(repository:).latest_analyzed_at
+          next unless analyzed_at >= CodeAnalysisRun.where(repository:).latest_analyzed_at
+
+          replace_files(files, repository)
+          replace_smells(payload.fetch('smells', []), repository:, commit_sha: payload.fetch('commit_sha'))
         end
       end
 
@@ -67,10 +70,27 @@ module Providers
         end
       end
 
+      def replace_smells(smells, repository:, commit_sha:)
+        runs = CodeAnalysisRun.where(repository:)
+        CodeSmell.where(code_analysis_run_id: runs.select(:id)).delete_all
+        run_id = runs.where(commit_sha:).pick(:id)
+        smells.each_slice(ROWS_PER_INSERT) do |slice|
+          CodeSmell.insert_all(slice.map { code_smell(it, run_id) }) # rubocop:disable Rails/SkipsModelValidations -- a whole snapshot in slices of 1,000
+        end
+      end
+
       def analyzed_file(file, repository)
         {
           repository:, path: file.fetch('path'), complexity: file['complexity'], lines: file['lines'],
           smells: file.fetch('smells'), debt_minutes: file.fetch('debt_minutes')
+        }
+      end
+
+      def code_smell(smell, run_id)
+        {
+          code_analysis_run_id: run_id, path: smell.fetch('path'), start_line: smell.fetch('start_line'),
+          end_line: smell.fetch('end_line'), rule: smell.fetch('rule'), category: smell.fetch('category'),
+          debt_minutes: smell.fetch('debt_minutes'), message: smell.fetch('message')
         }
       end
     end

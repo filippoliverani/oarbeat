@@ -10,6 +10,15 @@ module EvidenceHelper
     "https://github.com/#{repository}/commit/#{sha}"
   end
 
+  def github_blob_url(repository, sha, path, lines)
+    escaped = path.split('/').map { ERB::Util.url_encode(it) }.join('/')
+    "https://github.com/#{repository}/blob/#{sha}/#{escaped}#L#{lines.begin}-L#{lines.end}"
+  end
+
+  def smells_listed?(repository)
+    (@smell_repositories ||= CodeSmell.repositories.to_set).include?(repository)
+  end
+
   def link_to_pull_request(pull_request)
     link_to "#{short_repository_name(pull_request.repository)}##{pull_request.number} #{pull_request.title}",
             github_pull_request_url(pull_request), class: 'text-accent underline underline-offset-2'

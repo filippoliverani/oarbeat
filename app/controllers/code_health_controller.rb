@@ -18,6 +18,7 @@ class CodeHealthController < ApplicationController
     @code_analysis, @previous_code_analysis = both_periods do |filters|
       Metrics::CodeAnalysisTotals.new(**filters.query_args).call(granularity: @filters.granularity)
     end
+    @listed_smells = CodeSmell.listed(@filters.repository).count
   end
 
   def load_attribution

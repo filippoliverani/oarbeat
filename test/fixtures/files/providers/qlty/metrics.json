@@ -1,0 +1,12 @@
+{
+  "invocations": [],
+  "issues": [],
+  "messages": [],
+  "metadata": {},
+  "stats": [
+    { "name": "user.rb", "fullyQualifiedName": "app/models/user.rb", "path": "app/models/user.rb", "kind": "COMPONENT_TYPE_FILE", "language": "LANGUAGE_RUBY", "files": 1, "classes": 1, "functions": 9, "fields": 0, "lines": 214, "codeLines": 180, "commentLines": 4, "blankLines": 30, "complexity": 22, "cyclomatic": 14, "lcom4": 1 },
+    { "name": "checkout.rb", "fullyQualifiedName": "app/services/checkout.rb", "path": "app/services/checkout.rb", "kind": "COMPONENT_TYPE_FILE", "language": "LANGUAGE_RUBY", "files": 1, "classes": 1, "functions": 31, "fields": 0, "lines": 702, "codeLines": 620, "commentLines": 12, "blankLines": 70, "complexity": 149, "cyclomatic": 88, "lcom4": 3 },
+    { "name": "cart.js", "fullyQualifiedName": "app/javascript/cart.js", "path": "app/javascript/cart.js", "kind": "COMPONENT_TYPE_FILE", "language": "LANGUAGE_JAVASCRIPT", "files": 1, "classes": 0, "functions": 6, "fields": 0, "lines": 90, "codeLines": 75, "commentLines": 3, "blankLines": 12, "complexity": 9, "cyclomatic": 8, "lcom4": 0 },
+    { "name": "app", "fullyQualifiedName": "app", "path": "app", "kind": "COMPONENT_TYPE_DIRECTORY", "files": 3, "classes": 2, "functions": 46, "fields": 0, "lines": 1006, "codeLines": 875, "commentLines": 19, "blankLines": 112, "complexity": 180, "cyclomatic": 110, "lcom4": 4 }
+  ]
+}
