@@ -18,6 +18,8 @@ You host it yourself, for one team and one or more repositories. People sign in 
 
 Every number comes with the sample it was computed from and a link to the deploys, pull requests or issues behind it. Change is stated in words against the previous period of the same length ("18% faster", "Same as prior"), with no red and green and no leaderboards. A number from fewer than 5 records is greyed out and says so.
 
+The home page says what Oarbeat is to a signed-out visitor. Once you sign in, it shows the beat strip, the four DORA metrics and a link to every page.
+
 Every page filters by date range (7, 30 or 90 days, the quarter or custom dates), and the pages about pull requests also filter by attribution. With more than one repository, they filter by repository too. The filters live in the URL, so a link opens the same view. Under the filters, a line says when each provider last synced, or its last sync error.
 
 ### Delivery
@@ -92,7 +94,14 @@ Every webhook delivery and every polled record is stored as an event first, then
 
 ## Running it locally
 
-Create a GitHub OAuth app with the callback URL `http://localhost:3000/auth/github/callback`, then export its client ID and secret, the organization whose members can sign in, and your own GitHub login, which makes you the first admin:
+Clone the repository:
+
+```sh
+git clone https://github.com/filippoliverani/oarbeat.git
+cd oarbeat
+```
+
+Create a GitHub OAuth app with the callback URL `http://localhost:3000/auth/github/callback`. Then export four values: its client ID, its secret, the organization whose members can sign in, and your own GitHub login, which makes you the first admin.
 
 ```sh
 export GITHUB_CLIENT_ID=...
@@ -201,7 +210,14 @@ export DEPLOY_ID=$(date +%s) GITHUB_REPOSITORY=acme/shop GITHUB_SHA=$(git rev-pa
 fly deploy && sh tell-oarbeat.sh
 ```
 
-Oarbeat answers 202 when the deploy is stored (a repeat of the same deploy and status is ignored), 401 for a wrong or missing signature, 400 when the body is not JSON or a required field is missing or `deployed_at` is unreadable, and 404 when the connection is missing or turned off. A 202 means stored, not read. A deploy with a short commit SHA, a `status` or `version` other than those above, or a repository Oarbeat does not track stays stored as a failed event on the row.
+Oarbeat answers with one of four status codes:
+
+- `202`: the deploy is stored. A repeat of the same deploy and status is ignored.
+- `401`: the signature is wrong or missing.
+- `400`: the body is not JSON, a required field is missing or `deployed_at` is unreadable.
+- `404`: the connection is missing or turned off.
+
+A 202 means stored, not read. A deploy with a short commit SHA, a `status` or `version` other than those above, or a repository Oarbeat does not track stays stored as a failed event on the row.
 
 ### When a deploy shows its pull requests
 
@@ -248,7 +264,14 @@ The report is JSON, version 1:
 - A smell counts once, in the file of its first location: a duplication across three files adds 1 to one file's `smells`, not 3.
 - `duplication_smells` is the number of duplication smells across the repository. They are included in the files' `smells`, so it is never more than their sum. A report with more is stored and fails processing.
 
-Oarbeat answers 202 when the report is stored (a report repeated for the same repository and commit is ignored), 401 for a wrong or missing token, 400 when the body is not JSON or `repository`, `commit_sha` or `analyzed_at` is missing or unreadable, and 404 when the Qlty connection is missing or turned off. A 202 means stored, not read: a report Oarbeat cannot read stays stored as a failed event.
+Oarbeat answers with one of four status codes:
+
+- `202`: the report is stored. A report repeated for the same repository and commit is ignored.
+- `401`: the token is wrong or missing.
+- `400`: the body is not JSON, or `repository`, `commit_sha` or `analyzed_at` is missing or unreadable.
+- `404`: the Qlty connection is missing or turned off.
+
+A 202 means stored, not read: a report Oarbeat cannot read stays stored as a failed event.
 
 ```sh
 curl -X POST "$OARBEAT_URL/webhooks/qlty" \
@@ -382,6 +405,8 @@ Some data only exists from the version that started collecting it. "Reprocess al
 ## Contributing
 
 Run `bin/ci` before you open a pull request. It runs RuboCop, the security scans and the tests, and it passes only when every step does. `AGENTS.md` describes how the code is laid out and the rules it follows, such as storing every provider payload as an event before reading it.
+
+To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 
 ## License
 
