@@ -6,15 +6,19 @@ class CodeHealthController < ApplicationController
     @threshold = ProviderConnection.pr_size_threshold
     @pr_size, @previous_pr_size = both_periods { Metrics::PrSize.new(**it.query_args).call(threshold: @threshold) }
     @churn, @previous_churn = both_periods { Metrics::CodeChurn.new(**it.query_args).call }
-    @code_analysis, @previous_code_analysis = both_periods do |filters|
-      Metrics::CodeAnalysisTotals.new(**filters.query_args).call(granularity: @filters.granularity)
-    end
+    load_code_analysis
     load_attribution
     @hotspots = Metrics::Hotspots.new(**@filters.query_args).call
     @annotations = Annotation.in_range(@filters.date_range).load
   end
 
   private
+
+  def load_code_analysis
+    @code_analysis, @previous_code_analysis = both_periods do |filters|
+      Metrics::CodeAnalysisTotals.new(**filters.query_args).call(granularity: @filters.granularity)
+    end
+  end
 
   def load_attribution
     @attribution = Metrics::AttributionShare.new(**@filters.query_args).call(granularity: @filters.granularity)

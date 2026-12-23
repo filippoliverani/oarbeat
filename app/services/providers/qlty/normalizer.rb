@@ -6,7 +6,7 @@ module Providers
       class UnsupportedVersion < StandardError; end
       class InconsistentSmells < StandardError; end
 
-      FILES_PER_INSERT = 1_000
+      ROWS_PER_INSERT = 1_000
 
       handle 'report', with: :report
 
@@ -62,7 +62,7 @@ module Providers
 
       def replace_files(files, repository)
         AnalyzedFile.where(repository:).delete_all
-        files.each_slice(FILES_PER_INSERT) do |slice|
+        files.each_slice(ROWS_PER_INSERT) do |slice|
           AnalyzedFile.insert_all(slice.map { analyzed_file(it, repository) }) # rubocop:disable Rails/SkipsModelValidations -- a whole snapshot in slices of 1,000
         end
       end

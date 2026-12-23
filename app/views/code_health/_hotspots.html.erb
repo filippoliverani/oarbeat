@@ -70,9 +70,8 @@
       </thead>
       <tbody>
         <% result.rows.each do |row| %>
-          <% directory, file = File.split(row.path) %>
           <tr class="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-4">
-            <td class="font-mono wrap-anywhere max-lg:col-span-2"><% if (repository = short_repository_name(row.repository)) %><span class="text-ink-muted"><%= repository %>:<wbr></span><% end %><% unless directory == "." %><span class="text-ink-muted"><% directory.split("/").each do |part| %><%= part %>/<wbr><% end %></span><% end %><%= file %></td>
+            <%= render "shared/file_path_cell", repository: row.repository, path: row.path, class: "max-lg:col-span-2" %>
             <% if analyzed %>
               <td data-label="Rank">
                 <span class="inline-flex items-center gap-2">
