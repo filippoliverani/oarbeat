@@ -36,8 +36,4 @@ class ApplicationController < ActionController::Base
   def require_contributor_metrics
     head :not_found unless contributor_metrics?
   end
-
-  def require_steward
-    head :forbidden unless contributor_metrics?
-  end
 end

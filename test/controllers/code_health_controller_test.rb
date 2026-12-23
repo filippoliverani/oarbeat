@@ -34,7 +34,7 @@ class CodeHealthControllerTest < ActionDispatch::IntegrationTest # rubocop:disab
 
   test 'the Code health page shows the add-a-rule notice in place of the chart when no rules exist' do
     travel_to Time.utc(2026, 12, 9, 12)
-    sign_in_as_steward(admin: true)
+    sign_in_as_admin
     ProviderConnection.create!(provider: 'github', enabled: true, last_synced_at: 5.minutes.ago)
     merged_pull_request(1, loc: 40)
 

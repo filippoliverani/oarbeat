@@ -19,10 +19,8 @@
   <% end %>
 </section>
 
-<% if contributor_metrics? %>
-  <section class="panel mt-6" aria-labelledby="add-rule-title">
-    <h2 id="add-rule-title" class="mb-4 text-md font-semibold">Add rule</h2>
+<section class="panel mt-6" aria-labelledby="add-rule-title">
+  <h2 id="add-rule-title" class="mb-4 text-md font-semibold">Add rule</h2>
 
-    <%= render "form", rule: @new_rule %>
-  </section>
-<% end %>
+  <%= render "form", rule: @new_rule %>
+</section>

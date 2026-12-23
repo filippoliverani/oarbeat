@@ -4,7 +4,6 @@ module Settings
   class AttributionRulesController < BaseController
     PREVIEW_SIZE = 200
 
-    before_action :require_steward, only: %i[create update destroy move]
     before_action :set_rule, only: %i[update destroy move]
 
     def index
