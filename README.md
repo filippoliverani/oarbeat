@@ -16,7 +16,7 @@ You host it yourself, for one team and one or more repositories. People sign in 
 
 ## What it shows
 
-Every number comes with the sample it was computed from, and most of them link to the deploys, pull requests or issues behind them. Change is stated in words against the previous period of the same length ("18% faster", "Same as prior"), with no red and green and no leaderboards. A number from fewer than 5 records is greyed out and says so.
+Every number comes with the sample it was computed from, and most of them link to the deploys, pull requests or issues behind them. Change is stated in words against the previous period of the same length ("18% faster", "Same as prior"), with no red and green. A number from fewer than 5 records is grayed out and says so.
 
 The home page says what Oarbeat is to a signed-out visitor. Once you sign in, it shows the beat strip, the four DORA metrics and a link to every page.
 
