@@ -16,7 +16,7 @@ You host it yourself, for one team and one or more repositories. People sign in 
 
 ## What it shows
 
-Every number comes with the sample it was computed from and a link to the deploys, pull requests or issues behind it. Change is stated in words against the previous period of the same length ("18% faster", "Same as prior"), with no red and green and no leaderboards. A number from fewer than 5 records is greyed out and says so.
+Every number comes with the sample it was computed from, and most of them link to the deploys, pull requests or issues behind them. Change is stated in words against the previous period of the same length ("18% faster", "Same as prior"), with no red and green and no leaderboards. A number from fewer than 5 records is greyed out and says so.
 
 The home page says what Oarbeat is to a signed-out visitor. Once you sign in, it shows the beat strip, the four DORA metrics and a link to every page.
 
@@ -33,7 +33,7 @@ Delivery shows the four DORA metrics and the rework rate. The DORA metrics are h
   <img src="docs/screenshots/flow-light.png" alt="The Flow page: cycle time split into coding, pickup, review and deploy, with a sentence naming the longest stage, a weekly chart per stage and the PRs slowest in coding">
 </picture>
 
-Flow splits cycle time into coding, pickup, review and deploy, with a weekly chart per stage and the slowest PRs in each. It also shows time to first review, review rounds, reviewer load and the PRs waiting for a first review. Merge frequency counts merged PRs per contributor per week, with bots left out. With Jira connected, it adds the share of PRs with no issue, the issues that bounced back to a status they had already left, and the median time issues spent in each status.
+Flow splits cycle time into coding, pickup, review and deploy, with a weekly chart per stage and the slowest PRs of the longest stage. It also shows time to first review, review rounds, reviewer load and the PRs waiting for a first review. Merge frequency counts merged PRs per contributor per week, with bots left out. With Jira connected, it adds the share of PRs with no issue, the issues that bounced back to a status they had already left, and the median time issues spent in each status.
 
 ### Code health
 
@@ -64,7 +64,7 @@ In progress lists the Jira issues in progress, with their PRs nested under them.
 
 ### Behind the numbers
 
-- A pull request list and an issue list behind every number, filtered to the records it counts.
+- A pull request list and an issue list, filtered to the records a number counts.
 - A page for each person with their own numbers beside the team's.
 - Event markers, the dates you add in Settings for a feature freeze or a launch, drawn as a line on every chart.
 - Attribution rules, which mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins.
