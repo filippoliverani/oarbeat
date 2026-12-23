@@ -1,0 +1,176 @@
+---
+import { getImage } from "astro:assets";
+import BeatStrip from "../components/BeatStrip.astro";
+import Shot from "../components/Shot.astro";
+import { alts, attribution, change, deploySources, fewRecords, hosting, levels, license, pages, providers, repository, signIn } from "../../facts.mjs";
+import { rootCss } from "../../tokens.mjs";
+import "../styles/site.css";
+import appCss from "../../../app/assets/tailwind/application.css?raw";
+import condensed from "../../../app/assets/fonts/IBMPlexSansCondensed-SemiBold.woff2?url";
+import regular from "../../../app/assets/fonts/IBMPlexSans-Regular.woff2?url";
+import logo from "../../../app/assets/images/logo.svg";
+import logoDark from "../../../app/assets/images/logo-dark.svg";
+import icon from "../../../public/icon.svg?url&no-inline";
+import touchIcon from "../../../public/icon.png?url&no-inline";
+import delivery from "../../../docs/screenshots/delivery-light.png";
+
+const title = "Oarbeat: self-hosted DORA metrics with their evidence";
+const description = "Self-hosted DORA metrics for one team. Each metric shows its sample and the deploys, pull requests or incidents behind it. MIT licensed, source on GitHub.";
+const deliveryAlt = `${alts.delivery} tile with its DORA level and its weekly chart`;
+const card = await getImage({ src: delivery, width: 1200, height: 630, fit: "cover", position: "top", format: "png" });
+const cardUrl = new URL(card.src, Astro.site).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={Astro.site} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Oarbeat" />
+    <meta property="og:url" content={Astro.site} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={cardUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={deliveryAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href={icon} />
+    <link rel="apple-touch-icon" href={touchIcon} />
+    <link rel="preload" as="font" type="font/woff2" href={condensed} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={regular} crossorigin />
+    <style is:inline set:html={rootCss(appCss)}></style>
+  </head>
+  <body>
+    <header class="wrap">
+      <span class="brand">
+        <picture>
+          <source srcset={logoDark.src} media="(prefers-color-scheme: dark)" />
+          <img src={logo.src} alt="" width="28" height="28" />
+        </picture>
+        Oarbeat
+      </span>
+    </header>
+
+    <main class="wrap">
+      <section>
+        <h1>Self-hosted DORA metrics, with the evidence behind each one</h1>
+        <p>Oarbeat reads pull requests from GitHub and deploys from {deploySources}, and links each merged pull request to the deploy that shipped it. You run it on your own host, for one team.</p>
+        <div class="action">
+          <a class="btn-primary" href={repository}>View Oarbeat on GitHub</a>
+          <p class="fine">{license}. It needs one web process and a PostgreSQL database.</p>
+        </div>
+        <BeatStrip />
+        <p class="fine">The beat strip opens the Delivery page: one tick per production deploy, or one column per day past 150 deploys. This one is drawn from sample data.</p>
+      </section>
+
+      <section>
+        <h2>Check each DORA metric against its records</h2>
+        <div class="split">
+          <p>On Delivery, a link such as "See 130 deploys" under a DORA metric opens the deploys or pull requests behind it. Time to restore lists its incidents in a table.</p>
+          <ul>
+            <li>The sample sits beside the figure: "9 of 130 deploys", "median, 5 incidents".</li>
+            <li>{change}: "8% faster", "Up 7% on prior 90 days". A change is never colored red or green.</li>
+            <li>{fewRecords}.</li>
+            <li>Each DORA metric carries its DORA level ({levels}) once it rests on 5 or more records.</li>
+          </ul>
+        </div>
+        <Shot page="delivery" alt={deliveryAlt} eager />
+      </section>
+
+      <section>
+        <h2>What it shows</h2>
+        <div class="rows">
+          <div>
+            <div class="split">
+              <h3>Flow</h3>
+              <p>{pages.flow}. Each stage has a chart over time, and the longest stage lists its slowest PRs. The page also shows {pages.flowReviews}.</p>
+            </div>
+            <Shot page="flow" alt={`${alts.flow}, then each stage with its median, its number of PRs and its change`} />
+          </div>
+          <div>
+            <div class="split">
+              <h3>Code health</h3>
+              <p>{pages.codeHealth} {pages.codeHealthQlty} {pages.hotspots}.</p>
+            </div>
+            <Shot page="code-health" alt={`The Code health page: the median PR size and ${alts.codeHealth}`} />
+          </div>
+          <div>
+            <div class="split">
+              <h3>Deploys</h3>
+              <p>{pages.deploys}. A failed deploy, a rollback and a deploy made during an incident are each marked. {pages.deploy}.</p>
+            </div>
+            <Shot page="deploys" alt={`${alts.deploys}, and a rollback marked`} />
+          </div>
+          <div>
+            <div class="split">
+              <h3>In progress</h3>
+              <p>{pages.inProgress} Each PR shows how far it got and its CI result. {pages.inProgressBold}</p>
+            </div>
+            <Shot page="in-progress" alt={pages.inProgressAlt} />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Human, AI-assisted or agent</h2>
+        <p>Attribution rules {attribution.marks}. They read {attribution.sources}. You can look at agent work alone, because {attribution.filter}.</p>
+      </section>
+
+      <section>
+        <h2>You host it, for one team</h2>
+        <div class="split">
+          <ul>
+            <li>{hosting.process}, and {hosting.database.replace("A ", "a ")}. Jobs run inside the web process.</li>
+            <li>It runs on Heroku, or as a container ({hosting.containers}).</li>
+            <li>People sign in with GitHub, and {signIn}.</li>
+            <li>Provider tokens are encrypted in the database.</li>
+          </ul>
+          <p>Oarbeat covers one team, and it reads pull requests from GitHub only.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>What it reads</h2>
+        <dl class="reads">
+          <div>
+            <dt>GitHub <span class="fine">required</span></dt>
+            <dd>{providers.github}.</dd>
+          </div>
+          <div>
+            <dt>A deploy source <span class="fine">required</span></dt>
+            <dd>{deploySources}.</dd>
+          </div>
+          <div>
+            <dt>Datadog <span class="fine">optional</span></dt>
+            <dd>{providers.datadog}. Without it, {providers.datadogWithout}.</dd>
+          </div>
+          <div>
+            <dt>Jira <span class="fine">optional</span></dt>
+            <dd>{providers.jira}. It adds the issues on In progress and issue metrics on Flow.</dd>
+          </div>
+          <div>
+            <dt>Qlty <span class="fine">optional</span></dt>
+            <dd>{providers.qlty}.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>The README has the setup</h2>
+        <p>It covers running Oarbeat locally, connecting each provider and hosting it.</p>
+        <div class="action">
+          <a class="btn-primary" href={repository}>View Oarbeat on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p class="fine">{license}. Made by Filippo Liverani. The screenshots show invented data.</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+---
+// The sample strip of the app's signed-out page, with the same deploys and the same marks
+// (app/views/home/_sample_beat_strip.html.erb, HomeHelper::SAMPLE_DEPLOYS, DeploymentsHelper::DEPLOY_GLYPHS).
+const positions = [
+  0.0085, 0.0329, 0.08, 0.0921, 0.0897, 0.1034, 0.1322, 0.1648, 0.1929, 0.2337, 0.247, 0.266, 0.3116, 0.3409,
+  0.3607, 0.397, 0.4064, 0.4054, 0.4213, 0.4327, 0.4257, 0.4694, 0.4911, 0.5194, 0.5206, 0.5491, 0.5486, 0.5783,
+  0.585, 0.5966, 0.5988, 0.6408, 0.651, 0.6644, 0.6737, 0.7177, 0.7418, 0.7382, 0.781, 0.7879, 0.819, 0.8313,
+  0.8587, 0.8651, 0.8768, 0.8698, 0.8804, 0.8869, 0.9511, 0.9552, 0.9673, 0.9886, 0.9881,
+];
+const kinds: Record<number, "failed" | "rollback"> = { 17: "failed", 18: "rollback", 41: "failed" };
+const incident = { start: positions[41], width: 0.025 };
+const percent = (share: number) => `${+(share * 100).toFixed(3)}%`;
+---
+<div class="panel">
+  <svg class="strip" role="img" aria-label="Sample beat strip: 53 production deploys in 90 days, 2 failed, 1 rollback, 1 incident">
+    {positions.map((position, index) => {
+      const x = percent(position);
+      const kind = kinds[index];
+      return (
+        <g class="beat-in" style={`--beat: ${index}`}>
+          <line x1={x} x2={x} y1="20" y2="68" class={kind === "failed" ? "failed" : "ink"} stroke-width="2" />
+          {kind === "failed" && (
+            <svg x={x} y="6" width="1" height="1" overflow="visible"><path d="M-3.5 2.5l7 7M3.5 2.5l-7 7" class="failed" stroke-width="2" /></svg>
+          )}
+          {kind === "rollback" && (
+            <svg x={x} y="6" width="1" height="1" overflow="visible"><path d="M-4 6h8M-4 6l3-3M-4 6l3 3" class="ink" stroke-width="1.5" /></svg>
+          )}
+        </g>
+      );
+    })}
+    <line x1="0" x2="100%" y1="70.5" y2="70.5" class="axis" stroke-width="1" />
+    <rect x={percent(incident.start)} y="74" height="4" rx="1" width={percent(incident.width)} class="muted" />
+    <text x="0" y="92" text-anchor="start" class="muted">90 days ago</text>
+    <text x="100%" y="92" text-anchor="end" class="muted">Today</text>
+  </svg>
+  <ul class="fine legend">
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12" class="ink" stroke-width="2" /></svg>Deploy</li>
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" class="failed" stroke-width="2" /></svg>Failed deploy</li>
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M3 8l4-4M3 8l4 4" class="ink" stroke-width="1.5" /></svg>Rollback</li>
+    <li><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="6" width="14" height="4" rx="1" class="muted" /></svg>Incident</li>
+  </ul>
+</div>
+
+<style>
+  .strip {
+    display: block;
+    width: 100%;
+    height: 96px;
+    overflow: visible;
+  }
+
+  .ink,
+  .failed,
+  .axis {
+    fill: none;
+    stroke: var(--color-ink);
+  }
+
+  .failed {
+    stroke: var(--color-status-critical);
+  }
+
+  .axis {
+    stroke: var(--color-hairline);
+  }
+
+  .muted {
+    fill: var(--color-ink-muted);
+  }
+
+  text {
+    font-size: var(--text-base);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 12px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .legend svg {
+    width: 16px;
+    height: 16px;
+  }
+</style>

@@ -38,3 +38,9 @@
 !/app/assets/builds/.keep
 /memory
 /AGENTS.local.md
+
+# The promo site's installed packages and build output
+/site/node_modules
+/site/dist
+/site/.astro
+/site/.cloudflare

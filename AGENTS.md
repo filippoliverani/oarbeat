@@ -1,6 +1,6 @@
 # Oarbeat
 
-Rails 8.1 app that measures a team's software delivery from GitHub pull requests and the deploys of a deploy source (Heroku, GitHub Deployments or the deploy webhook). `README.md` covers what it does, local setup and deployment.
+Rails 8.1 app that measures a team's software delivery from GitHub pull requests and the deploys of a deploy source (Heroku, GitHub Deployments or the deploy webhook). `README.md` covers what it does, local setup and deployment. `site/` is the promo site, an Astro page that Cloudflare's Git integration deploys to Cloudflare Workers on every push to `main`; its build and deploy commands are set in the Cloudflare dashboard.
 
 Maintainers may keep local instructions in `AGENTS.local.md` (gitignored); read it first when it exists.
 
@@ -10,6 +10,7 @@ Maintainers may keep local instructions in `AGENTS.local.md` (gitignored); read 
 - `bin/rails test <path>[:line]`: one test file or one test. The suite is Minitest with fixtures, under `test/`; there is no RSpec.
 - `bin/rubocop <files>`: lint; exit 0 with no offenses.
 - `bin/dev`: the server plus the Tailwind watcher.
+- `cd site && npm ci && npm run build && node --test *.test.mjs`: the promo site's gate, separate from `bin/ci`. Passes on exit 0.
 
 ## Language
 
@@ -23,3 +24,9 @@ Write American English everywhere a human reads it: UI copy, error messages, com
 - Pull requests are linked to deploys already stored: the Heroku backfill runs before the GitHub one, and the GitHub poller reads pull requests, then GitHub Deployments, then the commits each stored deploy shipped. Tests that set up both store the deploys first.
 - Every deploy source writes through `Deployment.record!`, which also enqueues `LinkDeploymentJob`, the job that links the deploy to its commits. A new source adds no linking code.
 - Provider tokens and webhook secrets are encrypted with Active Record encryption. Keep them out of logs, fixtures and error messages.
+
+## Promo site
+
+- A string the page quotes from the README lives in `site/facts.mjs`, worded as the README words it. The site build fails naming every string the README lacks, so change both together.
+- The site reads the app's files instead of copying them: its tokens from `app/assets/tailwind/application.css` at build time (`site/tokens.mjs`), its fonts and logo from `app/assets/` and `public/`, and four screenshots per page from `docs/screenshots/` by name (`<page>-light.png`, `<page>-dark.png`, `<page>-phone-light.png`, `<page>-phone-dark.png`). Moving or renaming one breaks the site build. Retaking only some screenshots leaves the two widths showing different figures, so retake all of them together and update the figures `site/src/pages/index.astro` quotes.
+- `site/src/components/BeatStrip.astro` repeats the marks of `app/views/home/_sample_beat_strip.html.erb` and the values of `HomeHelper::SAMPLE_DEPLOYS` and `HomeHelper::SAMPLE_INCIDENT`. No check compares them, so repeat a change to the shapes or to either constant there.

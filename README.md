@@ -5,6 +5,8 @@
   <img src="app/assets/images/logo.svg" alt="Oarbeat icon" width="128">
 </picture>
 
+[oarbeat.filippoliverani.com](https://oarbeat.filippoliverani.com)
+
 Oarbeat shows a team how its software delivery is going. It reads pull requests from GitHub and deploys from Heroku, GitHub Deployments or a webhook that any CI can call, and it links each merged pull request to the deploy that shipped it. From there it measures how often the team deploys, how long a change takes to reach production, how often a deploy fails and where the time goes between the first commit and production.
 
 You host it yourself, for one team and one or more repositories. People sign in with GitHub, and only members of the organization or team you name can get in.
@@ -465,6 +467,8 @@ Some data only exists from the version that started collecting it. "Reprocess al
 ## Contributing
 
 Run `bin/ci` before you open a pull request. It runs RuboCop, the security scans and the tests, and it passes only when every step does. [AGENTS.md](AGENTS.md) describes how the code is laid out and the rules it follows, such as storing every provider payload as an event before reading it.
+
+The promo site in `site/` quotes lines of this README, and its build fails when one of them changes. After you edit the README, run `cd site && npm ci && npm run build`, and update `site/facts.mjs` if it names a missing line.
 
 To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 
