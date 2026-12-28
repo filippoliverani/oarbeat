@@ -111,6 +111,27 @@ module Settings
       assert_equal 'Enable the GitHub connection first', flash[:alert]
     end
 
+    test 'a refused sync shows its reason as an alert' do
+      sign_in
+      connect_github.update!(enabled: false)
+
+      post sync_settings_provider_connection_path('github')
+      follow_redirect!
+
+      assert_select '[role=alert]', text: 'Enable the GitHub connection first'
+    end
+
+    test 'a started sync shows as a status, not an alert' do
+      sign_in
+      connect_github
+
+      post sync_settings_provider_connection_path('github')
+      follow_redirect!
+
+      assert_select '[role=status]', text: 'Sync started'
+      assert_select '[role=alert]', count: 0
+    end
+
     test 'sync now for a provider that has no poller enqueues no poll' do
       sign_in
       ProviderConnection.create!(provider: 'jira', enabled: true)

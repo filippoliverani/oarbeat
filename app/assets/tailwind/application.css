@@ -372,6 +372,14 @@
     line-height: var(--text-sm--line-height);
   }
 
+  .notice-critical {
+    display: flex;
+    align-items: center;
+    gap: --spacing(2);
+    border-color: var(--color-critical-text);
+    color: var(--color-critical-text);
+  }
+
   .figure,
   .figure-sm {
     font-family: var(--font-condensed);
