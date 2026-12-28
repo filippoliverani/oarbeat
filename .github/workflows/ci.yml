@@ -129,9 +129,9 @@ jobs:
         with:
           node-version-file: site/.node-version
 
-      - name: Test the site's checks
-        run: node --test site/*.test.mjs
-
       - name: Build the site
         working-directory: site
         run: npm ci && npm run build
+
+      - name: Test the site's checks
+        run: node --test site/*.test.mjs
