@@ -96,7 +96,7 @@
               <tbody>
                 <% slowest_pull_requests.each do |pull_request| %>
                   <tr>
-                    <td class="max-w-64 [&_a]:block [&_a]:truncate [&_a]:leading-6"><%= link_to_pull_request(pull_request) %></td>
+                    <td class="w-full min-w-28 max-w-0 [&_a]:block [&_a]:truncate [&_a]:leading-6"><%= link_to_pull_request(pull_request) %></td>
                     <td><%= person_link(pull_request.author) %></td>
                     <td class="whitespace-nowrap"><%= format_duration(pull_request["#{slowest}_hours"] * 60) %></td>
                   </tr>

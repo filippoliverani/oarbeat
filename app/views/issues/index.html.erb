@@ -32,7 +32,7 @@
         <tbody>
           <% @issues.each do |issue| %>
             <tr>
-              <td class="min-w-0 break-words"><%= link_to_issue(issue) %></td>
+              <td class="wrap-anywhere"><%= link_to_issue(issue) %></td>
               <td data-label="Type"><%= issue.issue_type %></td>
               <td data-label="Assignee"><%= issue.assignee %></td>
               <td data-label="Completed" class="whitespace-nowrap"><%= issue.completed_at.strftime("%b %-d, %H:%M") %></td>
