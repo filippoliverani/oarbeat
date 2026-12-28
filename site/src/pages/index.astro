@@ -19,6 +19,25 @@ const description = "Self-hosted DORA metrics for one team. Each metric shows it
 const deliveryAlt = `${alts.delivery} tile with its DORA level and its weekly chart`;
 const card = await getImage({ src: delivery, width: 1200, height: 630, fit: "cover", position: "top", format: "png" });
 const cardUrl = new URL(card.src, Astro.site).href;
+const url = new URL("/", Astro.site).href;
+// The site name and the software facts search engines read; every value is also on the page.
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "Oarbeat", url },
+    {
+      "@type": "SoftwareApplication",
+      name: "Oarbeat",
+      url,
+      description,
+      image: cardUrl,
+      applicationCategory: "DeveloperApplication",
+      license: "https://opensource.org/license/mit",
+      sameAs: repository,
+      author: { "@type": "Person", name: "Filippo Liverani" },
+    },
+  ],
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -28,6 +47,7 @@ const cardUrl = new URL(card.src, Astro.site).href;
     <meta name="color-scheme" content="light dark" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content="max-image-preview:large" />
     <link rel="canonical" href={Astro.site} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Oarbeat" />
@@ -44,6 +64,7 @@ const cardUrl = new URL(card.src, Astro.site).href;
     <link rel="preload" as="font" type="font/woff2" href={condensed} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={regular} crossorigin />
     <style is:inline set:html={rootCss(appCss)}></style>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)}></script>
   </head>
   <body>
     <header class="wrap">
