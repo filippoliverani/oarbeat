@@ -227,6 +227,16 @@ module Settings
                    [stored.setting('site_url'), stored.credentials]
     end
 
+    test 'the Jira row says what its backfill fetches' do
+      sign_in
+      connect_jira
+
+      get settings_provider_connections_path
+
+      assert_select '#jira_backfill_hint',
+                    text: 'Fetches the issues updated since this date, with their status history.'
+    end
+
     test 'moving Jira to another site with new credentials in the same save stores the new ones' do
       sign_in
       connect_jira

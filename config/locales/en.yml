@@ -110,6 +110,7 @@ en:
       backfill_hints:
         github: "Run the deploy source's backfill first: pull requests are linked to the deploys already stored."
         heroku: "Fetches the releases created since this date. Run it before the GitHub backfill."
+        jira: "Fetches the issues updated since this date, with their status history."
       hints:
         github:
           repo: "Required. Comma-separated, each written as owner/name, for example acme/shop, acme/api. Events from other repositories are ignored."
