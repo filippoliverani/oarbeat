@@ -27,6 +27,11 @@ export const attribution = {
   filter: "the pages about pull requests also filter by attribution",
 };
 
+export const delivery = {
+  rework: "The rework rate is the share of deploys made while an incident was open",
+  moves: 'Under each DORA tile, "What moves this" lists the numbers that tend to move it',
+};
+
 export const pages = {
   flow: "Flow splits cycle time into coding, pickup, review and deploy",
   flowReviews: "time to first review, review rounds, reviewer load and the PRs waiting for a first review",
@@ -37,6 +42,7 @@ export const pages = {
   deploy: "A deploy's page lists the pull requests it shipped with their lead time",
   inProgress: "In progress lists the Jira issues in progress, with their PRs nested under them.",
   inProgressBold: "Waiting for a first review, changes requested and CI failing are in bold, because they need someone.",
+  largest: "It lists the five open PRs with the most lines changed, with their age, state and CI result.",
   inProgressAlt: "The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity",
 };
 
@@ -54,4 +60,5 @@ export const providers = {
   datadogWithout: "the change failure rate counts rollbacks only, and time to restore and the rework rate show no number",
   jira: "issues and their full status history",
   qlty: "code analysis reports that your CI pushes after each main build",
+  qltyAccount: "Oarbeat needs no Qlty account",
 };

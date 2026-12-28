@@ -2,7 +2,7 @@
 import { getImage } from "astro:assets";
 import BeatStrip from "../components/BeatStrip.astro";
 import Shot from "../components/Shot.astro";
-import { alts, attribution, change, deploySources, fewRecords, hosting, levels, license, pages, providers, repository, signIn } from "../../facts.mjs";
+import { alts, attribution, change, delivery as deliveryFacts, deploySources, fewRecords, hosting, levels, license, pages, providers, repository, signIn } from "../../facts.mjs";
 import { rootCss } from "../../tokens.mjs";
 import "../styles/site.css";
 import appCss from "../../../app/assets/tailwind/application.css?raw";
@@ -92,12 +92,13 @@ const structuredData = {
       <section>
         <h2>Check each DORA metric against its records</h2>
         <div class="split">
-          <p>On Delivery, a link such as "See 130 deploys" under a DORA metric opens the deploys or pull requests behind it. Time to restore lists its incidents in a table.</p>
+          <p>On Delivery, a link such as "See 130 deploys" under a DORA metric opens the deploys or pull requests behind it. Time to restore lists its incidents in a table. {deliveryFacts.rework}, and it sits beside the four.</p>
           <ul>
             <li>The sample sits beside the figure: "9 of 130 deploys", "median, 5 incidents".</li>
             <li>{change}: "8% faster", "Up 7% on prior 90 days". A change is never colored red or green.</li>
             <li>{fewRecords}.</li>
             <li>Each DORA metric carries its DORA level ({levels}) once it rests on 5 or more records.</li>
+            <li>{deliveryFacts.moves}.</li>
           </ul>
         </div>
         <Shot page="delivery" alt={deliveryAlt} eager />
@@ -130,7 +131,7 @@ const structuredData = {
           <div>
             <div class="split">
               <h3>In progress</h3>
-              <p>{pages.inProgress} Each PR shows how far it got and its CI result. {pages.inProgressBold}</p>
+              <p>{pages.inProgress} Each PR shows how far it got and its CI result. {pages.inProgressBold} Largest open PRs closes the page. {pages.largest}</p>
             </div>
             <Shot page="in-progress" alt={pages.inProgressAlt} />
           </div>
@@ -176,7 +177,7 @@ const structuredData = {
           </div>
           <div>
             <dt>Qlty <span class="fine">optional</span></dt>
-            <dd>{providers.qlty}.</dd>
+            <dd>{providers.qlty}. {providers.qltyAccount}.</dd>
           </div>
         </dl>
       </section>
