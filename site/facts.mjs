@@ -39,7 +39,7 @@ export const pages = {
   deploy: "A deploy's page lists the pull requests it shipped with their lead time",
   inProgress: "In progress lists the Jira issues in progress, with their PRs nested under them.",
   inProgressBold: "Waiting for a first review, changes requested and CI failing are in bold, because they need someone.",
-  largest: "It lists the five open PRs with the most lines changed, with their age, state and CI result.",
+  largest: "Largest open PRs closes the page. It lists the five open PRs with the most lines changed, with their age, state and CI result.",
   inProgressAlt: "The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity",
 };
 
