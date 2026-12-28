@@ -2,7 +2,7 @@
 import { getImage } from "astro:assets";
 import BeatStrip from "../components/BeatStrip.astro";
 import Shot from "../components/Shot.astro";
-import { alts, attribution, change, delivery as deliveryFacts, deploySources, fewRecords, hosting, levels, license, pages, providers, repository, signIn } from "../../facts.mjs";
+import { alts, attribution, change, deploySources, fewRecords, hosting, levels, license, pages, providers, repository, signIn } from "../../facts.mjs";
 import { rootCss } from "../../tokens.mjs";
 import "../styles/site.css";
 import appCss from "../../../app/assets/tailwind/application.css?raw";
@@ -19,7 +19,7 @@ const description = "Self-hosted DORA metrics for one team. Each metric shows it
 const deliveryAlt = `${alts.delivery} tile with its DORA level and its weekly chart`;
 const card = await getImage({ src: delivery, width: 1200, height: 630, fit: "cover", position: "top", format: "png" });
 const cardUrl = new URL(card.src, Astro.site).href;
-const url = new URL("/", Astro.site).href;
+const url = Astro.site.href;
 // The site name and the software facts search engines read; every value is also on the page.
 const structuredData = {
   "@context": "https://schema.org",
@@ -92,13 +92,13 @@ const structuredData = {
       <section>
         <h2>Check each DORA metric against its records</h2>
         <div class="split">
-          <p>On Delivery, a link such as "See 130 deploys" under a DORA metric opens the deploys or pull requests behind it. Time to restore lists its incidents in a table. {deliveryFacts.rework}, and it sits beside the four.</p>
+          <p>On Delivery, a link such as "See 130 deploys" under a DORA metric opens the deploys or pull requests behind it. Time to restore lists its incidents in a table. {pages.deliveryRework}, and it sits beside the four.</p>
           <ul>
             <li>The sample sits beside the figure: "9 of 130 deploys", "median, 5 incidents".</li>
             <li>{change}: "8% faster", "Up 7% on prior 90 days". A change is never colored red or green.</li>
             <li>{fewRecords}.</li>
             <li>Each DORA metric carries its DORA level ({levels}) once it rests on 5 or more records.</li>
-            <li>{deliveryFacts.moves}.</li>
+            <li>{pages.deliveryMoves}.</li>
           </ul>
         </div>
         <Shot page="delivery" alt={deliveryAlt} eager />

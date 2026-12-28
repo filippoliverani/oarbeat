@@ -27,12 +27,9 @@ export const attribution = {
   filter: "the pages about pull requests also filter by attribution",
 };
 
-export const delivery = {
-  rework: "The rework rate is the share of deploys made while an incident was open",
-  moves: 'Under each DORA tile, "What moves this" lists the numbers that tend to move it',
-};
-
 export const pages = {
+  deliveryRework: "The rework rate is the share of deploys made while an incident was open",
+  deliveryMoves: 'Under each DORA tile, "What moves this" lists the numbers that tend to move it',
   flow: "Flow splits cycle time into coding, pickup, review and deploy",
   flowReviews: "time to first review, review rounds, reviewer load and the PRs waiting for a first review",
   codeHealth: "Code health shows PR size against a threshold you set, 14-day churn with the PRs whose lines were reworked, and the split of merged PRs by attribution.",
