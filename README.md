@@ -28,7 +28,13 @@ Every page but Settings, the home page, In progress, the smells page and a singl
 
 ### Delivery
 
-Delivery shows the four DORA metrics and the rework rate. The DORA metrics are how often the team deploys, the lead time for changes, the change failure rate and the time to restore. The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. With more than 150 deploys in the range, it draws one column per day instead. Each of the four DORA tiles carries its DORA level (Elite, High, Medium or Low), set by the thresholds DORA published in its 2023 report. The level appears once the number rests on 5 or more deploys, PRs or incidents. Under each DORA tile, "What moves this" lists the numbers that tend to move it, such as PR size, merge frequency or review time. Each one links to the tile that owns it. Time to restore and the rework rate need Datadog, and show how to connect it until then. Until a provider is connected and its first records are stored, the page shows a setup checklist.
+Delivery shows the four DORA metrics and the rework rate. The DORA metrics are how often the team deploys, the lead time for changes, the change failure rate and the time to restore. The rework rate is the share of deploys made while an incident was open. Time to restore and the rework rate need Datadog, and show how to connect it until then.
+
+The beat strip on top draws one tick per production deploy, marks failed deploys and rollbacks, and shows incidents as bands under the axis. With more than 150 deploys in the range, it draws one column per day instead.
+
+Each of the four DORA tiles carries its DORA level (Elite, High, Medium or Low), set by the thresholds DORA published in its 2023 report. The level appears once the number rests on 5 or more deploys, PRs or incidents. Under each DORA tile, "What moves this" lists the numbers that tend to move it, such as PR size, merge frequency or review time. Each one links to the tile that owns it.
+
+Until a provider is connected and its first records are stored, the page shows a setup checklist.
 
 ### Flow
 
@@ -46,7 +52,7 @@ Flow splits cycle time into coding, pickup, review and deploy, with a chart per 
   <img src="docs/screenshots/code-health-light.png" alt="The Code health page: the PR size histogram against a 400-line threshold, then smells, technical debt and complexity per 1,000 lines over time">
 </picture>
 
-Code health shows PR size against a threshold you set, 14-day churn with the PRs whose lines were reworked, and the split of merged PRs by attribution. The threshold is 400 lines changed until you set another on the GitHub row in Settings. Churn is the share of the lines merged PRs added that later PRs deleted from the same files within 14 days.
+Code health shows PR size against a threshold you set, 14-day churn with the PRs whose lines were reworked, and the split of merged PRs by attribution. The threshold is 400 lines changed until you set another on the GitHub row in Settings. Churn is the share of the lines merged PRs added that later PRs deleted from the same files within 14 days. It counts only pull requests merged at least 14 days ago, so the 7-day range has none.
 
 Hotspots lists the files that changed most, with each file's PRs, deploys and failed deploys. It leaves out files that are not code, such as generated files, tests, configuration, docs and migrations. With Qlty reports from your CI, Code health adds smells, technical debt and complexity per 1,000 lines on main over time. Hotspots then ranks the files that change a lot and are hard to follow, and rates each one A, B, C, D or F.
 
@@ -66,14 +72,18 @@ Deploys lists every production deploy by day, with what it shipped, its size and
   <img src="docs/screenshots/in-progress-light.png" alt="The In progress page: issues in progress with their PRs nested, each PR with its state, CI result, author and last activity, the open PRs with no issue in progress, and the five largest open PRs with the hotspots they change">
 </picture>
 
-In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, in review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone. An issue is marked when it came back to a status it had already left, or when it has had no PR activity for 5 days (the threshold is a setting on the Jira row). Open PRs with no issue in progress are listed apart. Largest open PRs closes the page. It lists the five open PRs with the most lines changed, with their age, state and CI result. When one of them changes files from the top 20 on Hotspots, the row says how many and links to Hotspots on Code health.
+In progress lists the Jira issues in progress, with their PRs nested under them. Each PR shows how far it got (draft, waiting for a first review, in review, changes requested, approved, merged or deployed) and its CI result from GitHub. Waiting for a first review, changes requested and CI failing are in bold, because they need someone.
+
+An issue is marked when it came back to a status it had already left. It is also marked when it has had no PR activity and no status change for 5 days, a threshold you can change on the Jira row in Settings. Open PRs with no issue in progress are listed apart.
+
+Largest open PRs closes the page. It lists the five open PRs with the most lines changed, with their age, state and CI result. When one of them changes files from the top 20 on Hotspots, the row says how many and links to Hotspots on Code health.
 
 ### Behind the numbers
 
 - A pull request list and an issue list, filtered to the records a number counts.
 - A page for each person with their own numbers beside the team's.
 - Event markers, the dates you add in Settings for a feature freeze or a launch, drawn as a line on the beat strip and on every chart over time.
-- Attribution rules, which mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins. You write them in Settings as regular expressions. The first rule that matches a pull request decides, and a pull request that no rule matches is Unknown.
+- Attribution rules, which mark each pull request as human, AI-assisted or agent work, from Co-authored-by commit trailers, PR labels or author logins. You write them in Settings as regular expressions, which ignore case. The first rule that matches a pull request decides, and a pull request that no rule matches is Unknown.
 - With Qlty, the list of analysis reports and the list of smells in the latest one.
 
 ## Providers
@@ -98,6 +108,7 @@ Oarbeat stores every webhook delivery it accepts and every record it polls as an
 - A GitHub OAuth app for sign-in
 - A GitHub token that can read the repositories
 - A Heroku API key that can read the production apps, if your deploys come from Heroku
+- A browser no older than Chrome 120, Safari 17.2, Firefox 121 or Opera 106. Oarbeat turns older versions away.
 
 ## Running it locally
 
@@ -142,7 +153,7 @@ Open Settings, then set up each connection with the Set up button on its row. Ti
 1. Deploy source: set up [Heroku](#heroku), [GitHub Deployments](#github-deployments) or the [deploy webhook](#sending-deploys-from-ci).
 2. GitHub: enter the repositories as a comma-separated list of `owner/name`, and a token that can read them, then enable the connection. Events from other repositories are ignored.
 3. Press "Test connection" on the GitHub and Heroku rows.
-4. Start the Heroku backfill, then the GitHub backfill. The order matters, because pull requests are linked to the deploys already stored. If your deploys come from GitHub Deployments, the GitHub backfill fetches both. The first poll reads only the last day, so older records come from the backfill.
+4. Start the Heroku backfill. When its row no longer says "Backfill running", start the GitHub backfill. The order matters, because pull requests are linked to the deploys already stored. If your deploys come from GitHub Deployments, the GitHub backfill fetches both. The first poll reads only the last day, so older records come from the backfill.
 
 Use one deploy source per service. A service is the Heroku app, the GitHub environment or the `service` name a deploy went to. If two sources report the same service, each of its deploys is counted twice.
 
@@ -154,11 +165,13 @@ For CI results as they happen, also tick Check runs and Statuses on the GitHub w
 
 ### Excluded logins
 
-Under "Excluded logins" on the GitHub row, list the GitHub logins to leave out. Their reviews do not count toward review time, review rounds or reviewer load. Their pull requests do not count toward merge frequency or the share of PRs with no issue, and In progress leaves them out of Largest open PRs and of the open PRs with no issue in progress. They have no page of their own, and the team's numbers on each person's page leave them out. Bots are always left out.
+Under "Excluded logins" on the GitHub row, list the GitHub logins to leave out. Their reviews do not count toward review time, review rounds or reviewer load. Their pull requests do not count toward merge frequency or the share of PRs with no issue, and In progress leaves them out of Largest open PRs and of the open PRs with no issue in progress. They have no page of their own, and the team's numbers on each person's page leave them out. Bots are always left out of the same counts.
+
+The lead time, cycle time, PR size, 14-day churn and split by attribution on Delivery, Flow and Code health still include pull requests by bots and excluded logins.
 
 ### Several repositories
 
-With more than one repository, the filter bar gains a Repository select. It narrows pull requests, deploys and code health to one repository. An incident counts for the repository of the deploy it is linked to, and an issue counts when one of its pull requests is in the repository. In progress always shows the whole team.
+With more than one repository, the filter bar gains a Repository select. It narrows pull requests, deploys and code health to one repository. An incident counts for the repository of the deploy it is linked to, and an issue counts when one of its pull requests is in the repository. In progress has no Repository select and always covers every repository.
 
 If you add a repository or a Heroku app later, run the backfills again, in the same order. Polling reads only what changed since the last sync.
 
@@ -207,6 +220,8 @@ Any CI or platform can send its deploys to the deploy webhook. On the Deploy web
 - `service` is needed when one repository deploys more than one thing. Each service has its own history, so a rollback of `web` never marks a deploy of `api` as failed.
 - `environment` can be left out. A deploy to any environment other than the one named on the row (`production` by default) is stored and ignored.
 - `rollback` set to `true` marks the deploy as a rollback, which marks the deploy before it as failed.
+- `description` can be left out. Oarbeat shows it on the page of a rollback.
+- `version` is the version of this format, always `1`. It can be left out.
 
 Sign the exact bytes of the body with HMAC-SHA256 and your secret, and send the result in the `X-Oarbeat-Signature` header as `sha256=<hex>`. In GitHub Actions, add this step after the deploy, with the address of your Oarbeat and the secret saved as repository secrets:
 
@@ -248,7 +263,7 @@ A pull request belongs to the first deploy that shipped it. When one repository 
 
 ## Connecting Datadog
 
-Datadog is optional, and incidents come only from it. On the Datadog row, enter an API key, an application key and a webhook token you choose. Then list the tags that mark a production alert, for example `env:prod`. An alert counts only when it carries all of them, and with no tags listed every alert counts. The site is `datadoghq.com` unless you enter another one Datadog lists, and changing it clears the saved keys.
+Datadog is optional, and incidents come only from it. On the Datadog row, enter an API key, an application key and a webhook token you choose. Then list the tags that mark a production alert, for example `env:prod`. An alert counts only when it carries all of them, and with no tags listed every alert counts. The site is `datadoghq.com` unless you enter another one Datadog lists, and changing it clears the saved keys unless you enter new ones with it.
 
 Next, add a webhook in Datadog with the URL, the payload and the custom header shown on that row, and mention it in the monitors that should count. Datadog has no backfill: incidents start with the first alert the webhook receives.
 
@@ -260,7 +275,7 @@ Jira is optional. Without it, coding time runs from the first commit to the PR b
 
 Oarbeat links a pull request to an issue by the issue key in its branch name or title, for example `SHOP-904`. A pull request with no key of your project counts as one with no issue.
 
-Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The site must be an `atlassian.net` address, and changing it clears the saved email and token. The in-progress statuses default to `In Progress`, so list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
+Enter the site URL (for example `https://acme.atlassian.net`), the project key, the account email and an API token on the Jira row. The site must be an `atlassian.net` address, and changing it clears the saved email and token unless you enter new ones with it. The in-progress statuses default to `In Progress`, so list yours if they differ. Then add a webhook in Jira settings with the URL shown on that row and the webhook secret you saved, for issue created and issue updated events. The Jira backfill reads every issue of the project updated since the date you choose, with its full history.
 
 ## Connecting Qlty
 
@@ -353,17 +368,26 @@ The GitHub OAuth app's callback URL is `https://<your host>/auth/github/callback
 
 ### Config vars
 
+The app needs these to start and to run its jobs:
+
 - `SECRET_KEY_BASE`: signs sessions and cookies.
 - `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`: encrypt the provider tokens saved in Settings.
 - `DATABASE_URL`: the PostgreSQL address. Heroku sets it for you.
 - `SOLID_QUEUE_IN_PUMA=true`: starts Solid Queue inside Puma. The container sets it for you.
-- `WEB_CONCURRENCY=0`: 0 runs Puma in single mode. Solid Queue runs inside that one process and does not start with 1 or more workers. The container sets it for you.
+- `WEB_CONCURRENCY=0`: runs Puma in single mode, as one process that also runs the jobs. With `1`, Puma stops at boot with `uninitialized constant SolidQueue`. The container sets it for you.
+
+These decide who can sign in:
+
 - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`: from the GitHub OAuth app.
 - `ALLOWED_GITHUB_ORG` or `ALLOWED_GITHUB_TEAM`: who can sign in. The organization's login, or a team written as `<org>/<team-slug>`. With both set, the team is used. With neither set, nobody can sign in. Membership is checked at sign-in, which lasts a week. When someone leaves, remove them on GitHub, then sign them out in Settings, under Signed-in users.
 - `ADMIN_GITHUB_LOGIN`: the GitHub login that becomes the first admin at sign-in. It does nothing once an admin exists, and you can unset it then.
+
+These are optional:
+
 - `TIME_ZONE`: the time zone that days and times are shown and counted in, for example `Europe/Rome`. The default is `UTC`. The app does not start with a name it does not know.
-- `RAILS_LOG_LEVEL`: the lowest level of message the app logs. Optional, `info` by default.
-- `RAILS_MAX_THREADS`: how many requests Puma serves at once. Optional, 3 by default.
+- `RAILS_LOG_LEVEL`: the lowest level of message the app logs, `info` by default.
+- `RAILS_MAX_THREADS`: how many requests Puma serves at once, 3 by default. Requests and jobs share a pool of 12 database connections.
+- `PORT`: the port Puma listens on, 3000 by default. The container uses `HTTP_PORT` instead.
 
 The app does not start in production while `SECRET_KEY_BASE` or one of the three encryption values is unset, and the error names the missing one. Generate each of the four once with `openssl rand -hex 32` and keep it. If the encryption values change, the stored tokens become unreadable. In a checkout, `bin/rails secret` and `bin/rails db:encryption:init` print values too. Development and tests have built-in throwaway keys and need none of the four.
 
@@ -468,7 +492,16 @@ Some data only exists from the version that started collecting it. "Reprocess al
 
 Run `bin/ci` before you open a pull request. It runs RuboCop, the security scans and the tests, and it passes only when every step does. [AGENTS.md](AGENTS.md) describes how the code is laid out and the rules it follows, such as storing every provider payload as an event before reading it.
 
-The promo site in `site/` quotes lines of this README, and its build fails when one of them changes. After you edit the README, run `cd site && npm ci && npm run build`, and update `site/facts.mjs` if it names a missing line.
+The promo site in `site/` quotes lines of this README, and its build fails when one of them changes. After you edit the README or the site, build the site and run its tests. CI does this with Node 24:
+
+```sh
+cd site
+npm ci
+npm run build
+node --test *.test.mjs
+```
+
+If the build names a line that the README lacks, update `site/facts.mjs`. To see the page while you work on it, run `npm run dev`.
 
 To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 
