@@ -29,6 +29,16 @@ module Settings
       assert_equal ['Sign out alice'], css_select('button[aria-label^="Sign out "]').pluck('aria-label')
     end
 
+    test 'the Settings links name all five pages and mark the open one' do
+      sign_in_as_steward(admin: true)
+
+      get settings_signed_in_users_path
+
+      assert_equal ['Connections', 'Signed-in users', 'Event markers', 'Attribution rules', 'Jira accounts'],
+                   css_select('nav[aria-label="Settings"] a').map(&:text)
+      assert_select 'nav[aria-label="Settings"] a[aria-current=page]', text: 'Signed-in users', count: 1
+    end
+
     test 'a member can neither open the list nor sign anyone out' do
       users(:alice).sessions.create!
       sign_in_as users(:bob)

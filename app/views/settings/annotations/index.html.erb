@@ -1,8 +1,8 @@
 <% content_for :title, "Event markers" %>
 
-<p class="text-sm"><%= link_to "Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %></p>
-<h1 class="mt-1 text-lg font-semibold">Event markers</h1>
-<p class="mt-1 max-w-prose text-sm text-ink-muted">Dated events drawn on every trend chart: a release freeze, a launch, a process change.</p>
+<h1 class="text-lg font-semibold">Event markers</h1>
+<%= render "settings/nav" %>
+<p class="mt-2 lg:mt-4 max-w-prose text-sm text-ink-muted">Dated events drawn on every trend chart: a release freeze, a launch, a process change.</p>
 
 <section class="panel mt-6" aria-labelledby="events-title">
   <h2 id="events-title" class="text-md font-semibold">Events</h2>

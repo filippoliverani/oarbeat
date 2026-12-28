@@ -1,6 +1,7 @@
 <% content_for :title, "Settings" %>
 
 <h1 class="text-lg font-semibold">Settings</h1>
+<%= render "settings/nav" %>
 
 <section class="panel mt-6" aria-labelledby="connections-title">
   <h2 id="connections-title" class="text-md font-semibold">Connections</h2>
@@ -11,33 +12,3 @@
           locals: { recent_counts: @recent_counts, failed_counts: @failed_counts, unprocessed_counts: @unprocessed_counts, stored_records: @stored_records } %>
   </ul>
 </section>
-
-<section class="panel mt-6" aria-labelledby="signed-in-users-title">
-  <h2 id="signed-in-users-title" class="text-md font-semibold">
-    <%= link_to "Signed-in users", settings_signed_in_users_path, class: "text-accent underline underline-offset-2" %>
-  </h2>
-  <p class="mt-1 max-w-prose text-sm text-ink-muted">Sign someone out when they leave the team.</p>
-</section>
-
-<section class="panel mt-6" aria-labelledby="event-markers-title">
-  <h2 id="event-markers-title" class="text-md font-semibold">
-    <%= link_to "Event markers", settings_annotations_path, class: "text-accent underline underline-offset-2" %>
-  </h2>
-  <p class="mt-1 max-w-prose text-sm text-ink-muted">Dated events drawn on every trend chart: a release freeze, a launch, a process change.</p>
-</section>
-
-<section class="panel mt-6" aria-labelledby="attribution-rules-title">
-  <h2 id="attribution-rules-title" class="text-md font-semibold">
-    <%= link_to "Attribution rules", settings_attribution_rules_path, class: "text-accent underline underline-offset-2" %>
-  </h2>
-  <p class="mt-1 max-w-prose text-sm text-ink-muted">Rules that mark each PR as human, AI-assisted or agent work. Every PR is Unknown until a rule matches it.</p>
-</section>
-
-<% if contributor_metrics? %>
-  <section class="panel mt-6" aria-labelledby="jira-accounts-title">
-    <h2 id="jira-accounts-title" class="text-md font-semibold">
-      <%= link_to "Jira accounts", settings_jira_identities_path, class: "text-accent underline underline-offset-2" %>
-    </h2>
-    <p class="mt-1 max-w-prose text-sm text-ink-muted">Match each Jira assignee to a GitHub login, so a person's coding time can start when their issue does.</p>
-  </section>
-<% end %>

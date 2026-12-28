@@ -1,8 +1,8 @@
 <% content_for :title, "Signed-in users" %>
 
-<p class="text-sm"><%= link_to "Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %></p>
-<h1 class="mt-1 text-lg font-semibold">Signed-in users</h1>
-<p class="mt-1 max-w-prose text-sm text-ink-muted">
+<h1 class="text-lg font-semibold">Signed-in users</h1>
+<%= render "settings/nav" %>
+<p class="mt-2 lg:mt-4 max-w-prose text-sm text-ink-muted">
   Oarbeat checks GitHub membership only at sign-in, and a sign-in lasts a week.
   When someone leaves, remove them on GitHub first, then sign them out here.
 </p>

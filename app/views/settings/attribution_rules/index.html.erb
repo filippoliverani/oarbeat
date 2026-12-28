@@ -1,8 +1,8 @@
 <% content_for :title, "Attribution rules" %>
 
-<p class="text-sm"><%= link_to "Settings", settings_provider_connections_path, class: "text-accent underline underline-offset-2" %></p>
-<h1 class="mt-1 text-lg font-semibold">Attribution rules</h1>
-<p class="mt-1 max-w-prose text-sm text-ink-muted">
+<h1 class="text-lg font-semibold">Attribution rules</h1>
+<%= render "settings/nav" %>
+<p class="mt-2 lg:mt-4 max-w-prose text-sm text-ink-muted">
   Each PR takes the attribution of the first rule, from the top, that matches it or one of its commits.
   A PR that no rule matches is Unknown.
 </p>
