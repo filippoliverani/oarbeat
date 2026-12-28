@@ -127,7 +127,7 @@
       <p>Not limited to a date range.</p>
       <p>CI state is from GitHub's check runs and commit statuses on the PR's latest commit; failing means at least one check failed.</p>
       <p>States in bold need someone: a PR waiting for a first review, one with changes requested, one with CI failing.</p>
-      <p>An issue is marked when it has had no PR activity for <%= pluralize(@stale_days, "day") %>; work on a branch with no PR is not visible to Oarbeat.</p>
+      <p>An issue is marked when it has had no PR activity and no status change for <%= pluralize(@stale_days, "day") %>; work on a branch with no PR is not visible to Oarbeat.</p>
       <p>A hotspot is a file to look into, not a reason to hold a PR.</p>
     </div>
   </details>
