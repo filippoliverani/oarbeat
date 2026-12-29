@@ -103,7 +103,7 @@ Oarbeat stores every webhook delivery it accepts and every record it polls as an
 
 ## Requirements
 
-- Ruby 4.0.10
+- Ruby 4.1.0
 - PostgreSQL (CI tests against version 18)
 - A GitHub OAuth app for sign-in
 - A GitHub token that can read the repositories
