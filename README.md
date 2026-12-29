@@ -425,6 +425,41 @@ If `Supervisor(async)` is missing, the logs show why:
 heroku logs -a <app> | grep -iE 'solid_queue|NameError'
 ```
 
+### Docker Compose
+
+On a server of your own, [compose.yml](compose.yml) runs Oarbeat and PostgreSQL, and gets the HTTPS certificate from Let's Encrypt. The server needs Docker, a domain that points to it, and ports 80 and 443 open to the internet. If a proxy on the server already handles HTTPS, use [the image alone](#docker-fly-render-kubernetes-kamal).
+
+Download the file and write the config vars to `.env` beside it, with your own values in the first five lines:
+
+```sh
+mkdir oarbeat && cd oarbeat
+curl -fsSLO https://raw.githubusercontent.com/filippoliverani/oarbeat/main/compose.yml
+(umask 077 && cat > .env) <<EOF
+TLS_DOMAIN=oarbeat.example.com
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+ALLOWED_GITHUB_ORG=...
+ADMIN_GITHUB_LOGIN=...
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+SECRET_KEY_BASE=$(openssl rand -hex 32)
+ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=$(openssl rand -hex 32)
+ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=$(openssl rand -hex 32)
+ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=$(openssl rand -hex 32)
+EOF
+docker compose up -d
+```
+
+Keep a copy of `.env`. Without its encryption values, the provider tokens stored in the database are unreadable. Any other [config var](#config-vars) goes in the same file.
+
+Open `https://<your domain>`. The first request takes a few seconds, while the certificate is issued. If the page does not load, `docker compose logs oarbeat` shows why.
+
+To update to the latest release, read [Upgrading an existing install](#upgrading-an-existing-install), then run:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
 ### Docker (Fly, Render, Kubernetes, Kamal)
 
 Each release is published as `ghcr.io/filippoliverani/oarbeat`, for amd64 and arm64. `latest` is the newest release, and a version such as `1.0.0` stays on that one. Run the image with the config vars above:

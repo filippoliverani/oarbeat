@@ -1,0 +1,34 @@
+services:
+  oarbeat:
+    image: ghcr.io/filippoliverani/oarbeat:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://oarbeat:${POSTGRES_PASSWORD:?}@postgres:5432/oarbeat
+      TLS_DOMAIN: ${TLS_DOMAIN:?}
+    volumes:
+      - storage:/rails/storage
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: oarbeat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=localhost", "--username=oarbeat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres:
+  storage:
