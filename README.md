@@ -492,7 +492,7 @@ Some data only exists from the version that started collecting it. "Reprocess al
 
 Run `bin/ci` before you open a pull request. It runs RuboCop, the security scans and the tests, and it passes only when every step does. [AGENTS.md](AGENTS.md) describes how the code is laid out and the rules it follows, such as storing every provider payload as an event before reading it.
 
-The promo site in `site/` quotes lines of this README, and its build fails when one of them changes. After you edit the README or the site, build the site and run its tests. CI does this with Node 24:
+The promo site in `site/` quotes lines of this README, and its build fails when one of them changes. After you edit the README or the site, build the site and run its tests. CI does this with Node 26:
 
 ```sh
 cd site

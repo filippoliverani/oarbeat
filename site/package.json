@@ -9,10 +9,10 @@
     "deploy": "npm run build && CF_SEND_TELEMETRY=false cf deploy --prebuilt"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^15.0.0",
-    "astro": "^7.5.2"
+    "@astrojs/cloudflare": "^15.0.1",
+    "astro": "^7.5.4"
   },
   "devDependencies": {
-    "cf": "^1.2.0"
+    "cf": "^1.4.0"
   }
 }
