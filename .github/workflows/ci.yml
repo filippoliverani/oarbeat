@@ -115,6 +115,21 @@ jobs:
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
 
+  image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the Docker image
+        run: docker build -t oarbeat .
+
+      - name: Load the app in the image
+        run: docker run --rm -e SECRET_KEY_BASE_DUMMY=1 oarbeat bin/rails runner 'puts Rails.version'
+
   site:
     runs-on: ubuntu-latest
 
