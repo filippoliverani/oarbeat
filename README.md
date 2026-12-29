@@ -427,17 +427,17 @@ heroku logs -a <app> | grep -iE 'solid_queue|NameError'
 
 ### Docker (Fly, Render, Kubernetes, Kamal)
 
-Build the image and run it with the config vars above:
+Each release is published as `ghcr.io/filippoliverani/oarbeat`, for amd64 and arm64. `latest` is the newest release, and a version such as `1.0.0` stays on that one. Run the image with the config vars above:
 
 ```sh
-docker build -t oarbeat .
 docker run -d --name oarbeat -p 3000:80 \
   -e DATABASE_URL=... -e SECRET_KEY_BASE=... \
   -e ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=... \
   -e ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=... \
   -e ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=... \
   -e GITHUB_CLIENT_ID=... -e GITHUB_CLIENT_SECRET=... \
-  -e ALLOWED_GITHUB_ORG=... -e ADMIN_GITHUB_LOGIN=... oarbeat
+  -e ALLOWED_GITHUB_ORG=... -e ADMIN_GITHUB_LOGIN=... \
+  ghcr.io/filippoliverani/oarbeat:latest
 ```
 
 Generate `SECRET_KEY_BASE` and the three encryption values once, as [Config vars](#config-vars) describes, and pass the same ones every time you start a container.
@@ -502,6 +502,8 @@ node --test *.test.mjs
 ```
 
 If the build names a line that the README lacks, update `site/facts.mjs`. To see the page while you work on it, run `npm run dev`.
+
+To publish a release, push a version tag such as `v1.0.0`. The Release workflow builds the image and pushes it to the GitHub container registry.
 
 To report a vulnerability, follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 
