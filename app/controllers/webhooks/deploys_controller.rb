@@ -22,7 +22,7 @@ module Webhooks
 
       {
         event_type: 'deploy',
-        external_id: "#{Providers::Deploys::Normalizer.deploy_key(payload)}:#{payload['status']}",
+        external_id: "#{Providers::Deploys::DeployPayload.new(payload).key}:#{payload['status']}",
         occurred_at: Time.iso8601(payload.fetch('deployed_at'))
       }
     end

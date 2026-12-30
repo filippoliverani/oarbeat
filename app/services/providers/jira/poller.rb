@@ -8,7 +8,7 @@ module Providers
         loop do
           issues, token = client.search(jql: cursor['jql'], next_page_token: cursor['token'])
           cursor = cursor.merge('token' => token)
-          yield issues.filter_map { issue_envelope(it) }, (cursor if token)
+          yield issue_envelopes(issues), (cursor if token)
           break unless token
         end
       end
@@ -20,15 +20,8 @@ module Providers
         %(project = "#{connection.setting('project_key')}" AND updated >= "-#{minutes}m" ORDER BY updated ASC)
       end
 
-      def issue_envelope(issue)
-        updated = issue.dig('fields', 'updated')
-        external_id = "poll:issue:#{issue['id']}:#{updated}"
-        return if seen?(external_id)
-
-        {
-          event_type: 'issue:polled', external_id:, occurred_at: updated,
-          payload: { 'issue' => issue, 'changelog' => client.changelog(issue['key']) }
-        }
+      def issue_envelopes(issues)
+        issues.filter_map { IssueEnvelope.new(it, client:, seen: method(:seen?)).call }
       end
     end
   end

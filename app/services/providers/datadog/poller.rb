@@ -7,7 +7,8 @@ module Providers
 
       def self.backfillable? = false
 
-      def each_page(since:, cursor: nil) # rubocop:disable Lint/UnusedMethodArgument -- poller contract; Datadog only reconciles alerting monitors
+      # Poller contract; Datadog only reconciles alerting monitors.
+      def each_page(**)
         yield monitor_envelopes, nil
       end
 

@@ -44,35 +44,16 @@ detectors:
   BooleanParameter:
     exclude:
     - ProcessProviderEventJob#perform
-  ControlParameter:
-    exclude:
-    - Providers#self.normalizer_for
-    - Providers::Jira::Normalizer#record_status_changes
-  DataClump:
-    exclude:
-    - Providers::Qlty::Normalizer
   FeatureEnvy:
     exclude:
-    - IncidentCorrelator#link
     - MetricsHelper#change_from_prior_report
     - MetricsHelper#format_duration
     - ProcessProviderEventJob#perform
     - ProviderEvent#failed!
-    - Providers::Deploys::Normalizer#deployment_attributes
-    - Providers::Deploys::Normalizer#production?
     - Providers::Github::Normalizer#deployment_status
-    - Providers::Heroku::Poller#release_envelope
-    - Providers::Heroku::Poller#slug_commit
-    - Providers::Jira::Normalizer#history_rows
-    - Providers::Jira::Poller#issue_envelope
-    - Providers::Qlty::CliOutput#measured_files
-    - Providers::Qlty::CliOutput#smell_totals
-    - Providers::Qlty::Normalizer#totals
-    - Webhooks::JiraController#event_attributes
     - WorkInProgress#current_status
     - WorkInProgress::PullRequestRows#ci_state
     - WorkInProgress::PullRequestRows#state
   UnusedParameters:
     exclude:
     - Providers::BasePoller#each_page
-    - Providers::Datadog::Poller#each_page

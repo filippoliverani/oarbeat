@@ -56,6 +56,19 @@ module Providers
         assert_equal(['poll:release:r92:2026-12-07T00:10:00Z'], envelopes.pluck(:external_id))
       end
 
+      test 'a second Heroku poll skips a release already stored and does not fetch its slug again' do
+        fake_http.stub_get("#{API}/releases", body: [
+                             release('r90', 'Deploy e5bd3914', slug_id: 's90', created_at: '2026-12-08T10:00:00Z')
+                           ])
+        fake_http.stub_get("#{API}/slugs/s90", body: { 'commit' => 'e5bd3914' })
+        Poller.new(connection).ingest_page(poll(since: Time.utc(2026, 12, 7)))
+
+        envelopes = poll(since: Time.utc(2026, 12, 7))
+
+        assert_empty envelopes
+        assert_equal ["#{API}/releases", "#{API}/slugs/s90", "#{API}/releases"], fake_http.requests.map(&:first)
+      end
+
       test 'polls the releases of every configured app' do
         list_apps 'acme-shop, acme-api=acme/api'
         fake_http.stub_get("#{API}/releases", body: [

@@ -44,31 +44,20 @@ module Providers
       def duplication_smells = listed_smells.count { it['category'] == 'duplication' }
 
       def files
-        (measured_files + unmeasured_files).sort_by { it['path'] }.map do |file|
-          file.merge(smell_totals(smells_by_path.fetch(file['path'], [])))
-        end
+        (measured_files + unmeasured_files).sort_by(&:path).map(&:to_h)
+      end
+
+      def measured_files
+        @measured_files ||= metrics.fetch('stats').select { it.fetch('kind') == 'COMPONENT_TYPE_FILE' }
+                                   .map { ReportedFile.measured(it, smells_by_path) }
       end
 
       def unmeasured_files
-        (smells_by_path.keys - measured_files.pluck('path')).map do |path|
-          { 'path' => path, 'complexity' => nil, 'lines' => nil }
-        end
+        smells_by_path.except(*measured_files.map(&:path)).map { |path, smells| ReportedFile.new(path:, smells:) }
       end
 
       def smells_by_path
         @smells_by_path ||= listed_smells.group_by { it['path'] }
-      end
-
-      def measured_files
-        @measured_files ||= metrics.fetch('stats').filter_map do |stat|
-          next unless stat.fetch('kind') == 'COMPONENT_TYPE_FILE'
-
-          { 'path' => stat.fetch('path'), 'complexity' => stat.fetch('complexity'), 'lines' => stat.fetch('codeLines') }
-        end
-      end
-
-      def smell_totals(listed)
-        { 'smells' => listed.size, 'debt_minutes' => listed.sum { it['debt_minutes'] } }
       end
     end
   end

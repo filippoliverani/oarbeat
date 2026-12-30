@@ -9,6 +9,10 @@ class Incident < ApplicationRecord
   scope :resolved, -> { where.not(resolved_at: nil).where.not(triggered_at: nil) }
   scope :open, -> { where(resolved_at: nil).where.not(triggered_at: nil) }
 
+  def link_to(latest)
+    latest && latest.id != deployment_id && update!(deployment: latest)
+  end
+
   def minutes_to_restore
     return unless resolved_at && triggered_at
 

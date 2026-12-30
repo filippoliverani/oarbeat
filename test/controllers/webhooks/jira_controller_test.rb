@@ -18,6 +18,13 @@ module Webhooks
                    ProviderEvent.sole.values_at(:event_type, :external_id, :occurred_at)
     end
 
+    test 'a delivery without an identifier is stored under its event, issue and time' do
+      deliver body, signature: "sha256=#{OpenSSL::HMAC.hexdigest('sha256', SECRET, body)}", identifier: nil
+
+      assert_response :accepted
+      assert_equal 'jira:issue_updated:10042:1796292000000', ProviderEvent.sole.external_id
+    end
+
     test 'a wrong signature is rejected with 401' do
       deliver body, signature: "sha256=#{OpenSSL::HMAC.hexdigest('sha256', 'not-the-secret', body)}"
 
@@ -38,9 +45,9 @@ module Webhooks
       file_fixture('providers/jira/issue_updated_in_progress.json').read
     end
 
-    def deliver(body, signature:)
+    def deliver(body, signature:, identifier: 'b6d1f1a4-5d3c-4c1e-9a62-1f0c7e3a9d11')
       headers = { 'Content-Type' => 'application/json', 'X-Hub-Signature' => signature,
-                  'X-Atlassian-Webhook-Identifier' => 'b6d1f1a4-5d3c-4c1e-9a62-1f0c7e3a9d11' }
+                  'X-Atlassian-Webhook-Identifier' => identifier }.compact
 
       post webhooks_jira_path, params: body, headers:
     end

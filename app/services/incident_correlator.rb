@@ -17,7 +17,7 @@ class IncidentCorrelator
   end
 
   def call
-    recent_incidents.count { link(it) }
+    recent_incidents.count { it.link_to(latest_deployment_before(it.triggered_at)) }
   end
 
   private
@@ -26,11 +26,6 @@ class IncidentCorrelator
 
   def recent_incidents
     Incident.where(triggered_at: since..)
-  end
-
-  def link(incident)
-    deployment = latest_deployment_before(incident.triggered_at)
-    deployment && deployment.id != incident.deployment_id && incident.update!(deployment:)
   end
 
   def latest_deployment_before(time)

@@ -4,14 +4,14 @@ module Providers
   def self.http = Rails.application.config.x.http || Providers::Http
 
   def self.normalizer_for(provider)
-    case provider
-    when 'github' then Providers::Github::Normalizer
-    when 'heroku' then Providers::Heroku::Normalizer
-    when 'datadog' then Providers::Datadog::Normalizer
-    when 'jira' then Providers::Jira::Normalizer
-    when 'qlty' then Providers::Qlty::Normalizer
-    when 'deploys' then Providers::Deploys::Normalizer
-    end
+    {
+      'github' => Providers::Github::Normalizer,
+      'heroku' => Providers::Heroku::Normalizer,
+      'datadog' => Providers::Datadog::Normalizer,
+      'jira' => Providers::Jira::Normalizer,
+      'qlty' => Providers::Qlty::Normalizer,
+      'deploys' => Providers::Deploys::Normalizer
+    }[provider]
   end
 
   def self.poller_for(connection)

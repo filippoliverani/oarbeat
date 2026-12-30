@@ -16,13 +16,7 @@ module Providers
       end
 
       def release_envelope(release)
-        external_id = "poll:release:#{release['id']}:#{release['updated_at']}"
-        return if seen?(external_id)
-
-        {
-          event_type: 'release:polled', external_id:, occurred_at: release['created_at'],
-          payload: { 'data' => release, 'slug_commit' => slug_commit(release) }
-        }
+        ReleaseEnvelope.new(release, client:, seen: method(:seen?)).call
       end
 
       private
@@ -41,12 +35,6 @@ module Providers
       def release_envelopes(releases, since)
         releases.select { updated_at(it) >= since && Normalizer::CODE_RELEASE.match?(it['description']) }
                 .filter_map { release_envelope(it) }
-      end
-
-      def slug_commit(release)
-        return unless (slug_id = release.dig('slug', 'id'))
-
-        client.slug_commit(app: release.dig('app', 'name'), slug_id:)
       end
 
       def created_at(release)

@@ -17,12 +17,8 @@ module Webhooks
     end
 
     def event_attributes(payload)
-      {
-        event_type: payload.fetch('webhookEvent'),
-        external_id: request.headers['X-Atlassian-Webhook-Identifier'].presence ||
-          "#{payload['webhookEvent']}:#{payload.dig('issue', 'id')}:#{payload['timestamp']}",
-        occurred_at: Time.zone.at(payload['timestamp'].to_i / 1000.0)
-      }
+      identifier = request.headers['X-Atlassian-Webhook-Identifier']
+      Providers::Jira::WebhookDelivery.new(payload, identifier:).event_attributes
     end
   end
 end

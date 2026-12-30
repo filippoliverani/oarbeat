@@ -11,13 +11,17 @@ module Providers
 
       def issue_created(payload)
         creation = [payload.dig('issue', 'fields', 'status', 'name'), event_time(payload)]
-        store_issue(payload['issue'], [creation, *status_changes(payload.dig('changelog', 'items'), at: creation.last)],
-                    [creation_row(*creation)], authoritative: false)
+        store_issue(payload['issue'], [creation, *webhook_status_changes(payload)]) do |stored|
+          add_status_changes(stored, [creation_row(*creation)])
+        end
       end
 
       def issue_event(payload)
-        store_issue(payload['issue'], status_changes(payload.dig('changelog', 'items'), at: event_time(payload)), [],
-                    authoritative: false)
+        store_issue(payload['issue'], webhook_status_changes(payload))
+      end
+
+      def webhook_status_changes(payload)
+        ChangelogEntry.new(items: payload.dig('changelog', 'items'), changed_at: event_time(payload)).status_changes
       end
 
       def event_time(payload)
@@ -25,47 +29,33 @@ module Providers
       end
 
       def polled_issue(payload)
-        histories = Array(payload['changelog'])
-        changes = histories.flat_map do |history|
-          status_changes(history['items'], at: Time.zone.parse(history['created']))
+        entries = Array(payload['changelog']).map { ChangelogEntry.from_history(it) }
+        issue = payload['issue']
+        creation = creation_status(issue, entries)
+        store_issue(issue, [*creation, *entries.flat_map(&:status_changes)]) do |stored|
+          overwrite_status_changes(stored, [*creation.map { creation_row(*it) }, *entries.filter_map(&:row)])
         end
-        creation = creation_status(payload['issue'], histories)
-        store_issue(payload['issue'], [*creation, *changes],
-                    [*creation.map { creation_row(*it) }, *history_rows(histories)], authoritative: true)
       end
 
-      def creation_status(issue, histories)
+      def creation_status(issue, entries)
         return [] unless (created = issue.dig('fields', 'created'))
 
-        first_change = histories.flat_map { Array(it['items']) }.find { it['field'] == 'status' }
+        first_change = entries.filter_map(&:status_item).first
         [[first_change ? first_change['fromString'] : issue.dig('fields', 'status', 'name'), Time.zone.parse(created)]]
-      end
-
-      def status_changes(items, at:)
-        Array(items).select { it['field'] == 'status' }.map { [it['toString'], at] }
-      end
-
-      def history_rows(histories)
-        histories.filter_map do |history|
-          next unless (item = Array(history['items']).find { it['field'] == 'status' })
-
-          { external_id: history['id'].to_s, from_status: item['fromString'], to_status: item['toString'],
-            changed_at: Time.zone.parse(history['created']) }
-        end
       end
 
       def creation_row(status, at)
         { external_id: 'created', from_status: nil, to_status: status, changed_at: at }
       end
 
-      def store_issue(issue, status_changes, rows, authoritative:)
+      def store_issue(issue, status_changes)
         return :ignored unless in_project?(issue['key'])
 
         fields = issue['fields']
         stored = upsert(Issue, issue_attributes(issue['key'], fields), unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
         clear_removed_values(issue['key'], fields)
         record_started_at(issue['key'], status_changes)
-        record_status_changes(stored.id, rows, authoritative:)
+        yield stored if block_given?
         record_identity(fields['assignee'])
       end
 
@@ -91,15 +81,16 @@ module Providers
              .update_all(started_at:) # rubocop:disable Rails/SkipsModelValidations -- only an earlier start may move started_at
       end
 
-      def record_status_changes(issue_id, rows, authoritative:)
-        rows = rows.select { it[:to_status].present? }.map { it.merge(issue_id:) }
-        return if rows.empty?
+      def add_status_changes(issue, rows)
+        issue.status_changes.insert_all(rows_with_status(rows), unique_by: %i[issue_id external_id]) # rubocop:disable Rails/SkipsModelValidations -- a webhook row never replaces a polled one
+      end
 
-        if authoritative
-          IssueStatusChange.upsert_all(rows, unique_by: %i[issue_id external_id]) # rubocop:disable Rails/SkipsModelValidations -- the poll is authoritative and overwrites
-        else
-          IssueStatusChange.insert_all(rows, unique_by: %i[issue_id external_id]) # rubocop:disable Rails/SkipsModelValidations -- a webhook row never replaces a polled one
-        end
+      def overwrite_status_changes(issue, rows)
+        issue.status_changes.upsert_all(rows_with_status(rows), unique_by: %i[issue_id external_id]) # rubocop:disable Rails/SkipsModelValidations -- the poll is authoritative and overwrites
+      end
+
+      def rows_with_status(rows)
+        rows.select { it[:to_status].present? }
       end
 
       def record_identity(assignee)
