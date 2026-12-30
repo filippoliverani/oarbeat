@@ -33,22 +33,22 @@ class PeopleController < ApplicationController # rubocop:disable Metrics/ClassLe
   private
 
   def load_cycle_time
-    cycle = Metrics::CycleTimeBreakdown.new(**@filters.query_args, contributors_only: true)
+    cycle = Metrics::CycleTimeBreakdown.new(**contributor_query_args(@filters))
     @cycle_time = cycle.by_author
     @team_cycle_time = cycle.call
   end
 
   def load_size_and_churn
-    pr_size = Metrics::PrSize.new(**@filters.query_args, contributors_only: true)
+    pr_size = Metrics::PrSize.new(**contributor_query_args(@filters))
     @pr_size = pr_size.by_author(threshold:)
     @team_pr_size = pr_size.call(threshold:)
-    churn = Metrics::CodeChurn.new(**@filters.query_args, contributors_only: true)
+    churn = Metrics::CodeChurn.new(**contributor_query_args(@filters))
     @churn = churn.by_author
     @team_churn = churn.call
   end
 
   def load_attribution
-    attribution = Metrics::AttributionShare.new(**@filters.query_args, contributors_only: true)
+    attribution = Metrics::AttributionShare.new(**contributor_query_args(@filters))
     @attribution = attribution.by_author
     @team_attribution = attribution.call
     @rules_exist = AttributionRule.exists?
@@ -67,11 +67,13 @@ class PeopleController < ApplicationController # rubocop:disable Metrics/ClassLe
   end
 
   def stage_columns
-    Metrics::CycleTimeBreakdown::STAGES.map do |stage|
-      ListSort::Column.new(key: stage, label: t("stages.#{stage}"), kind: :duration,
-                           value: ->(login) { @cycle_time[login]&.public_send(:"#{stage}_hours") },
-                           few: too_few_in(@cycle_time))
-    end
+    Metrics::CycleTimeBreakdown::STAGES.map { stage_column(it) }
+  end
+
+  def stage_column(stage)
+    ListSort::Column.new(key: stage, label: t("stages.#{stage}"), kind: :duration,
+                         value: ->(login) { @cycle_time[login]&.public_send(:"#{stage}_hours") },
+                         few: too_few_in(@cycle_time))
   end
 
   def size_and_churn_columns
@@ -111,9 +113,12 @@ class PeopleController < ApplicationController # rubocop:disable Metrics/ClassLe
   end
 
   def stats(filters, login: nil)
-    args = filters.query_args
-    Stats.new(**authored_stats(**args, author: login, contributors_only: true),
-              reviewer_activity: Metrics::ReviewerActivity.new(**args, reviewer: login).call)
+    Stats.new(**authored_stats(**contributor_query_args(filters), author: login),
+              reviewer_activity: Metrics::ReviewerActivity.new(**filters.query_args, reviewer: login).call)
+  end
+
+  def contributor_query_args(filters)
+    { **filters.query_args, pull_requests: PullRequest.by_contributors }
   end
 
   def authored_stats(**authored)

@@ -5,10 +5,15 @@ module Metrics
     Result = Data.define(:median_hours_to_first_review, :average_review_cycles, :count, :reviewed_count,
                          :awaiting_review_count, :reviews_by_reviewer, :review_count)
 
-    def call(named: false)
+    def call
+      named = with_logins
+      named.with(reviews_by_reviewer: numbered(named.reviews_by_reviewer))
+    end
+
+    def with_logins
       rows = scoped_pull_requests.where(opened_at: time_range).pluck(:opened_at, :first_reviewed_at, :review_cycles)
       reviewed = rows.select { |_, first_reviewed_at, _| first_reviewed_at }
-      by_reviewer = reviews_by_reviewer(named)
+      by_reviewer = reviews_by_reviewer
 
       Result.new(median_hours_to_first_review: percentile(hours_to_first_review(reviewed), 50),
                  average_review_cycles: average_review_cycles(reviewed), count: rows.size,
@@ -28,11 +33,12 @@ module Metrics
       reviewed.sum(&:last).fdiv(reviewed.size)
     end
 
-    def reviews_by_reviewer(named)
-      ranked = scoped_reviews.group(:reviewer).count.sort_by { |login, count| [-count, login] }
-      return ranked if named
+    def reviews_by_reviewer
+      scoped_reviews.group(:reviewer).count.sort_by { |login, count| [-count, login] }
+    end
 
-      ranked.each_with_index.map { |(_, count), index| ["Reviewer #{index + 1}", count] }
+    def numbered(reviews_by_reviewer)
+      reviews_by_reviewer.each_with_index.map { |(_, count), index| ["Reviewer #{index + 1}", count] }
     end
   end
 end

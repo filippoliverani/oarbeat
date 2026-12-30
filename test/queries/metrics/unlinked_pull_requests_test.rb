@@ -41,7 +41,7 @@ module Metrics
       merged(1, Time.utc(2026, 12, 2), key: nil, author: 'dependabot[bot]')
       merged(2, Time.utc(2026, 12, 3), key: 'OAR-1')
 
-      result = unlinked(contributors_only: true).call
+      result = unlinked(pull_requests: PullRequest.by_contributors).call
 
       assert_equal [1, 0], [result.count, result.unlinked_count]
     end

@@ -3,6 +3,8 @@
 class SessionsController < ApplicationController
   allow_unauthenticated_access only: %i[new create failure]
 
+  rescue_from GithubMembership::Unavailable, with: :membership_unavailable
+
   def new; end
 
   def create
@@ -10,9 +12,6 @@ class SessionsController < ApplicationController
 
     start_new_session_for user
     redirect_to after_authentication_url
-  rescue GithubMembership::Unavailable => e
-    Rails.logger.warn("GitHub membership check failed: #{e.message}")
-    redirect_to new_session_path, alert: t('.unavailable')
   end
 
   def failure
@@ -31,4 +30,9 @@ class SessionsController < ApplicationController
   def user = User.from_omniauth(auth, first_admin_login: ENV.fetch('ADMIN_GITHUB_LOGIN', nil))
 
   def membership = GithubMembership.new(token: auth.credentials.token, login: auth.info.nickname)
+
+  def membership_unavailable(error)
+    Rails.logger.warn("GitHub membership check failed: #{error.message}")
+    redirect_to new_session_path, alert: t('.unavailable')
+  end
 end

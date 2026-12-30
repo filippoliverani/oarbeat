@@ -16,4 +16,8 @@ class User < ApplicationRecord
     first_admin_login.present? && login.casecmp?(first_admin_login) && !exists?(admin: true)
   end
   private_class_method :first_admin?
+
+  def own_login?(login)
+    login.present? && github_login == login
+  end
 end

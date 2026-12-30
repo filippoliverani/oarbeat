@@ -11,7 +11,7 @@ class PullRequestsController < ApplicationController
 
   def index
     @filters = Metrics::Filters.from_params(params)
-    @sort = ListSort.from_params(params, columns: sort_columns, default: stage ? 'stage' : 'merged_at')
+    @sort = ListSort.from_params(params, columns: sort_columns, default: stage_column&.key || 'merged_at')
     @pagy, @pull_requests = pagy(:offset, @sort.apply(pull_requests), limit: 50)
   end
 
@@ -113,8 +113,7 @@ class PullRequestsController < ApplicationController
     ]
     columns << ListSort::Column.new('lead_time', 'Lead time', 'lead_time_hours', :duration) if deployed?
     columns << first_review_column if reviewed?
-    columns << stage_column if stage
-    columns
+    [*columns, stage_column].compact
   end
 
   def first_review_column
@@ -123,6 +122,8 @@ class PullRequestsController < ApplicationController
   end
 
   def stage_column
+    return unless stage
+
     ListSort::Column.new('stage', "#{stage.capitalize} time", PullRequest::STAGE_COLUMNS.fetch(stage), :duration)
   end
 end

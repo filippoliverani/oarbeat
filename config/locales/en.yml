@@ -106,6 +106,9 @@ en:
       backfill:
         started: "Backfill started"
         missing_date: "Pick a start date"
+      replay:
+        all: "Reprocessing all %{provider} events."
+        unprocessed: "Replaying unprocessed %{provider} events."
       not_enabled: "Enable the %{provider} connection first"
       backfill_hints:
         github: "Run the deploy source's backfill first: pull requests are linked to the deploys already stored."

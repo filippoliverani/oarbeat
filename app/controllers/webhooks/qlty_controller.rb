@@ -21,7 +21,11 @@ module Webhooks
 
     def part(name)
       value = request.request_parameters.fetch(name)
-      JSON.parse(value.respond_to?(:read) ? value.read : value)
+      text = case value
+             when ActionDispatch::Http::UploadedFile then value.read
+             else value
+             end
+      JSON.parse(text)
     end
 
     def event_attributes(payload)

@@ -57,17 +57,11 @@ module Metrics
     end
 
     def repository_series(timeline, granularity)
-      pending = timeline.dup
-      reading = nil
+      newest_first = timeline.reverse
       buckets(granularity).index_with do |bucket_date|
-        ends_at = bucket_end(bucket_date, granularity)
-        reading = pending.shift.reading while pending.any? && pending.first.analyzed_at <= ends_at
-        reading
+        ends_at = self.class.bucket_dates(bucket_date, granularity).end.end_of_day
+        newest_first.bsearch { it.analyzed_at <= ends_at }&.reading
       end
-    end
-
-    def bucket_end(bucket_date, granularity)
-      (granularity == :week ? bucket_date.end_of_week(:monday) : bucket_date).end_of_day
     end
   end
 end

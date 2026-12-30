@@ -39,7 +39,7 @@ module Settings
       scope = params[:scope] == 'all' ? 'all' : 'unprocessed'
       ReplayProviderEventsJob.perform_later(@connection.provider, scope)
 
-      redirect_to settings_provider_connections_path, notice: replay_notice(scope)
+      redirect_to settings_provider_connections_path, notice: t(".#{scope}", provider: provider_name)
     end
 
     def sync
@@ -109,10 +109,6 @@ module Settings
     def excluded_logins_changed?
       before, after = @connection.saved_change_to_settings
       before.to_h['excluded_logins'] != after.to_h['excluded_logins']
-    end
-
-    def replay_notice(scope)
-      scope == 'all' ? "Reprocessing all #{provider_name} events." : "Replaying unprocessed #{provider_name} events."
     end
 
     def render_unsaved

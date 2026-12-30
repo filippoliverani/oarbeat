@@ -7,7 +7,7 @@ class FlowController < ApplicationController
   def show
     @filters = Metrics::Filters.from_params(params)
     load_cycle_time
-    @review_load = Metrics::ReviewLoad.new(**@filters.query_args).call(named: contributor_metrics?)
+    @review_load = review_load
     @previous_review_load = Metrics::ReviewLoad.new(**@filters.previous.query_args).call
     @review_queue = review_queue.order(:opened_at).limit(REVIEW_QUEUE_LIMIT)
     load_merge_frequency
@@ -20,6 +20,11 @@ class FlowController < ApplicationController
     @cycle_time, @previous_cycle_time = [@filters, @filters.previous].map { cycle_time(it) }
     @slowest_pull_requests = slowest_pull_requests(@cycle_time.slowest_stage)
     @annotations = Annotation.in_range(@filters.date_range).load
+  end
+
+  def review_load
+    metric = Metrics::ReviewLoad.new(**@filters.query_args)
+    contributor_metrics? ? metric.with_logins : metric.call
   end
 
   def load_merge_frequency
@@ -35,7 +40,7 @@ class FlowController < ApplicationController
   end
 
   def unlinked_pull_requests(filters)
-    Metrics::UnlinkedPullRequests.new(**filters.query_args, contributors_only: true)
+    Metrics::UnlinkedPullRequests.new(**filters.query_args, pull_requests: PullRequest.by_contributors)
                                  .call(granularity: filters.granularity)
   end
 

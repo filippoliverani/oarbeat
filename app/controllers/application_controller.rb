@@ -30,7 +30,7 @@ class ApplicationController < ActionController::Base
   end
 
   def sees_person?(login)
-    contributor_metrics? || (login.present? && login == Current.user&.github_login)
+    contributor_metrics? || Current.user&.own_login?(login)
   end
 
   def require_contributor_metrics

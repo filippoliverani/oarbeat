@@ -38,8 +38,6 @@ detectors:
   # Accepted smells: a maintainer's script writes this list from what reek reports. Fix a new smell, do not add it here
   BooleanParameter:
     exclude:
-    - Metrics::Base#initialize
-    - Metrics::ReviewLoad#call
     - MetricsHelper#tile_state
     - ProcessProviderEventJob#perform
   ControlParameter:
@@ -49,9 +47,6 @@ detectors:
     - InProgressHelper#failing_clause
     - InProgressHelper#in_progress_lead
     - MarkersHelper#marker_value
-    - Metrics::Base#self.bucket
-    - Metrics::CodeAnalysisTotals#bucket_end
-    - Metrics::ReviewLoad#reviews_by_reviewer
     - MetricsHelper#tile_state
     - MetricsHelper#too_few_to_trend?
     - Providers#self.normalizer_for
@@ -60,7 +55,6 @@ detectors:
     - Providers::Github::Poller#client_for
     - Providers::Heroku::Client#releases
     - Providers::Jira::Normalizer#record_status_changes
-    - Settings::ProviderConnectionsController#replay_notice
   DataClump:
     exclude:
     - LeadingIndicatorsHelper
@@ -69,13 +63,11 @@ detectors:
     - Providers::Qlty::Normalizer
   FeatureEnvy:
     exclude:
-    - ApplicationController#sees_person?
     - EvidenceHelper#github_blob_url
     - IncidentCorrelator#link
     - Metrics::BeatStrip#band
     - Metrics::BeatStrip#kind
     - Metrics::BeatStrip#ticks
-    - Metrics::CodeAnalysisTotals#repository_series
     - Metrics::ContributorMedians#reviews
     - Metrics::TimeInStatus#mean_first_position
     - MetricsHelper#change_from_prior_report
@@ -115,24 +107,17 @@ detectors:
     - Providers::Qlty::CliOutput#measured_files
     - Providers::Qlty::CliOutput#smell_totals
     - Providers::Qlty::Normalizer#totals
-    - Settings::JiraIdentitiesController#known_login?
     - Webhooks::JiraController#event_attributes
-    - Webhooks::QltyController#part
     - WorkInProgress#current_status
     - WorkInProgress::PullRequestRows#ci_state
     - WorkInProgress::PullRequestRows#last_activity_at
     - WorkInProgress::PullRequestRows#state
-  ManualDispatch:
-    exclude:
-    - Webhooks::QltyController#part
   NestedIterators:
     exclude:
     - Metrics::CycleTimeBreakdown#series
-    - PeopleController#stage_columns
   RepeatedConditional:
     exclude:
     - Providers::Github::PullRequestEnvelopes
-    - PullRequestsController
   TooManyConstants:
     exclude:
     - Metrics::Hotspots
@@ -152,7 +137,6 @@ detectors:
     - Providers::Github::Poller#shipped_commits
     - Providers::Heroku::Client#slug_commit
     - Providers::Http#self.get
-    - SessionsController#create
     - Settings::ProviderConnectionsController#test
   UnusedParameters:
     exclude:

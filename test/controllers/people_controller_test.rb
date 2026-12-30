@@ -251,6 +251,16 @@ class PeopleControllerTest < ActionDispatch::IntegrationTest # rubocop:disable M
     assert_equal %w[bob alice carol], person_rows
   end
 
+  test 'the People page sorts rows by a cycle time stage, longest first, a person with no merged PRs last' do
+    merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2)).sole.update!(first_reviewed_at: Time.utc(2026, 12, 1, 2))
+    merged('bob', 2..2, merged_at: Time.utc(2026, 12, 2)).sole.update!(first_reviewed_at: Time.utc(2026, 12, 1, 10))
+    review(PullRequest.find_by!(number: 1), 'carol')
+
+    get people_path(range: '30d', sort: 'pickup')
+
+    assert_equal %w[bob alice carol], person_rows
+  end
+
   test 'on the People page a person whose value comes from fewer than 5 PRs ranks after the rest in either direction' do
     merged('alice', 1..1, merged_at: Time.utc(2026, 12, 2)).each { it.update!(additions: 300) }
     merged('bob', 2..6, merged_at: Time.utc(2026, 12, 2))

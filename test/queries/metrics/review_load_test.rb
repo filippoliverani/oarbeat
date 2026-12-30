@@ -42,7 +42,7 @@ module Metrics
       review(older, 'alice', at: Time.utc(2026, 12, 2, 11))
       review(older, 'carol', at: Time.utc(2026, 11, 21, 10))
 
-      result = review_load.call(named: true)
+      result = review_load.with_logins
 
       assert_equal [[['bob', 1]], 1], [result.reviews_by_reviewer, result.review_count]
     end
@@ -53,7 +53,7 @@ module Metrics
       3.times { review(reviewed, 'alice', at: Time.utc(2026, 12, 1, 12 + it)) }
 
       anonymous = review_load.call
-      named = review_load.call(named: true)
+      named = review_load.with_logins
 
       assert_equal [['Reviewer 1', 3], ['Reviewer 2', 1]], anonymous.reviews_by_reviewer
       assert_equal [['alice', 3], ['bob', 1]], named.reviews_by_reviewer

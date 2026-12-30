@@ -12,7 +12,7 @@ module Settings
 
     def update
       @jira_identity = JiraIdentity.find(params.expect(:id))
-      return reject_login unless known_login?(@jira_identity, github_login)
+      return reject_login unless known_login?
 
       @jira_identity.update!(github_login:)
       redirect_to settings_jira_identities_path, notice: t('.saved'), status: :see_other
@@ -24,8 +24,8 @@ module Settings
       params.expect(jira_identity: [:github_login])[:github_login].to_s.strip
     end
 
-    def known_login?(jira_identity, login)
-      login.empty? || logins.include?(login) || login == jira_identity.github_login
+    def known_login?
+      github_login.empty? || logins.include?(github_login) || github_login == @jira_identity.github_login
     end
 
     def reject_login

@@ -6,29 +6,34 @@ module Metrics
 
     protected :days, :time_range
 
-    def self.bucket(time_or_date, granularity)
-      date = time_or_date.in_time_zone.to_date
-      granularity == :week ? date.beginning_of_week(:monday) : date
+    BUCKET_DATES = { day: ->(date) { date..date }, week: ->(date) { date.all_week(:monday) } }.freeze
+
+    def self.bucket_dates(date, granularity)
+      BUCKET_DATES.fetch(granularity).call(date)
     end
 
-    def initialize(start_date:, end_date:, attribution: nil, author: nil, contributors_only: false, repository: nil) # rubocop:disable Metrics/ParameterLists -- one keyword per filter
+    def self.bucket(time_or_date, granularity)
+      bucket_dates(time_or_date.in_time_zone.to_date, granularity).begin
+    end
+
+    def initialize(start_date:, end_date:, attribution: nil, author: nil, repository: nil, # rubocop:disable Metrics/ParameterLists -- one keyword per filter
+                   pull_requests: PullRequest.all)
       @start_date = start_date
       @end_date = end_date
       @attribution = attribution
       @author = author
-      @contributors_only = contributors_only
       @repository = repository
+      @pull_requests = pull_requests
     end
 
     protected
 
-    attr_reader :attribution, :author, :contributors_only, :end_date, :repository, :start_date
+    attr_reader :attribution, :author, :end_date, :pull_requests, :repository, :start_date
 
     def scoped_pull_requests
-      scope = PullRequest.in_repository(repository)
+      scope = pull_requests.in_repository(repository)
       scope = scope.where(attribution:) if attribution
       scope = scope.where(author:) if author
-      scope = scope.by_contributors if contributors_only
       scope
     end
 
