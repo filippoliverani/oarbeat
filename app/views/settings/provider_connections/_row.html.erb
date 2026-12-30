@@ -13,16 +13,16 @@
     <span class="flex items-center gap-2 text-sm">
       <% case connection.sync_state %>
       <% when :fresh %>
-        <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
         Connected
       <% when :stale %>
-        <svg class="size-4 text-status-warning" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="currentColor"/><path d="M8 6v4M8 11.5v1.5" stroke="var(--color-ink)" stroke-width="1.5"/></svg>
+        <svg class="size-4 text-status-warning" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="currentColor" /><path d="M8 6v4M8 11.5v1.5" stroke="var(--color-ink)" stroke-width="1.5" /></svg>
         <%= connection.last_synced_at ? "Out of date" : "Not synced yet" %>
       <% when :failed %>
-        <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <svg class="size-4 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" /></svg>
         Sync failed
       <% else %>
-        <svg class="size-4 text-ink-muted" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <svg class="size-4 text-ink-muted" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
         <span class="text-ink-muted"><%= connection.persisted? ? "Turned off" : "Not connected" %></span>
       <% end %>
     </span>

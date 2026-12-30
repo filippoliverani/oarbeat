@@ -1,0 +1,3 @@
+# umarell passes -w2 without this setting, which leaves the weak-confidence warnings out
+---
+:min_confidence: 2

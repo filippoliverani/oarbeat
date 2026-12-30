@@ -1,0 +1,4 @@
+# Debian drops old package versions from its mirrors, so a pinned version breaks the build some weeks later.
+# The base image is pinned by digest.
+ignored:
+  - DL3008

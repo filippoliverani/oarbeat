@@ -13,7 +13,7 @@
     <% end %>
 
     <div class="hidden items-center gap-4 lg:flex" data-nav-pages>
-      <%= render "shared/nav_pages" %>
+      <%= render "shared/nav_pages", filters: %>
     </div>
 
     <div class="ml-auto hidden items-center gap-4 lg:flex">
@@ -25,7 +25,7 @@
 
       <div class="panel absolute right-0 z-10 mt-2 flex w-56 flex-col items-start gap-3">
         <div class="contents" data-nav-pages>
-          <%= render "shared/nav_pages" %>
+          <%= render "shared/nav_pages", filters: %>
         </div>
         <%= account %>
       </div>

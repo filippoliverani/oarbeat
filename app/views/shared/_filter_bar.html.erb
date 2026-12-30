@@ -12,7 +12,7 @@
         <% end %>
       </div>
 
-      <div class="flex flex-wrap items-end gap-3" <%= "hidden" unless filters.preset == "custom" %>>
+      <%= tag.div class: "flex flex-wrap items-end gap-3", hidden: filters.preset != "custom" do %>
         <div class="flex flex-col gap-1">
           <%= form.label :start_date, "From", class: "text-sm text-ink-muted" %>
           <%= form.date_field :start_date, value: filters.start_date, max: Date.current, class: "field w-auto tabular" %>
@@ -21,7 +21,7 @@
           <%= form.label :end_date, "To", class: "text-sm text-ink-muted" %>
           <%= form.date_field :end_date, value: filters.end_date, max: Date.current, class: "field w-auto tabular" %>
         </div>
-      </div>
+      <% end %>
     <% end %>
 
     <% if ProviderConnection.tracked_repositories.many? %>
@@ -52,5 +52,5 @@
   </p>
 <% end %>
 <% if turbo_frame_request? %>
-  <%= turbo_stream_action_tag :update, targets: "[data-nav-pages]", template: render("shared/nav_pages") %>
+  <%= turbo_stream_action_tag :update, targets: "[data-nav-pages]", template: render("shared/nav_pages", filters:) %>
 <% end %>

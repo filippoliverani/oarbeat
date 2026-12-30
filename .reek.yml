@@ -1,0 +1,173 @@
+---
+exclude_paths:
+  - db/migrate
+  - db/schema.rb
+  - memory
+  - node_modules
+  - site
+  - test
+  - tmp
+  - vendor
+detectors:
+  # Style/Documentation is off in .rubocop.yml too
+  IrresponsibleModule:
+    enabled: false
+  # Helpers, jobs and query objects are full of methods that use no instance state
+  UtilityFunction:
+    enabled: false
+  # Controllers set their instance variables in actions
+  InstanceVariableAssumption:
+    enabled: false
+  # Size has one home: RuboCop's Metrics cops, at their defaults in .rubocop.yml
+  TooManyStatements:
+    enabled: false
+  LongParameterList:
+    enabled: false
+  TooManyInstanceVariables:
+    enabled: false
+  TooManyMethods:
+    enabled: false
+  # Off in umarell's own configuration for Rails too: params[:id] twice in an action, a column that can be null,
+  # and publish! with no publish beside it are how Rails code is written
+  DuplicateMethodCall:
+    enabled: false
+  NilCheck:
+    enabled: false
+  MissingSafeMethod:
+    enabled: false
+  # Accepted smells: a maintainer's script writes this list from what reek reports. Fix a new smell, do not add it here
+  BooleanParameter:
+    exclude:
+    - Metrics::Base#initialize
+    - Metrics::ReviewLoad#call
+    - MetricsHelper#tile_state
+    - ProcessProviderEventJob#perform
+  ControlParameter:
+    exclude:
+    - AttributionRule#move
+    - CommitCheck#self.state_for_check_run
+    - EvidenceHelper#state_pill
+    - InProgressHelper#agree
+    - InProgressHelper#failing_clause
+    - InProgressHelper#in_progress_lead
+    - MarkersHelper#marker_value
+    - Metrics::Base#self.bucket
+    - Metrics::CodeAnalysisTotals#bucket_end
+    - Metrics::ReviewLoad#reviews_by_reviewer
+    - MetricsHelper#tile_state
+    - MetricsHelper#too_few_to_trend?
+    - Providers#self.normalizer_for
+    - Providers::Github::Normalizer#clear_removed_issue_key
+    - Providers::Github::Normalizer#store_files
+    - Providers::Github::Poller#client_for
+    - Providers::Heroku::Client#releases
+    - Providers::Jira::Normalizer#record_status_changes
+    - Settings::ProviderConnectionsController#replay_notice
+  DataClump:
+    exclude:
+    - LeadingIndicatorsHelper
+    - MetricsHelper
+    - Providers::Github::Poller
+    - Providers::Qlty::Normalizer
+  FeatureEnvy:
+    exclude:
+    - ApplicationController#sees_person?
+    - BackfillProviderJob#perform
+    - EvidenceHelper#github_blob_url
+    - IncidentCorrelator#link
+    - Metrics::BeatStrip#band
+    - Metrics::BeatStrip#kind
+    - Metrics::BeatStrip#ticks
+    - Metrics::CodeAnalysisTotals#repository_series
+    - Metrics::ContributorMedians#reviews
+    - Metrics::TimeInStatus#mean_first_position
+    - MetricsHelper#change_from_prior_report
+    - MetricsHelper#count_change
+    - MetricsHelper#format_duration
+    - MetricsHelper#rate_change
+    - NavigationHelper#app_pages
+    - PollProviderJob#poll
+    - ProcessProviderEventJob#perform
+    - ProviderConnection#credential_ending
+    - ProviderConnection::CredentialGuards#jira_site_url_error
+    - ProviderEvent#failed!
+    - Providers::Datadog::Client#api_error
+    - Providers::Datadog::Client#error_message
+    - Providers::Datadog::Client#rate_limited
+    - Providers::Deploys::Normalizer#deployment_attributes
+    - Providers::Deploys::Normalizer#production?
+    - Providers::Github::Client#api_error
+    - Providers::Github::Client#rate_limited
+    - Providers::Github::Normalizer#deployment_commits
+    - Providers::Github::Normalizer#deployment_status
+    - Providers::Github::Normalizer#pull_request_attributes
+    - Providers::Github::Normalizer#upsert_commit
+    - Providers::Github::Poller#compare_envelope
+    - Providers::Github::Poller#results_or_none
+    - Providers::Github::Poller#shipped_commits
+    - Providers::Github::PullRequestEnvelopes#commits_envelopes
+    - Providers::Github::PullRequestEnvelopes#detail_envelopes
+    - Providers::Github::PullRequestEnvelopes#files_envelopes
+    - Providers::Github::PullRequestEnvelopes#review_envelope
+    - Providers::Heroku::Client#api_error
+    - Providers::Heroku::Client#rate_limited
+    - Providers::Heroku::Poller#release_envelope
+    - Providers::Heroku::Poller#slug_commit
+    - Providers::Jira::Client#api_error
+    - Providers::Jira::Client#error_message
+    - Providers::Jira::Client#rate_limited
+    - Providers::Jira::Normalizer#history_rows
+    - Providers::Jira::Poller#issue_envelope
+    - Providers::Qlty::CliOutput#measured_files
+    - Providers::Qlty::CliOutput#smell_totals
+    - Providers::Qlty::Normalizer#totals
+    - Settings::JiraIdentitiesController#known_login?
+    - Webhooks::JiraController#event_attributes
+    - Webhooks::QltyController#part
+    - WorkInProgress#current_status
+    - WorkInProgress::PullRequestRows#ci_state
+    - WorkInProgress::PullRequestRows#last_activity_at
+    - WorkInProgress::PullRequestRows#state
+  ManualDispatch:
+    exclude:
+    - Webhooks::QltyController#part
+  NestedIterators:
+    exclude:
+    - BackfillProviderJob#perform
+    - ListSort#choices
+    - Metrics::CycleTimeBreakdown#series
+    - PeopleController#stage_columns
+  RepeatedConditional:
+    exclude:
+    - Providers::Github::PullRequestEnvelopes
+    - PullRequestsController
+  TooManyConstants:
+    exclude:
+    - Metrics::Hotspots
+    - ProviderConnection
+    - PullRequest
+  UncommunicativeParameterName:
+    exclude:
+    - BackfillProviderJob#perform
+    - MetricsHelper#change_line
+    - MetricsHelper#tile_state
+  UncommunicativeVariableName:
+    exclude:
+    - AttributionRule#pattern_compiles
+    - GithubMembership#allowed?
+    - HomeHelper
+    - ListSort#rank
+    - PollProviderJob#poll
+    - ProcessProviderEventJob#perform
+    - Providers::Datadog::Client#monitor
+    - Providers::Github::Client#verify_repository
+    - Providers::Github::Poller#results_or_none
+    - Providers::Github::Poller#shipped_commits
+    - Providers::Heroku::Client#slug_commit
+    - Providers::Http#self.get
+    - SessionsController#create
+    - Settings::ProviderConnectionsController#test
+  UnusedParameters:
+    exclude:
+    - Providers::BasePoller#each_page
+    - Providers::Datadog::Poller#each_page

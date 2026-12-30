@@ -2,10 +2,10 @@
   <p class="flex items-center gap-2 text-sm">
     <% case outcome %>
     <% when :connected %>
-      <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
       Connected
     <% when :failed %>
-      <svg class="size-4 shrink-0 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <svg class="size-4 shrink-0 text-status-critical" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" /></svg>
       <span class="text-critical-text">
         <% if error.is_a?(Providers::ApiError) && error.status.nil? %>
           <%= error.message %>

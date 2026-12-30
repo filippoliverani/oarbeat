@@ -1,0 +1,5 @@
+# actionlint 1.7.12 rejects the "$/" form zizmor asks for in a reusable workflow call
+rules:
+  self-repository:
+    ignore:
+      - release.yml:12

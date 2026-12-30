@@ -17,12 +17,12 @@
           <span><%= link_to_if path && admin?, step, path, class: "text-accent underline underline-offset-2" %></span>
           <% if done %>
             <span class="flex items-center gap-2 text-sm">
-              <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <svg class="size-4 text-status-good" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" /></svg>
               Done
             </span>
           <% else %>
             <span class="flex items-center gap-2 text-sm text-ink-muted">
-              <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
               Not done
             </span>
           <% end %>
