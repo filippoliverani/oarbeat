@@ -1,11 +1,11 @@
 <% bucket_label = filters.granularity == :week ? "Week of" : "Day" %>
 <%= render layout: "metrics/tile", locals: {
       label: "Deploys", definition: "Production deploys that shipped code or rolled back",
-      connected: ProviderConnection.deploys_connected?, n: result.total, unit: "deploy",
+      state: deploys_state(result.total), n: result.total, unit: "deploy",
       value: result.total,
       qualifier: "#{number_with_precision(result.per_week, precision: 1)} a week",
-      change: change_line(current: result.total, previous: previous.total, n: result.total, previous_n: previous.total,
-                          kind: :count, days: filters.days),
+      change: change_line(current: result.total, previous: previous.total, sample_size: result.total,
+                          previous_sample_size: previous.total, kind: :count, days: filters.days),
       evidence_label: "See #{pluralize(result.total, "deploy")}", evidence_path: deployments_path(filters.to_query),
       indicators: local_assigns[:indicators],
       level: dora_level_pill(:deploys, result.days_per_deploy),
@@ -15,7 +15,7 @@
     } do %>
 <% if local_assigns.fetch(:chart, true) %>
   <%= column_chart result.series.transform_keys { chart_date(it, filters) }, height: "180px",
-        library: { plugins: { annotation: { annotations: chart_markers(annotations, result.series.keys, filters.granularity, scale: :category) } } } %>
+        library: { plugins: { annotation: { annotations: category_scale_markers(annotations, result.series.keys, filters.granularity) } } } %>
   <%= render "shared/events_line", events: annotations, filters: filters %>
   <%= render "shared/chart_table", caption: "Production deploys per #{filters.granularity}",
         headers: [bucket_label, "Deploys"],

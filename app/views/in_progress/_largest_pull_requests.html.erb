@@ -43,7 +43,7 @@
                 <span class="tabular"><%= duration_since(pull_request.opened_at) %></span>
                 <span class="block text-ink-muted">since <time datetime="<%= pull_request.opened_at.iso8601 %>"><%= pull_request.opened_at.strftime("%b %-d") %></time></span>
               </td>
-              <td data-label="State"><%= state_pill(t("pull_request_states.#{row.state}"), attention: WorkInProgress::ATTENTION_STATES.include?(row.state)) %></td>
+              <td data-label="State"><%= state_pill(row.state) %></td>
               <td data-label="CI" class="max-lg:empty:hidden"><%= ci_mark(row.ci) if row.ci %></td>
               <td data-label="Author"><%= person_link(pull_request.author) %></td>
               <td data-label="Hotspots" class="lg:whitespace-nowrap">

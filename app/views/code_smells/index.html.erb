@@ -54,7 +54,7 @@
             <tr>
               <%= render "shared/file_path_cell", repository: run.repository, path: smell.path %>
               <td data-label="Lines" class="tabular whitespace-nowrap">
-                <%= link_to lines.one? ? lines.begin : "#{lines.begin} to #{lines.end}", github_blob_url(run.repository, run.commit_sha, smell.path, lines), class: "text-accent underline underline-offset-2" %>
+                <%= link_to lines.one? ? lines.begin : "#{lines.begin} to #{lines.end}", github_blob_url(run.repository, run.commit_sha, smell.path, start_line: smell.start_line, end_line: smell.end_line), class: "text-accent underline underline-offset-2" %>
               </td>
               <td data-label="Kind"><%= smell.category.humanize %></td>
               <td data-label="Rule"><%= smell.rule.tr("-", " ").capitalize %></td>

@@ -1,8 +1,12 @@
 # frozen_string_literal: true
 
 module NavigationHelper
-  Page = Data.define(:key, :label, :controllers, :steward_only, :description)
   Link = Data.define(:key, :label, :description, :path, :current)
+  Page = Data.define(:key, :label, :controllers, :steward_only, :description) do
+    def link(path:, controller:)
+      Link.new(key:, label:, description:, path:, current: controllers.include?(controller))
+    end
+  end
 
   NAV_LINK_CLASS = 'inline-flex min-h-11 items-center text-sm font-medium hover:text-accent lg:min-h-0 ' \
                    'aria-[current=page]:text-accent aria-[current=page]:underline ' \
@@ -29,8 +33,7 @@ module NavigationHelper
 
   def app_pages(query = {})
     PAGES.reject { it.steward_only && !contributor_metrics? }.map do |page|
-      Link.new(key: page.key, label: page.label, description: page.description,
-               path: public_send(:"#{page.key}_path", query), current: page.controllers.include?(controller_path))
+      page.link(path: public_send(:"#{page.key}_path", query), controller: controller_path)
     end
   end
 end

@@ -10,63 +10,68 @@ module LeadingIndicatorsHelper
     time_to_restore: %i[deploy_time lead_time]
   }.freeze
 
+  PLACES = {
+    pr_size: [:code_health, 'tile-pr-size'],
+    merge_frequency: [:flow, 'tile-merge-frequency'],
+    pickup_time: [:flow, 'cycle-time'],
+    review_time: [:flow, 'cycle-time'],
+    deploy_time: [:flow, 'cycle-time'],
+    churn: [:code_health, 'tile-14-day-churn'],
+    lead_time: [:delivery, 'tile-lead-time']
+  }.freeze
+
   def leading_indicators(metric, sources, filters)
-    MOVES.fetch(metric).filter_map { send(:"#{it}_indicator", sources, filters) }
+    MOVES.fetch(metric).filter_map do |name|
+      reading = send(:"#{name}_reading", sources)
+      Indicator.new(**reading, path: indicator_path(name, filters)) if reading
+    end
   end
 
   private
 
-  def pr_size_indicator(sources, filters)
+  def indicator_path(name, filters)
+    page, anchor = PLACES.fetch(name)
+    public_send(:"#{page}_path", filters.to_query.merge(anchor:))
+  end
+
+  def pr_size_reading(sources)
     pr_size = sources.fetch(:pr_size)
-    return if pr_size.median_loc.nil?
-
-    indicator('PR size', "#{number_with_delimiter(pr_size.median_loc.round)} lines", pr_size.count, 'merged PR',
-              code_health_path(filters.to_query.merge(anchor: 'tile-pr-size')))
+    reading('PR size', pr_size.median_loc, pr_size.count, 'merged PR') { "#{number_with_delimiter(it.round)} lines" }
   end
 
-  def merge_frequency_indicator(sources, filters)
+  def merge_frequency_reading(sources)
     merge_frequency = sources.fetch(:merge_frequency)
-    return if merge_frequency.per_contributor_per_week.nil?
-
-    value = "#{number_with_precision(merge_frequency.per_contributor_per_week, precision: 1)} a week per contributor"
-    indicator('Merge frequency', value, merge_frequency.merged_count, 'merged PR',
-              flow_path(filters.to_query.merge(anchor: 'tile-merge-frequency')))
+    reading('Merge frequency', merge_frequency.per_contributor_per_week, merge_frequency.merged_count,
+            'merged PR') { "#{number_with_precision(it, precision: 1)} a week per contributor" }
   end
 
-  def pickup_time_indicator(sources, filters) = stage_indicator('pickup', sources, filters)
+  def pickup_time_reading(sources) = stage_reading('pickup', sources)
 
-  def review_time_indicator(sources, filters) = stage_indicator('review', sources, filters)
+  def review_time_reading(sources) = stage_reading('review', sources)
 
-  def deploy_time_indicator(sources, filters) = stage_indicator('deploy', sources, filters)
+  def deploy_time_reading(sources) = stage_reading('deploy', sources)
 
-  def stage_indicator(stage, sources, filters)
+  def stage_reading(stage, sources)
     cycle_time = sources.fetch(:cycle_time)
     hours = cycle_time.public_send(:"#{stage}_hours")
-    return if hours.nil?
-
-    indicator("#{t("stages.#{stage}")} time", format_duration(hours * 60), cycle_time.stage_counts[stage], 'PR',
-              flow_path(filters.to_query.merge(anchor: 'cycle-time')))
+    reading("#{t("stages.#{stage}")} time", hours, cycle_time.stage_counts[stage], 'PR') { format_duration(it * 60) }
   end
 
-  def churn_indicator(sources, filters)
+  def churn_reading(sources)
     churn = sources.fetch(:churn)
-    return if churn.churn_percent.nil?
-
-    indicator('14-day churn', number_to_percentage(churn.churn_percent, precision: 0), churn.count, 'PR',
-              code_health_path(filters.to_query.merge(anchor: 'tile-14-day-churn')))
+    reading('14-day churn', churn.churn_percent, churn.count, 'PR') { number_to_percentage(it, precision: 0) }
   end
 
-  def lead_time_indicator(sources, filters)
+  def lead_time_reading(sources)
     lead_time = sources.fetch(:lead_time)
-    return if lead_time.p50_hours.nil?
-
-    indicator('Lead time', format_duration(lead_time.p50_hours * 60), lead_time.count, 'PR',
-              delivery_path(filters.to_query.merge(anchor: 'tile-lead-time')))
+    reading('Lead time', lead_time.p50_hours, lead_time.count, 'PR') { format_duration(it * 60) }
   end
 
-  def indicator(label, value, sample_size, unit, path)
+  def reading(label, figure, sample_size, unit)
+    return if figure.nil?
+
     few = too_few?(sample_size)
     sample = few ? "Based on #{pluralize(sample_size, unit)}" : pluralize(sample_size, unit)
-    Indicator.new(label:, value:, sample:, few:, path:)
+    { label:, value: yield(figure), sample:, few: }
   end
 end

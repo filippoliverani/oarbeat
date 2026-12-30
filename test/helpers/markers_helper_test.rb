@@ -6,7 +6,7 @@ class MarkersHelperTest < ActionView::TestCase
   test 'an event is placed on the bucket that holds its date and two events in one week share one line' do
     events = three_events_in_two_weeks
 
-    markers = chart_markers(events, weeks, :week, scale: :category)
+    markers = category_scale_markers(events, weeks, :week)
 
     assert_equal({ 'event0' => marker(1), 'event1' => marker(2) }, markers)
   end
@@ -14,7 +14,7 @@ class MarkersHelperTest < ActionView::TestCase
   test 'on a time scale an event is placed at its bucket\'s date' do
     events = three_events_in_two_weeks
 
-    markers = chart_markers(events, weeks, :week, scale: :time)
+    markers = time_scale_markers(events, weeks, :week)
 
     assert_equal({ 'event0' => marker('2026-11-09'), 'event1' => marker('2026-11-16') }, markers)
   end

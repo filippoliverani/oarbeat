@@ -11,7 +11,7 @@
 
 <div class="mt-4 flex flex-col gap-6">
   <div class="flex flex-col gap-1">
-    <% lead = in_progress_lead(@work, stale_days: @stale_days, jira_connected:) %>
+    <% lead = jira_connected ? in_progress_lead(@work, stale_days: @stale_days) : in_progress_pull_requests_clause(@work) %>
     <%= tag.p(lead, class: "text-md") if lead.present? %>
     <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted"><%= render "shared/freshness", providers: %w[github jira] %></p>
   </div>

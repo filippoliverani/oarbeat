@@ -38,17 +38,9 @@ detectors:
   # Accepted smells: a maintainer's script writes this list from what reek reports. Fix a new smell, do not add it here
   BooleanParameter:
     exclude:
-    - MetricsHelper#tile_state
     - ProcessProviderEventJob#perform
   ControlParameter:
     exclude:
-    - EvidenceHelper#state_pill
-    - InProgressHelper#agree
-    - InProgressHelper#failing_clause
-    - InProgressHelper#in_progress_lead
-    - MarkersHelper#marker_value
-    - MetricsHelper#tile_state
-    - MetricsHelper#too_few_to_trend?
     - Providers#self.normalizer_for
     - Providers::Github::Normalizer#clear_removed_issue_key
     - Providers::Github::Normalizer#store_files
@@ -57,13 +49,10 @@ detectors:
     - Providers::Jira::Normalizer#record_status_changes
   DataClump:
     exclude:
-    - LeadingIndicatorsHelper
-    - MetricsHelper
     - Providers::Github::Poller
     - Providers::Qlty::Normalizer
   FeatureEnvy:
     exclude:
-    - EvidenceHelper#github_blob_url
     - IncidentCorrelator#link
     - Metrics::BeatStrip#band
     - Metrics::BeatStrip#kind
@@ -71,10 +60,7 @@ detectors:
     - Metrics::ContributorMedians#reviews
     - Metrics::TimeInStatus#mean_first_position
     - MetricsHelper#change_from_prior_report
-    - MetricsHelper#count_change
     - MetricsHelper#format_duration
-    - MetricsHelper#rate_change
-    - NavigationHelper#app_pages
     - ProcessProviderEventJob#perform
     - ProviderEvent#failed!
     - Providers::Datadog::Client#api_error
@@ -121,15 +107,10 @@ detectors:
   TooManyConstants:
     exclude:
     - Metrics::Hotspots
-  UncommunicativeParameterName:
-    exclude:
-    - MetricsHelper#change_line
-    - MetricsHelper#tile_state
   UncommunicativeVariableName:
     exclude:
     - AttributionRule#pattern_compiles
     - GithubMembership#allowed?
-    - HomeHelper
     - ProcessProviderEventJob#perform
     - Providers::Datadog::Client#monitor
     - Providers::Github::Client#verify_repository

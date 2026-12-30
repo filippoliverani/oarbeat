@@ -8,14 +8,14 @@
       value: (result.churn_percent ? number_to_percentage(result.churn_percent, precision: 0) : "None"),
       qualifier: "#{pluralize(result.count, "PR")} past their 14-day window",
       few_qualifier: "Based on #{pluralize(result.count, "PR")} past their 14-day window",
-      change: change_line(current: result.churn_percent, previous: previous.churn_percent, n: result.count,
-                          previous_n: previous.count, kind: :rate, days: filters.days),
+      change: change_line(current: result.churn_percent, previous: previous.churn_percent, sample_size: result.count,
+                          previous_sample_size: previous.count, kind: :rate, days: filters.days),
       note: ("No file data for these PRs yet.#{backfill_hint}" if result.added.zero?),
       connect_message: "Connect GitHub to measure churn.",
       empty_message: "No merged PRs past their 14-day window #{between_dates(filters)}."
     } do %>
   <%= line_chart labels.zip(percents), height: "180px", suffix: "%", points: false, curve: false, discrete: true,
-        library: { plugins: { annotation: { annotations: chart_markers(annotations, bucket_dates, :week, scale: :category) } } } %>
+        library: { plugins: { annotation: { annotations: category_scale_markers(annotations, bucket_dates, :week) } } } %>
   <%= render "shared/events_line", events: annotations, filters: filters %>
   <%= render "shared/chart_table", caption: "14-day churn per week",
         headers: ["Week of", "Churn"],

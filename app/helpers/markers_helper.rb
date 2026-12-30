@@ -1,13 +1,14 @@
 # frozen_string_literal: true
 
 module MarkersHelper
-  def chart_markers(annotations, bucket_dates, granularity, scale:)
-    raise ArgumentError, "unknown scale: #{scale.inspect}" unless %i[category time].include?(scale)
+  def category_scale_markers(annotations, bucket_dates, granularity)
+    marked_buckets = bucket_dates & annotations.map { it.bucket(granularity) }
+    marker_lines(marked_buckets.map { bucket_dates.index(it) })
+  end
 
-    event_buckets = annotations.map { Metrics::Base.bucket(it.occurred_on, granularity) }
-    (bucket_dates & event_buckets).each_with_index.to_h do |bucket, index|
-      ["event#{index}", marker_line(marker_value(bucket, bucket_dates, scale))]
-    end
+  def time_scale_markers(annotations, bucket_dates, granularity)
+    marked_buckets = bucket_dates & annotations.map { it.bucket(granularity) }
+    marker_lines(marked_buckets.map(&:iso8601))
   end
 
   def marker_positions(annotations, filters)
@@ -16,11 +17,7 @@ module MarkersHelper
 
   private
 
-  def marker_line(value)
-    { type: 'line', scaleID: 'x', value: }
-  end
-
-  def marker_value(bucket, bucket_dates, scale)
-    scale == :category ? bucket_dates.index(bucket) : bucket.iso8601
+  def marker_lines(values)
+    values.each_with_index.to_h { |value, index| ["event#{index}", { type: 'line', scaleID: 'x', value: }] }
   end
 end

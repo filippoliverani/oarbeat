@@ -1,4 +1,4 @@
-<% state = tile_state(provider: "jira", n: result.completed_count) %>
+<% state = tile_state(provider: "jira", sample_size: result.completed_count) %>
 <% peak = result.statuses.map(&:median_hours).max.to_f %>
 
 <section id="time-in-status" class="panel flex flex-col gap-3" aria-labelledby="time-in-status-title">

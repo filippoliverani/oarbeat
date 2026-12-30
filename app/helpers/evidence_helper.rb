@@ -10,9 +10,9 @@ module EvidenceHelper
     "https://github.com/#{repository}/commit/#{sha}"
   end
 
-  def github_blob_url(repository, sha, path, lines)
+  def github_blob_url(repository, sha, path, start_line:, end_line:)
     escaped = path.split('/').map { ERB::Util.url_encode(it) }.join('/')
-    "https://github.com/#{repository}/blob/#{sha}/#{escaped}#L#{lines.begin}-L#{lines.end}"
+    "https://github.com/#{repository}/blob/#{sha}/#{escaped}#L#{start_line}-L#{end_line}"
   end
 
   def smells_listed?(repository)
@@ -35,10 +35,12 @@ module EvidenceHelper
     link_to label, "#{jira_site_url}/browse/#{issue.external_id}", class: 'text-accent underline underline-offset-2'
   end
 
-  def state_pill(label, attention:)
-    tag.span(label, class: ['inline-block rounded-control border border-hairline px-1 text-center whitespace-nowrap',
-                            attention ? 'font-medium text-ink' : 'text-ink-muted'],
-                    data: { attention: (true if attention) })
+  def state_pill(state)
+    attention = WorkInProgress::ATTENTION_STATES.include?(state)
+    tag.span(t("pull_request_states.#{state}"),
+             class: ['inline-block rounded-control border border-hairline px-1 text-center whitespace-nowrap',
+                     attention ? 'font-medium text-ink' : 'text-ink-muted'],
+             data: { attention: (true if attention) })
   end
 
   def awaiting_review_path(filters)

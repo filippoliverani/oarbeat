@@ -37,8 +37,8 @@
       provider: "jira", n: result.count, unit: "merged PR",
       value: number_to_percentage(result.percent, precision: 0),
       qualifier: "#{result.unlinked_count} of #{pluralize(result.count, "merged PR")}",
-      change: change_line(current: result.percent, previous: previous.percent, n: result.count,
-                          previous_n: previous.count, kind: :rate, days: filters.days),
+      change: change_line(current: result.percent, previous: previous.percent, sample_size: result.count,
+                          previous_sample_size: previous.count, kind: :rate, days: filters.days),
       evidence_label: "See #{pluralize(result.unlinked_count, "PR")} with no issue",
       evidence_path: (pull_requests_path(filters.to_query.merge(no_issue: true)) if result.unlinked_count.positive?),
       evidence_table: attribution_table,
@@ -46,7 +46,7 @@
       empty_message: "No merged PRs #{between_dates(filters)}."
     } do %>
   <%= line_chart labels.zip(percents), height: "180px", suffix: "%", points: false, curve: false, discrete: true,
-        library: { plugins: { annotation: { annotations: chart_markers(annotations, bucket_dates, filters.granularity, scale: :category) } } } %>
+        library: { plugins: { annotation: { annotations: category_scale_markers(annotations, bucket_dates, filters.granularity) } } } %>
   <%= render "shared/events_line", events: annotations, filters: filters %>
   <%= render "shared/chart_table", caption: "PRs with no issue per #{filters.granularity}",
         headers: [filters.granularity == :week ? "Week of" : "Day", "No issue"],

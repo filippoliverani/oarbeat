@@ -1,4 +1,4 @@
-<% state = tile_state(provider: "github", n: result.rows.size) %>
+<% state = tile_state(provider: "github", sample_size: result.rows.size) %>
 <% peak = result.peak_lines_changed.to_f %>
 <% analyzed = result.analyzed_at.present? %>
 <% peak_rank = result.peak_rank.to_f %>

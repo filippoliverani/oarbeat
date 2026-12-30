@@ -6,7 +6,7 @@
       <span class="ms-2 font-mono whitespace-nowrap text-ink-muted"><%= pull_request.jira_issue_key %></span>
     <% end %>
   </span>
-  <span><%= state_pill(t("pull_request_states.#{row.state}"), attention: WorkInProgress::ATTENTION_STATES.include?(row.state)) %></span>
+  <span><%= state_pill(row.state) %></span>
   <span class="max-lg:empty:hidden"><%= ci_mark(row.ci) if row.ci %></span>
   <span class="min-w-0 text-ink-muted">
     <%= person_link(pull_request.author) %><% unless pull_request.attribution == "unknown" %>, <%= t("attributions.#{pull_request.attribution}") %><% end %>

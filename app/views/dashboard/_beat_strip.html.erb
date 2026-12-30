@@ -1,4 +1,4 @@
-<% state = tile_state(connected: ProviderConnection.deploys_connected?, n: result.deploy_count) %>
+<% state = deploys_state(result.deploy_count) %>
 <% axis_days = (0..4).map { (it * (filters.days - 1) / 4.0).round }.uniq %>
 <section class="panel flex flex-col gap-2" aria-labelledby="beat-strip-title">
   <h2 id="beat-strip-title" class="text-md font-semibold">Production deploys</h2>

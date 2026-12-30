@@ -38,7 +38,7 @@
     <%= line_chart names.map { |name| { name: t("attributions.#{name}"), data: labels.zip(result.series[name].values) } },
           height: "180px", points: false, curve: false, discrete: true, colors: names.map { colors[it] },
           library: { plugins: { legend: { display: true, position: "bottom" },
-                                annotation: { annotations: chart_markers(annotations, bucket_dates, filters.granularity, scale: :category) } } } %>
+                                annotation: { annotations: category_scale_markers(annotations, bucket_dates, filters.granularity) } } } %>
     <%= render "shared/events_line", events: annotations, filters: filters %>
     <%= render "shared/chart_table", caption: "Merged PRs per attribution per #{filters.granularity}",
           headers: [filters.granularity == :week ? "Week of" : "Day", *names.map { t("attributions.#{it}") }],

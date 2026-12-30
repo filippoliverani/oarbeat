@@ -5,7 +5,7 @@
 <% swatches = { "coding" => "bg-stage-1", "pickup" => "bg-stage-2", "review" => "bg-stage-3", "deploy" => "bg-stage-4" } %>
 <% definitions = { "coding" => "Issue started or first commit, whichever is earlier, to PR opened", "pickup" => "PR opened to first review",
                    "review" => "First review to merge", "deploy" => "Merge to deploy" } %>
-<% state = tile_state(provider: "github", n: result.count) %>
+<% state = tile_state(provider: "github", sample_size: result.count) %>
 <% slowest = result.slowest_stage %>
 
 <section id="cycle-time" class="panel flex flex-col gap-4" aria-labelledby="cycle-time-title">
@@ -63,8 +63,8 @@
                 <dd class="figure-sm <%= "text-ink-muted" if too_few?(n) %>"><%= format_duration(hours * 60) %></dd>
                 <dd class="text-sm text-ink-muted tabular"><%= too_few?(n) ? "Based on #{pluralize(n, "PR")}" : pluralize(n, "PR") %></dd>
                 <dd class="text-sm">
-                  <%= change_line(current: hours, previous: previous.public_send(:"#{stage}_hours"), n: result.count,
-                                  previous_n: previous.count, kind: :duration, days: filters.days) %>
+                  <%= change_line(current: hours, previous: previous.public_send(:"#{stage}_hours"),
+                                  sample_size: result.count, previous_sample_size: previous.count, kind: :duration, days: filters.days) %>
                 </dd>
               <% end %>
               <dd class="text-xs text-ink-muted"><%= definitions[stage] %></dd>

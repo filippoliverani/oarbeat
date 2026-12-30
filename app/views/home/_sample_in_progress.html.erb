@@ -2,12 +2,12 @@
 <ul class="mt-2 flex flex-col gap-2 text-sm">
   <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
     Add the CSV export job
-    <%= state_pill("Waiting for first review", attention: true) %>
+    <%= state_pill("waiting_for_review") %>
     <%= ci_mark("passed") %>
   </li>
   <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
     Stream the export in batches
-    <%= state_pill("Changes requested", attention: true) %>
+    <%= state_pill("changes_requested") %>
     <%= ci_mark("failing") %>
   </li>
 </ul>

@@ -41,8 +41,8 @@
       <%= render "people/stat",
             label: "PRs merged", value: pr_size.count, n: pr_size.count, unit: "PR",
             team: team_median_per_person(@medians.pull_requests_merged),
-            change: change_line(current: pr_size.count, previous: @previous.pr_size.count, n: pr_size.count,
-                                previous_n: @previous.pr_size.count, kind: :count, days:),
+            change: change_line(current: pr_size.count, previous: @previous.pr_size.count, sample_size: pr_size.count,
+                                previous_sample_size: @previous.pr_size.count, kind: :count, days:),
             evidence_label: "See #{pluralize(pr_size.count, "PR")}", evidence_path: authored_path %>
 
       <%= render "people/stat",
@@ -50,8 +50,8 @@
             value: (format_duration(lead_time.p50_hours * 60) if lead_time.p50_hours),
             qualifier: ("median, p90 #{format_duration(lead_time.p90_hours * 60)}" if lead_time.p90_hours),
             team: ("Team: #{format_duration(team_lead_time.p50_hours * 60)}" if team_lead_time.p50_hours),
-            change: change_line(current: lead_time.p50_hours, previous: @previous.lead_time.p50_hours, n: lead_time.count,
-                                previous_n: @previous.lead_time.count, kind: :duration, days:),
+            change: change_line(current: lead_time.p50_hours, previous: @previous.lead_time.p50_hours,
+                                sample_size: lead_time.count, previous_sample_size: @previous.lead_time.count, kind: :duration, days:),
             evidence_label: "See #{pluralize(lead_time.count, "PR")}",
             evidence_path: pull_requests_path(q.merge(author: @login, deployed: true, sort: "lead_time")) %>
 
@@ -60,8 +60,8 @@
             value: ("#{number_with_delimiter(pr_size.median_loc.round)} lines" if pr_size.median_loc),
             qualifier: "#{pr_size.over_threshold_count} over #{threshold} lines",
             team: ("Team: #{number_with_delimiter(team_pr_size.median_loc.round)} lines" if team_pr_size.median_loc),
-            change: change_line(current: pr_size.median_loc, previous: @previous.pr_size.median_loc, n: pr_size.count,
-                                previous_n: @previous.pr_size.count, kind: :count, days:),
+            change: change_line(current: pr_size.median_loc, previous: @previous.pr_size.median_loc,
+                                sample_size: pr_size.count, previous_sample_size: @previous.pr_size.count, kind: :count, days:),
             evidence_label: "See #{pluralize(pr_size.over_threshold_count, "oversized PR")}",
             evidence_path: pull_requests_path(q.merge(author: @login, over_loc: threshold, sort: "loc")) %>
 
@@ -71,7 +71,7 @@
             team: ("Team: #{format_duration(team_review_load.median_hours_to_first_review * 60)}" if team_review_load.median_hours_to_first_review),
             change: change_line(current: review_load.median_hours_to_first_review,
                                 previous: @previous.review_load.median_hours_to_first_review,
-                                n: review_load.reviewed_count, previous_n: @previous.review_load.reviewed_count,
+                                sample_size: review_load.reviewed_count, previous_sample_size: @previous.review_load.reviewed_count,
                                 kind: :duration, days:),
             evidence_label: "See #{pluralize(review_load.count, "PR")} opened", evidence_path: opened_path %>
 
@@ -81,7 +81,7 @@
             team: ("Team: #{number_with_precision(team_review_load.average_review_cycles, precision: 1)}" if team_review_load.average_review_cycles),
             change: change_line(current: review_load.average_review_cycles,
                                 previous: @previous.review_load.average_review_cycles,
-                                n: review_load.reviewed_count, previous_n: @previous.review_load.reviewed_count,
+                                sample_size: review_load.reviewed_count, previous_sample_size: @previous.review_load.reviewed_count,
                                 kind: :count, days:),
             evidence_label: "See #{pluralize(review_load.count, "PR")} opened", evidence_path: opened_path %>
 
@@ -91,8 +91,8 @@
             value: (churn.churn_percent ? number_to_percentage(churn.churn_percent, precision: 0) : "None"),
             qualifier: "past their 14-day window",
             team: ("Team: #{number_to_percentage(team_churn.churn_percent, precision: 0)}" if team_churn.churn_percent),
-            change: change_line(current: churn.churn_percent, previous: @previous.churn.churn_percent, n: churn.count,
-                                previous_n: @previous.churn.count, kind: :rate, days:),
+            change: change_line(current: churn.churn_percent, previous: @previous.churn.churn_percent,
+                                sample_size: churn.count, previous_sample_size: @previous.churn.count, kind: :rate, days:),
             evidence_label: "See #{pluralize(churn.count, "PR")}", evidence_path: past_window_path %>
 
       <section id="stat-attribution" class="flex min-w-0 flex-col gap-1" aria-labelledby="stat-attribution-title">
@@ -137,8 +137,8 @@
                 label:, heading: :h4, n:, unit: "PR", definition: unmatched,
                 value: (format_duration(hours * 60) if hours),
                 team: ("Team: #{format_duration(team_hours * 60)}" if team_hours),
-                change: change_line(current: hours, previous: @previous.cycle_time.public_send(:"#{stage}_hours"), n:,
-                                    previous_n: @previous.cycle_time.stage_counts[stage], kind: :duration, days:),
+                change: change_line(current: hours, previous: @previous.cycle_time.public_send(:"#{stage}_hours"),
+                                    sample_size: n, previous_sample_size: @previous.cycle_time.stage_counts[stage], kind: :duration, days:),
                 evidence_label: "See #{pluralize(n, "PR")}",
                 evidence_path: pull_requests_path(q.merge(author: @login, stage:)) %>
         <% end %>
@@ -154,7 +154,7 @@
             label: "Reviews given", value: activity.reviews_given, n: activity.reviews_given, unit: "review",
             team: team_median_per_person(@medians.reviews_given),
             change: change_line(current: activity.reviews_given, previous: @previous.reviewer_activity.reviews_given,
-                                n: activity.reviews_given, previous_n: @previous.reviewer_activity.reviews_given,
+                                sample_size: activity.reviews_given, previous_sample_size: @previous.reviewer_activity.reviews_given,
                                 kind: :count, days:),
             evidence_label: "See #{pluralize(activity.pull_requests_reviewed, "PR")}", evidence_path: reviewed_path %>
 
@@ -165,7 +165,7 @@
             team: ("Team: #{format_duration(team_activity.median_first_response_hours * 60)}" if team_activity.median_first_response_hours),
             change: change_line(current: activity.median_first_response_hours,
                                 previous: @previous.reviewer_activity.median_first_response_hours,
-                                n: activity.first_response_count, previous_n: @previous.reviewer_activity.first_response_count,
+                                sample_size: activity.first_response_count, previous_sample_size: @previous.reviewer_activity.first_response_count,
                                 kind: :duration, days:),
             evidence_label: "See #{pluralize(activity.pull_requests_reviewed, "reviewed PR")}", evidence_path: reviewed_path %>
 
@@ -176,7 +176,7 @@
             team: ("Team: #{number_to_percentage(team_activity.changes_requested_share, precision: 0)}" if team_activity.changes_requested_share),
             change: change_line(current: activity.changes_requested_share,
                                 previous: @previous.reviewer_activity.changes_requested_share,
-                                n: activity.reviews_given, previous_n: @previous.reviewer_activity.reviews_given,
+                                sample_size: activity.reviews_given, previous_sample_size: @previous.reviewer_activity.reviews_given,
                                 kind: :rate, days:),
             evidence_label: "See #{pluralize(activity.pull_requests_reviewed, "PR")}", evidence_path: reviewed_path %>
     </div>

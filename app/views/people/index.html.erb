@@ -11,7 +11,7 @@
 <% merged_peak = [*merged_by_author.values, @medians.pull_requests_merged].compact.max %>
 <% reviews_by_reviewer = @medians.reviews_by_reviewer %>
 <% reviews_peak = [*reviews_by_reviewer.values, @medians.reviews_given].compact.max %>
-<% count_change = ->(current, previous) { change_line(current:, previous:, n: current, previous_n: previous, kind: :count, days: nil) unless too_few?(current) } %>
+<% count_change = ->(current, previous) { change_line(current:, previous:, sample_size: current, previous_sample_size: previous, kind: :count, days: nil) unless too_few?(current) } %>
 <% merged_changes = logins.index_with { count_change.(merged_by_author.fetch(it, 0), @previous_medians.merged_by_author.fetch(it, 0)) } %>
 <% review_changes = logins.index_with { count_change.(reviews_by_reviewer.fetch(it, 0), @previous_medians.reviews_by_reviewer.fetch(it, 0)) } %>
 <% median_figure = ->(median) { number_with_precision(median, precision: 1, strip_insignificant_zeros: true) if median } %>

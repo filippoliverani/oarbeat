@@ -4,7 +4,7 @@
 <% labels = bucket_dates.map { chart_date(it, filters) } %>
 <% rounded = result.series.transform_values { |series| series.values.map { it&.round(1) } } %>
 <% max = rounded.values.flatten.compact.max %>
-<% markers = chart_markers(annotations, bucket_dates, filters.granularity, scale: :category) %>
+<% markers = category_scale_markers(annotations, bucket_dates, filters.granularity) %>
 
 <div class="flex flex-col gap-2">
   <h3 class="text-sm font-semibold">Stage medians per <%= filters.granularity %></h3>
