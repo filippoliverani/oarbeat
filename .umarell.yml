@@ -1,0 +1,5 @@
+qlty:
+  limits:
+    smells: 13
+    debt_minutes: 50
+    complexity_per_1000_lines: 111.2
