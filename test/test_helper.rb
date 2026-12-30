@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 ENV['RAILS_ENV'] ||= 'test'
+
+require 'simplecov'
+require 'undercover/simplecov_formatter'
+
+SimpleCov.formatter = SimpleCov::Formatter::Undercover
+SimpleCov.start do
+  add_filter(%r{^/test/})
+  enable_coverage(:branch)
+end
+
 require_relative '../config/environment'
 require 'rails/test_help'
 require_relative 'support/fake_http'
@@ -11,6 +21,8 @@ module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
+    parallelize_setup { |worker| SimpleCov.command_name("#{SimpleCov.command_name}-#{worker}") }
+    parallelize_teardown { SimpleCov.result }
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all

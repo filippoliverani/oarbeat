@@ -543,6 +543,7 @@ DEPENDENCIES
   rubocop-performance
   rubocop-rails
   selenium-webdriver
+  simplecov
   solid_cable
   solid_cache
   solid_queue
@@ -552,6 +553,7 @@ DEPENDENCIES
   turbo-rails
   tzinfo-data
   umarell
+  undercover
   web-console
 
 CHECKSUMS

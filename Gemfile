@@ -74,4 +74,8 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem 'capybara'
   gem 'selenium-webdriver'
+
+  # Record the coverage that `umarell coverage` reads; test/test_helper.rb requires both
+  gem 'simplecov', require: false
+  gem 'undercover', require: false
 end
