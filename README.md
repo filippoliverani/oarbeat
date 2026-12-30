@@ -525,7 +525,7 @@ Some data only exists from the version that started collecting it. "Reprocess al
 
 ## Contributing
 
-Run `bin/ci` before you open a pull request. It runs RuboCop, the security scans and the tests, and it passes only when every step does. [AGENTS.md](AGENTS.md) describes how the code is laid out and the rules it follows, such as storing every provider payload as an event before reading it.
+Run `bin/ci` before you open a pull request. It runs the linters, the security scans and the tests, and it passes only when every step does. Nine of the tools are separate programs, which the gate skips when they are missing and GitHub's CI always runs. Install them with `brew install trufflehog shellcheck hadolint actionlint zizmor biome qltysh/tap/qlty` and `npm install -g @herb-tools/linter jscpd`. [AGENTS.md](AGENTS.md) describes how the code is laid out and the rules it follows, such as storing every provider payload as an event before reading it.
 
 The promo site in `site/` quotes lines of this README, and its build fails when one of them changes. After you edit the README or the site, build the site and run its tests. CI does this with Node 26:
 

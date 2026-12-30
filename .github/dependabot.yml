@@ -31,3 +31,14 @@ updates:
   groups:
     site:
       patterns: ["*"]
+
+- package-ecosystem: npm
+  directory: "/.github/scanners"
+  schedule:
+    interval: weekly
+  cooldown:
+    default-days: 7
+  open-pull-requests-limit: 10
+  groups:
+    scanners:
+      patterns: ["*"]

@@ -47,3 +47,6 @@
 /site/dist
 /site/.astro
 /site/.cloudflare
+
+# The scanners umarell runs in CI
+/.github/scanners/node_modules

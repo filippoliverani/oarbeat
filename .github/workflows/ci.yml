@@ -10,27 +10,72 @@ permissions:
   contents: read
 
 jobs:
-  scan_ruby:
+  umarell:
     runs-on: ubuntu-latest
+    env:
+      RUBOCOP_CACHE_ROOT: tmp/rubocop
+      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.ref_type == 'branch' && github.event.before || format('origin/{0}', github.event.repository.default_branch) }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           bundler-cache: true
 
-      - name: Scan for common Rails security vulnerabilities using static analysis
-        run: bin/brakeman --no-pager
-      
-      - name: Scan for known security vulnerabilities in gems used
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.node-version
+
+      - name: Prepare RuboCop cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          DEPENDENCIES_HASH: ${{ hashFiles('.ruby-version', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
+        with:
+          path: ${{ env.RUBOCOP_CACHE_ROOT }}
+          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
+          restore-keys: |
+            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
+
+      - name: Install the scanners
+        run: |
+          set -euo pipefail
+          bin="$HOME/.local/bin"
+          mkdir -p "$bin" "$RUNNER_TEMP/scanners"
+          npm ci --prefix .github/scanners --ignore-scripts --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/scanners/node_modules/.bin" >> "$GITHUB_PATH"
+          cd "$RUNNER_TEMP/scanners"
+          fetch() {
+            curl --fail --silent --show-error --location --output "$2" "$1"
+            echo "$3  $2" | sha256sum --check --quiet
+          }
+          fetch https://github.com/trufflesecurity/trufflehog/releases/download/v3.101.0/trufflehog_3.101.0_linux_amd64.tar.gz trufflehog.tar.gz 6e23e5a51c4be627243c31300c3b00f0aa8582d8de691c6be1d0a0b4e4108b67
+          fetch https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz shellcheck.tar.xz 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+          fetch https://github.com/hadolint/hadolint/releases/download/v2.19.0/hadolint-linux-x86_64 hadolint be87c92c3ffa61ebaaa241784b133250fdc024f3c15c3b86a02137d967af599c
+          fetch https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz actionlint.tar.gz 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          fetch https://github.com/zizmorcore/zizmor/releases/download/v1.34.0/zizmor-x86_64-unknown-linux-gnu.tar.gz zizmor.tar.gz 00033f081cb32597a3b65c1eb127d463fa2ea3a568ff3f0c0a0b7eeb4c0fed50
+          fetch https://github.com/qltysh/qlty/releases/download/v0.683.0/qlty-x86_64-unknown-linux-gnu.tar.xz qlty.tar.xz fb64769c3df812c6489f1d71712f7848f3f5bf096d3c3d7a2055d402d60e0824
+          tar -xzf trufflehog.tar.gz trufflehog
+          tar -xJf shellcheck.tar.xz --strip-components=1 shellcheck-v0.12.0/shellcheck
+          tar -xzf actionlint.tar.gz actionlint
+          tar -xzf zizmor.tar.gz zizmor
+          tar -xJf qlty.tar.xz --strip-components=1 qlty-x86_64-unknown-linux-gnu/qlty
+          install -m 0755 trufflehog shellcheck hadolint actionlint zizmor qlty "$bin"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Run umarell
+        run: bundle exec umarell --strict --format github --base "$BASE"
+
+      - name: Report what the change adds
         if: ${{ !cancelled() }}
-        run: bin/bundler-audit
-      
+        run: bundle exec umarell --changed --base "$BASE" --only smells,escapes,specs,jscpd --strict --format github
+
   scan_js:
     runs-on: ubuntu-latest
 
@@ -47,34 +92,6 @@ jobs:
 
       - name: Scan for security vulnerabilities in JavaScript dependencies
         run: bin/importmap audit
-
-  lint:
-    runs-on: ubuntu-latest
-    env:
-      RUBOCOP_CACHE_ROOT: tmp/rubocop
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
-        with:
-          bundler-cache: true
-
-      - name: Prepare RuboCop cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        env:
-          DEPENDENCIES_HASH: ${{ hashFiles('.ruby-version', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
-        with:
-          path: ${{ env.RUBOCOP_CACHE_ROOT }}
-          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
-          restore-keys: |
-            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
-
-      - name: Lint code for consistent style
-        run: bin/rubocop -f github
 
   test:
     runs-on: ubuntu-latest

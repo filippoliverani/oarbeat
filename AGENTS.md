@@ -6,7 +6,10 @@ Maintainers may keep local instructions in `AGENTS.local.md` (gitignored); read 
 
 ## Commands
 
-- `bin/ci`: the gate. Runs setup, RuboCop, bundler-audit, importmap audit, Brakeman, the tests and a seed replant; the step list is `config/ci.rb`. Passes when every step is green. It has no `--changed` mode: every run is the whole gate, about 15 seconds.
+- `bin/ci`: the gate. Runs setup, umarell, an advisory umarell run, the importmap audit, the tests and a seed replant; the step list is `config/ci.rb`. Passes when every step is green. It has no `--changed` mode: every run is the whole gate, about 15 seconds.
+  - umarell runs RuboCop, erb_lint, reek, the gem audit, Brakeman and, when they are installed, trufflehog, shellcheck, hadolint, actionlint, zizmor, biome and herb-lint. Reek's size detectors are off in `.reek.yml`: RuboCop's Metrics cops are the size limits.
+  - The advisory run lists the smells, suppressions, source files without a test and duplicated markup added since `origin/main`. Its findings do not fail the gate.
+  - Before finishing a change, run `bundle exec umarell -m --format json`. Exit status 0 means no analyzer failed; otherwise fix each entry of `offenses`. Do not clear an offense by adding a suppression, because `escapes` lists it. After the tests ran, run `bundle exec umarell coverage --format json` and cover the lines it lists.
 - `bin/rails test <path>[:line]`: one test file or one test. The suite is Minitest with fixtures, under `test/`; there is no RSpec.
 - `bin/rubocop <files>`: lint; exit 0 with no offenses.
 - `bin/dev`: the server plus the Tailwind watcher.

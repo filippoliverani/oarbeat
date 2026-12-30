@@ -1,4 +1,4 @@
-# Audit all gems listed in the Gemfile for known security problems by running bin/bundler-audit.
+# bin/ci audits the gems in Gemfile.lock for known security problems: umarell runs bundler-audit, which reads this file.
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
 
 ignore:
