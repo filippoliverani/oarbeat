@@ -30,4 +30,18 @@ class PollProviderJobTest < ActiveJob::TestCase
     assert_nil @connection.reload.last_synced_at
     assert_nil @connection.last_sync_error
   end
+
+  test 'a scheduled poll of a disabled connection makes no request' do
+    @connection.update!(enabled: false)
+
+    PollProviderJob.perform_now('github')
+
+    assert_empty @poller.asked_since
+  end
+
+  test 'a scheduled poll of a provider that was never connected makes no request' do
+    PollProviderJob.perform_now('heroku')
+
+    assert_empty @poller.asked_since
+  end
 end

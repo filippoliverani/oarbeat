@@ -36,7 +36,7 @@ class CommitCheckTest < ActiveSupport::TestCase
 
   test 'a canceled check run does not make the commit failing' do
     record('aaa', 'test', 'success')
-    record('aaa', 'lint', CommitCheck.state_for_check_run('completed', 'cancelled'))
+    record('aaa', 'lint', CommitCheck.state_for_check_run({ 'status' => 'completed', 'conclusion' => 'cancelled' }))
 
     assert_equal({ 'aaa' => 'passed' }, CommitCheck.ci_states(['aaa']))
   end

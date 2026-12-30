@@ -13,8 +13,8 @@
         <div class="flex flex-col gap-1">
           <%= fields.label key, t("settings.provider_connections.fields.#{key}") %>
           <%= fields.text_field key, value: connection.settings[key], class: "field", autocomplete: "off",
-                required: ProviderConnection::REQUIRED_SETTINGS.include?(key),
-                inputmode: ("numeric" if ProviderConnection::NUMERIC_SETTINGS.include?(key)),
+                required: required_setting?(key),
+                inputmode: ("numeric" if numeric_setting?(key)),
                 autofocus: error.present?,
                 aria: { invalid: error.present? || nil,
                         describedby: (error ? "#{provider}_#{key}_error" : (hint_id if hint.present?)) } %>

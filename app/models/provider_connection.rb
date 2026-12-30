@@ -27,12 +27,6 @@ class ProviderConnection < ApplicationRecord
     'deploys' => %w[production_environment]
   }.freeze
 
-  PROVIDER_ISSUED_CREDENTIALS = %w[api_key api_token app_key].freeze
-  SHORTEST_CREDENTIAL_WITH_ENDING = 12
-
-  REQUIRED_SETTINGS = %w[repo app_name].freeze
-  NUMERIC_SETTINGS = %w[pr_size_loc_threshold correlation_window_minutes stale_after_days].freeze
-
   serialize :credentials, coder: JSON, type: Hash
   encrypts :credentials
 
@@ -83,10 +77,7 @@ class ProviderConnection < ApplicationRecord
   end
 
   def credential_ending(key)
-    return unless PROVIDER_ISSUED_CREDENTIALS.include?(key)
-
-    value = credential(key).to_s
-    value.last(4) if value.length >= SHORTEST_CREDENTIAL_WITH_ENDING
+    Credential.new(key:, value: credential(key).to_s).ending
   end
 
   def setting(key, default = nil)
@@ -111,6 +102,14 @@ class ProviderConnection < ApplicationRecord
 
   def backfilling?
     backfill_started_at.present?
+  end
+
+  def start_backfill!
+    update!(backfill_started_at: Time.current) unless backfilling?
+  end
+
+  def finish_backfill!
+    update!(backfill_started_at: nil, last_sync_error: nil, last_sync_error_at: nil)
   end
 
   def deploy_source?

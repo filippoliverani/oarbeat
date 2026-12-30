@@ -50,8 +50,8 @@ class ProviderConnection
 
     def jira_site_url_error
       url = setting('site_url').to_s
+      return if JIRA_SITE_URL.match?(url)
       return 'The Jira site URL must start with https://' unless url.match?(%r{\Ahttps://}i)
-      return if url.match?(JIRA_SITE_URL)
 
       'The Jira site URL must be an atlassian.net address, for example https://acme.atlassian.net'
     end

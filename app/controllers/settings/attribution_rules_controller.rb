@@ -34,7 +34,7 @@ module Settings
     end
 
     def move
-      @rule.move(params[:direction] == 'up' ? :up : :down)
+      params[:direction] == 'up' ? @rule.move_up : @rule.move_down
       reclassify_and_return(t('.moved'))
     end
 

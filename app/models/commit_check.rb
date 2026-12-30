@@ -5,8 +5,10 @@ class CommitCheck < ApplicationRecord
   FAILED_CONCLUSIONS = %w[failure timed_out action_required startup_failure].freeze
   FAILED_STATUSES = %w[failure error].freeze
 
-  def self.state_for_check_run(status, conclusion)
-    return 'pending' unless status == 'completed'
+  def self.state_for_check_run(run)
+    return 'pending' unless run['status'] == 'completed'
+
+    conclusion = run['conclusion']
     return 'failure' if FAILED_CONCLUSIONS.include?(conclusion)
 
     conclusion == 'success' ? 'success' : 'neutral'

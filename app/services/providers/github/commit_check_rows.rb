@@ -5,7 +5,7 @@ module Providers
     module CommitCheckRows
       def self.check_run(run, sha)
         { sha:, kind: 'check_run', name: run['name'],
-          state: CommitCheck.state_for_check_run(run['status'], run['conclusion']),
+          state: CommitCheck.state_for_check_run(run),
           external_id: run['id'].to_s, reported_at: run['completed_at'] || run['started_at'] }
       end
 

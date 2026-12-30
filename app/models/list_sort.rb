@@ -53,23 +53,23 @@ class ListSort
 
   def description = describe(current_column, direction)
 
-  def choices
-    columns.flat_map do |column|
-      orders(column).keys.map do |direction|
-        [describe(column, direction), { 'sort' => column.key, 'dir' => direction }]
-      end
-    end
-  end
+  def choices = columns.flat_map { choices_for(it) }
 
   private
 
   def current_column = column(key)
 
+  def choices_for(column)
+    orders(column).keys.map do |direction|
+      [describe(column, direction), { 'sort' => column.key, 'dir' => direction }]
+    end
+  end
+
   def rank(records)
     value = current_column.value
     sign = direction == 'asc' ? 1 : -1
-    ranked = records.each_with_index.sort do |(a, i), (b, j)|
-      (sign * (value.call(a) <=> value.call(b))).nonzero? || i <=> j
+    ranked = records.each_with_index.sort do |(record, index), (other, other_index)|
+      (sign * (value.call(record) <=> value.call(other))).nonzero? || index <=> other_index
     end
     ranked.map(&:first)
   end

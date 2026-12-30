@@ -19,15 +19,19 @@ class AttributionRule < ApplicationRecord
     @regexp ||= Regexp.new(pattern, Regexp::IGNORECASE, timeout: 1)
   end
 
-  def move(direction)
+  def move_up = move_by(-1)
+
+  def move_down = move_by(1)
+
+  private
+
+  def move_by(offset)
     rules = self.class.ordered.to_a
-    index = rules.index(self) + (direction == :up ? -1 : 1)
+    index = rules.index(self) + offset
     return unless index.between?(0, rules.size - 1)
 
     swap_position_with(rules[index])
   end
-
-  private
 
   def swap_position_with(neighbour)
     own = position

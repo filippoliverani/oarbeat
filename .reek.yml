@@ -44,8 +44,6 @@ detectors:
     - ProcessProviderEventJob#perform
   ControlParameter:
     exclude:
-    - AttributionRule#move
-    - CommitCheck#self.state_for_check_run
     - EvidenceHelper#state_pill
     - InProgressHelper#agree
     - InProgressHelper#failing_clause
@@ -72,7 +70,6 @@ detectors:
   FeatureEnvy:
     exclude:
     - ApplicationController#sees_person?
-    - BackfillProviderJob#perform
     - EvidenceHelper#github_blob_url
     - IncidentCorrelator#link
     - Metrics::BeatStrip#band
@@ -86,10 +83,7 @@ detectors:
     - MetricsHelper#format_duration
     - MetricsHelper#rate_change
     - NavigationHelper#app_pages
-    - PollProviderJob#poll
     - ProcessProviderEventJob#perform
-    - ProviderConnection#credential_ending
-    - ProviderConnection::CredentialGuards#jira_site_url_error
     - ProviderEvent#failed!
     - Providers::Datadog::Client#api_error
     - Providers::Datadog::Client#error_message
@@ -133,8 +127,6 @@ detectors:
     - Webhooks::QltyController#part
   NestedIterators:
     exclude:
-    - BackfillProviderJob#perform
-    - ListSort#choices
     - Metrics::CycleTimeBreakdown#series
     - PeopleController#stage_columns
   RepeatedConditional:
@@ -144,11 +136,8 @@ detectors:
   TooManyConstants:
     exclude:
     - Metrics::Hotspots
-    - ProviderConnection
-    - PullRequest
   UncommunicativeParameterName:
     exclude:
-    - BackfillProviderJob#perform
     - MetricsHelper#change_line
     - MetricsHelper#tile_state
   UncommunicativeVariableName:
@@ -156,8 +145,6 @@ detectors:
     - AttributionRule#pattern_compiles
     - GithubMembership#allowed?
     - HomeHelper
-    - ListSort#rank
-    - PollProviderJob#poll
     - ProcessProviderEventJob#perform
     - Providers::Datadog::Client#monitor
     - Providers::Github::Client#verify_repository
