@@ -48,6 +48,10 @@ class ProviderConnection < ApplicationRecord
     Current.tracked_repositories ||= self.for('github').setting_list('repo').uniq(&:downcase)
   end
 
+  def self.only_repository
+    tracked_repositories.first if tracked_repositories.one?
+  end
+
   def self.repository_named(name)
     tracked_repositories.find { it.casecmp?(name) } if name.is_a?(String)
   end

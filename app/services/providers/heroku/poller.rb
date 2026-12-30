@@ -3,10 +3,12 @@
 module Providers
   module Heroku
     class Poller < BasePoller
+      FIRST_RELEASES = 'version ..; order=desc,max=100'
+
       def each_page(since:, cursor: nil)
         cursor = { 'app' => apps.first, 'range' => cursor } unless cursor.is_a?(Hash)
         while cursor
-          releases, next_range = client.releases(app: cursor['app'], range: cursor['range'])
+          releases, next_range = client.releases(app: cursor['app'], range: cursor['range'] || FIRST_RELEASES)
           next_range = nil if releases.any? { created_at(it) < since }
           cursor = next_cursor(cursor['app'], next_range)
           yield release_envelopes(releases, since), cursor

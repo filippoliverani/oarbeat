@@ -92,34 +92,11 @@ module Providers
         response = http.get("#{API_URL}#{path}", headers:, params:)
         return response if response.success?
 
-        raise rate_limited(response) || api_error(response)
+        raise ErrorResponse.new(response).error
       end
 
       def headers
         { 'Authorization' => "Bearer #{connection.credential('api_token')}", 'Accept' => 'application/vnd.github+json' }
-      end
-
-      def rate_limited(response)
-        return unless [403, 429].include?(response.status)
-        return unless (reset_at = reset_at(response.headers))
-
-        RateLimited.new(error_message(response), status: response.status, body: response.body, reset_at:)
-      end
-
-      def reset_at(headers)
-        return Time.current + headers['retry-after'].to_i if headers['retry-after']
-
-        Time.zone.at(headers['x-ratelimit-reset'].to_i) if headers['x-ratelimit-remaining'] == '0'
-      end
-
-      def api_error(response)
-        ApiError.new(error_message(response), status: response.status, body: response.body)
-      end
-
-      def error_message(response)
-        response.json['message']
-      rescue JSON::ParserError
-        response.body
       end
     end
   end

@@ -340,9 +340,54 @@ module Providers
         assert_equal 2, ProviderEvent.where(event_type: 'deployment_commits').count
       end
 
+      test 'with several tracked repositories, a deploy and a pull request naming none are not looked up' do
+        track 'acme/shop, acme/api'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        fake_http.stub_get("#{OTHER_API}/pulls", body: [])
+        deploy('v1', sha: 'aaa', at: Time.utc(2026, 12, 1))
+        open_pull_request(1, head_sha: 'h1')
+
+        assert_empty poll(since: Time.utc(2026, 12, 7))
+        assert_equal ["#{API}/pulls", "#{OTHER_API}/pulls"], fake_http.requests.map(&:first)
+      end
+
+      test 'reads the next page of pull requests while the last one was updated since the watermark' do
+        listed = pull(41, updated_at: '2026-12-08T10:00:00Z')
+        fake_http.stub_get("#{API}/pulls", params: pulls_params(page: 1), body: [listed])
+        fake_http.stub_get("#{API}/pulls", params: pulls_params(page: 2), body: [])
+        fake_http.stub_get("#{API}/pulls/41", body: listed)
+        %w[commits reviews files].each { fake_http.stub_get("#{API}/pulls/41/#{it}", body: []) }
+
+        poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal([1, 2], requested_pages("#{API}/pulls"))
+      end
+
+      test 'reads the next page of deployments after a full one' do
+        deploy_from 'production'
+        fake_http.stub_get("#{API}/pulls", body: [])
+        full_page = Array.new(100) { github_fixture('deployment').merge('id' => 11) }
+        stub_deployments('production', *full_page)
+        fake_http.stub_get("#{API}/deployments", params: { environment: 'production', per_page: 100, page: 2 },
+                                                 body: [])
+        fake_http.stub_get("#{API}/deployments/11/statuses", body: [])
+
+        poll(since: Time.utc(2026, 12, 7))
+
+        assert_equal([1, 2], requested_pages("#{API}/deployments"))
+      end
+
       private
 
       attr_reader :connection
+
+      def pulls_params(page:)
+        { state: 'all', sort: 'updated', direction: 'desc', per_page: 100, page: }
+      end
+
+      def requested_pages(url)
+        fake_http.requests.filter_map { |requested, _headers, params| params[:page] if requested == url }
+      end
 
       def expire_and_clear_events
         ProviderEvent.find_each { it.update!(created_at: 91.days.ago) }

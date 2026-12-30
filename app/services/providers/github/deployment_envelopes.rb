@@ -33,7 +33,7 @@ module Providers
 
       # The newest status is often `inactive`, which GitHub adds when a later deployment succeeds.
       def result_status(deployment)
-        client.deployment_statuses(deployment['id']).find { Normalizer::DEPLOY_RESULTS.key?(it['state']) }
+        client.deployment_statuses(deployment['id']).find { DeploymentStatusPayload::RESULTS.key?(it['state']) }
       end
     end
   end

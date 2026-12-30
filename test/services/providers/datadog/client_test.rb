@@ -26,6 +26,16 @@ module Providers
         assert_empty fake_http.requests
       end
 
+      test 'a rate-limit response raises RateLimited with the reset time from x-ratelimit-reset' do
+        freeze_time
+        fake_http.stub_get("#{API}/monitor/7", status: 429, body: { 'errors' => ['Rate limit exceeded'] },
+                                               headers: { 'X-RateLimit-Reset' => '30' })
+
+        error = assert_raises(RateLimited) { client.monitor(7) }
+
+        assert_equal ['Rate limit exceeded', 30.seconds.from_now], [error.message, error.reset_at]
+      end
+
       private
 
       def client

@@ -8,8 +8,6 @@ module Providers
         OR (head_sha = :sha AND head_pushed_at > :at)
       SQL
 
-      DEPLOY_RESULTS = { 'success' => 'succeeded', 'failure' => 'failed', 'error' => 'failed' }.freeze
-
       handle 'pull_request', with: :pull_request
       handle 'pull_request_review', with: :pull_request_review
       handle 'pull_request_commits', with: :pull_request_commits
@@ -65,18 +63,26 @@ module Providers
         record_head(pull_request, head_sha, payload.dig('pull_request', 'updated_at'))
         return :ignored if stale_head?(pull_request, head_sha)
 
-        rows = payload['files'].map do |file|
+        rows = file_rows(payload['files'], pull_request)
+        PullRequestFile.transaction do
+          delete_unlisted_files(pull_request, rows) if head_sha.present?
+          store_files(rows)
+        end
+      end
+
+      def file_rows(files, pull_request)
+        files.map do |file|
           { pull_request_id: pull_request.id, path: file['filename'], additions: file['additions'].to_i,
             deletions: file['deletions'].to_i }
         end
-        store_files(pull_request, rows, replace: head_sha.present?)
       end
 
-      def store_files(pull_request, rows, replace:)
-        PullRequestFile.transaction do
-          pull_request.pull_request_files.where.not(path: rows.pluck(:path)).delete_all if replace
-          PullRequestFile.upsert_all(rows, unique_by: %i[pull_request_id path]) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- one statement per PR's file list
-        end
+      def delete_unlisted_files(pull_request, rows)
+        pull_request.pull_request_files.where.not(path: rows.pluck(:path)).delete_all
+      end
+
+      def store_files(rows)
+        PullRequestFile.upsert_all(rows, unique_by: %i[pull_request_id path]) if rows.any? # rubocop:disable Rails/SkipsModelValidations -- one statement per PR's file list
       end
 
       def stale_head?(pull_request, head_sha)
@@ -87,36 +93,20 @@ module Providers
       end
 
       def deployment_commits(payload)
-        deployment = Deployment.find_by!(external_id: payload['deployment_external_id'])
-        shas = payload['commits'].map { |commit| upsert_commit(commit).sha }
-        Commit.where(sha: shas)
-              .where('deployment_id IS NULL OR deployment_id IN (SELECT id FROM deployments WHERE deployed_at > ?)',
-                     deployment.deployed_at)
-              .update_all(deployment_id: deployment.id) # rubocop:disable Rails/SkipsModelValidations -- one statement links the whole range
+        external_id, commits = payload.values_at('deployment_external_id', 'commits')
+        deployment = Deployment.find_by!(external_id:)
+        deployment.link_commits(commits.map { upsert_commit(it).sha })
       end
 
       def deployment_status(payload)
-        deployment, deployment_status = payload.values_at('deployment', 'deployment_status')
-        status = DEPLOY_RESULTS[deployment_status['state']]
-        return :ignored unless status && deploy_environment?(deployment['environment'])
+        deployment = DeploymentStatusPayload.new(payload)
+        return :ignored unless deployment.result && deploy_environment?(deployment.environment)
 
-        Deployment.record!(
-          source: 'github', id: deployment['id'], repository: @repository, service: deployment['environment'],
-          status:, commit_sha: deployment['sha'], deployed_at: deployment_status['created_at'],
-          is_rollback: rollback?(deployment), description: deployment['description']
-        )
+        Deployment.record!(source: 'github', repository: @repository, **deployment.attributes)
       end
 
       def deploy_environment?(name)
         connection.setting_list('deploy_environments').any? { it.casecmp?(name) }
-      end
-
-      def rollback?(deployment)
-        payload = deployment['payload']
-        payload = JSON.parse(payload) if payload.is_a?(String)
-        payload.is_a?(Hash) && payload['rollback'] == true
-      rescue JSON::ParserError
-        false
       end
 
       def check_run(payload)
@@ -137,19 +127,14 @@ module Providers
       end
 
       def upsert_commit(commit, pull_request_id: nil)
-        attributes = {
-          sha: commit['sha'], pull_request_id:, message: commit.dig('commit', 'message'),
-          author: commit.dig('author', 'login') || commit.dig('commit', 'author', 'name'),
-          authored_at: commit.dig('commit', 'author', 'date')
-        }
-        upsert(Commit, attributes, unique_by: :sha) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
+        upsert(Commit, { pull_request_id:, **CommitPayload.new(commit).attributes }, unique_by: :sha) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
       end
 
       def upsert_pull_request(pull_request)
-        attributes = pull_request_attributes(pull_request)
-        record = upsert(PullRequest, attributes, unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
-        clear_removed_issue_key(record, pull_request, attributes[:jira_issue_key])
-        record_head(record, pull_request.dig('head', 'sha'), pull_request['updated_at'])
+        payload = PullRequestPayload.new(pull_request, jira_project_key:)
+        record = upsert(PullRequest, { repository: @repository, **payload.attributes }, unique_by: :external_id) # rubocop:disable Rails/SkipsModelValidations -- BaseNormalizer#upsert
+        clear_issue_key(record) if payload.without_issue_key?
+        record_head(record, payload.head_sha, payload.updated_at)
         record
       end
 
@@ -160,27 +145,10 @@ module Providers
                    .update_all(head_sha: sha, head_pushed_at: at) # rubocop:disable Rails/SkipsModelValidations -- one guarded statement orders head commits whatever the processing order
       end
 
-      def clear_removed_issue_key(record, pull_request, extracted_key)
-        return unless pull_request.key?('head') || pull_request.key?('title')
-        return if extracted_key || record.jira_issue_key.nil?
+      def clear_issue_key(record)
+        return if record.jira_issue_key.nil?
 
         record.update_columns(jira_issue_key: nil) # rubocop:disable Rails/SkipsModelValidations -- a PR that lost its key must lose it, which upsert drops
-      end
-
-      def pull_request_attributes(pull_request) # rubocop:disable Metrics/MethodLength, Metrics/AbcSize -- one entry per mapped column
-        merged_at = pull_request['merged_at']
-        head_branch = pull_request.dig('head', 'ref')
-        {
-          external_id: pull_request['id'].to_s, repository: @repository, number: pull_request['number'],
-          title: pull_request['title'], author: pull_request.dig('user', 'login'),
-          state: merged_at ? 'merged' : pull_request['state'], head_branch:,
-          merge_commit_sha: (pull_request['merge_commit_sha'] if merged_at), merged_at:,
-          additions: pull_request['additions'], deletions: pull_request['deletions'],
-          changed_files: pull_request['changed_files'], opened_at: pull_request['created_at'],
-          draft: pull_request['draft'], labels: pull_request['labels']&.pluck('name'),
-          jira_issue_key: PullRequest.extract_jira_issue_key(head_branch, pull_request['title'],
-                                                             project_key: jira_project_key)
-        }
       end
 
       def jira_project_key

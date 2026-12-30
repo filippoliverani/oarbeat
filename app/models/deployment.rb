@@ -73,6 +73,13 @@ class Deployment < ApplicationRecord
     production_succeeded.in_repository(repository).where(deployed_at: range).where(incidents.arel.exists).pluck(:id)
   end
 
+  def link_commits(shas)
+    Commit.where(sha: shas)
+          .where('deployment_id IS NULL OR deployment_id IN (SELECT id FROM deployments WHERE deployed_at > ?)',
+                 deployed_at)
+          .update_all(deployment_id: id) # rubocop:disable Rails/SkipsModelValidations -- one statement links the whole range
+  end
+
   def label
     return "v#{version}" if version.present?
 

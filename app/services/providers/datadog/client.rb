@@ -4,7 +4,6 @@ module Providers
   module Datadog
     class Client
       DEFAULT_SITE = 'datadoghq.com'
-      DEFAULT_RETRY_AFTER = 60
 
       def initialize(connection, http: Providers.http)
         @connection = connection
@@ -17,8 +16,8 @@ module Providers
 
       def monitor(id)
         get("/api/v1/monitor/#{id}").json
-      rescue ApiError => e
-        raise unless e.status == 404
+      rescue ApiError::NotFound
+        nil
       end
 
       private
@@ -35,30 +34,13 @@ module Providers
         response = http.get("#{api_url}#{path}", headers:, params:)
         return response if response.success?
 
-        raise rate_limited(response) || api_error(response)
+        raise ErrorResponse.new(response).error
       end
 
       def headers
         { 'DD-API-KEY' => connection.credential('api_key').to_s,
           'DD-APPLICATION-KEY' => connection.credential('app_key').to_s,
           'Accept' => 'application/json' }
-      end
-
-      def rate_limited(response)
-        return unless response.status == 429
-
-        reset_at = Time.current + (response.headers['x-ratelimit-reset'] || DEFAULT_RETRY_AFTER).to_i
-        RateLimited.new(error_message(response), status: response.status, body: response.body, reset_at:)
-      end
-
-      def api_error(response)
-        ApiError.new(error_message(response), status: response.status, body: response.body)
-      end
-
-      def error_message(response)
-        Array(response.json['errors']).join(', ').presence || response.body
-      rescue JSON::ParserError
-        response.body
       end
     end
   end

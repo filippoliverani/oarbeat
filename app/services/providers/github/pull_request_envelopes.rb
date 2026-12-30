@@ -3,72 +3,79 @@
 module Providers
   module Github
     class PullRequestEnvelopes
-      def initialize(client:, seen:)
+      def initialize(pull, client:, seen:)
+        @pull = pull
         @client = client
         @seen = seen
       end
 
-      def call(pulls, since)
-        pulls.select { updated_at(it) >= since }
-             .flat_map { [*detail_envelopes(it), *commits_envelopes(it), *reviews_envelopes(it), *files_envelopes(it)] }
+      def call
+        [*detail_envelopes, *commits_envelopes, *reviews_envelopes, *files_envelopes]
       end
 
       private
 
-      attr_reader :client, :seen
+      attr_reader :client, :pull, :seen
 
-      def detail_envelopes(pull)
-        external_id = "poll:pull_request:#{pull['id']}:#{pull['updated_at']}"
-        return [] if seen.call(external_id)
-
-        payload = { 'action' => 'polled', 'pull_request' => client.pull_request(pull['number']) }
-        [envelope('pull_request', external_id, payload, pull['updated_at'])]
+      def detail_envelopes
+        unless_seen("poll:pull_request:#{id}:#{updated_at}") do |external_id|
+          payload = { 'action' => 'polled', 'pull_request' => client.pull_request(number) }
+          [envelope('pull_request', external_id, payload)]
+        end
       end
 
-      def commits_envelopes(pull)
-        external_id = "poll:pull_request_commits:#{pull['id']}:#{pull.dig('head', 'sha')}"
-        return [] if seen.call(external_id)
-
-        payload = { 'pull_request' => pull.slice('id', 'number'),
-                    'commits' => client.pull_request_commits(pull['number']) }
-        [envelope('pull_request_commits', external_id, payload, pull['updated_at'])]
+      def commits_envelopes
+        unless_seen("poll:pull_request_commits:#{id}:#{head_sha}") do |external_id|
+          payload = { 'pull_request' => pull.slice('id', 'number'), 'commits' => client.pull_request_commits(number) }
+          [envelope('pull_request_commits', external_id, payload)]
+        end
       end
 
-      def reviews_envelopes(pull)
-        external_id = "poll:pull_request_reviews:#{pull['id']}:#{pull['updated_at']}"
-        return [] if seen.call(external_id)
-
-        reviews = client.pull_request_reviews(pull['number']).map { review_envelope(it, pull) }
-        polled = { 'pull_request' => pull.slice('id', 'number') }
-        [*reviews, envelope('pull_request_reviews_polled', external_id, polled, pull['updated_at'])]
+      def reviews_envelopes
+        unless_seen("poll:pull_request_reviews:#{id}:#{updated_at}") do |external_id|
+          polled = { 'pull_request' => pull.slice('id', 'number') }
+          [*client.pull_request_reviews(number).map { review_envelope(it) },
+           envelope('pull_request_reviews_polled', external_id, polled)]
+        end
       end
 
-      def files_envelopes(pull)
-        return [] if pull['state'] == 'closed' && pull['merged_at'].nil?
+      def files_envelopes
+        return [] if closed_without_merge?
 
-        head_sha = pull.dig('head', 'sha')
-        external_id = "poll:pull_request_files:#{pull['id']}:#{head_sha}"
-        return [] if seen.call(external_id)
-
-        files = client.pull_request_files(pull['number']).map { it.slice('filename', 'additions', 'deletions') }
-        payload = { 'pull_request' => pull.slice('id', 'number', 'updated_at').merge('head_sha' => head_sha),
-                    'files' => files }
-        [envelope('pull_request_files', external_id, payload, pull['updated_at'])]
+        unless_seen("poll:pull_request_files:#{id}:#{head_sha}") do |external_id|
+          files = client.pull_request_files(number).map { it.slice('filename', 'additions', 'deletions') }
+          payload = { 'pull_request' => pull.slice('id', 'number', 'updated_at').merge('head_sha' => head_sha),
+                      'files' => files }
+          [envelope('pull_request_files', external_id, payload)]
+        end
       end
 
-      def review_envelope(review, pull)
+      def review_envelope(review)
+        submitted_at = review['submitted_at']
         payload = { 'review' => review,
                     'pull_request' => pull.slice('id', 'number', 'user', 'head', 'title', 'created_at') }
-        envelope('pull_request_review', "poll:pull_request_review:#{review['id']}:#{review['submitted_at']}", payload,
-                 review['submitted_at'] || pull['updated_at'])
+        envelope('pull_request_review', "poll:pull_request_review:#{review['id']}:#{submitted_at}", payload,
+                 occurred_at: submitted_at || updated_at)
       end
 
-      def envelope(event_type, external_id, payload, occurred_at)
+      def unless_seen(external_id)
+        seen.call(external_id) ? [] : yield(external_id)
+      end
+
+      def envelope(event_type, external_id, payload, occurred_at: updated_at)
         { event_type:, external_id:, payload:, occurred_at: }
       end
 
-      def updated_at(pull)
-        Time.iso8601(pull['updated_at'])
+      def id = pull['id']
+
+      def number = pull['number']
+
+      def updated_at = pull['updated_at']
+
+      def head_sha = pull.dig('head', 'sha')
+
+      def closed_without_merge?
+        pull['state'] == 'closed' && pull['merged_at'].nil?
       end
     end
   end

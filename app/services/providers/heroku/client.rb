@@ -4,8 +4,6 @@ module Providers
   module Heroku
     class Client
       API_URL = 'https://api.heroku.com'
-      FIRST_RELEASES = 'version ..; order=desc,max=100'
-      DEFAULT_RETRY_AFTER = 60
 
       def initialize(connection, http: Providers.http)
         @connection = connection
@@ -16,8 +14,8 @@ module Providers
         Apps.new(connection).names.each { get(app_path(it)) }.any?
       end
 
-      def releases(app:, range: nil)
-        response = get("#{app_path(app)}/releases", 'Range' => range || FIRST_RELEASES)
+      def releases(app:, range:)
+        response = get("#{app_path(app)}/releases", 'Range' => range)
         [response.json, response.headers['next-range']]
       end
 
@@ -27,8 +25,8 @@ module Providers
 
       def slug_commit(app:, slug_id:)
         get("#{app_path(app)}/slugs/#{slug_id}").json['commit']
-      rescue ApiError => e
-        raise unless e.status == 404
+      rescue ApiError::NotFound
+        nil
       end
 
       private
@@ -43,29 +41,12 @@ module Providers
         response = http.get("#{API_URL}#{path}", headers: headers.merge(extra_headers))
         return response if response.success?
 
-        raise rate_limited(response) || api_error(response)
+        raise ErrorResponse.new(response).error
       end
 
       def headers
         { 'Authorization' => "Bearer #{connection.credential('api_token')}",
           'Accept' => 'application/vnd.heroku+json; version=3' }
-      end
-
-      def rate_limited(response)
-        return unless response.status == 429
-
-        reset_at = Time.current + (response.headers['retry-after'] || DEFAULT_RETRY_AFTER).to_i
-        RateLimited.new(error_message(response), status: response.status, body: response.body, reset_at:)
-      end
-
-      def api_error(response)
-        ApiError.new(error_message(response), status: response.status, body: response.body)
-      end
-
-      def error_message(response)
-        response.json['message']
-      rescue JSON::ParserError
-        response.body
       end
     end
   end

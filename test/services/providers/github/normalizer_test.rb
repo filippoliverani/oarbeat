@@ -182,6 +182,15 @@ module Providers
         assert_equal ['app/models/order.rb'], PullRequestFile.pluck(:path)
       end
 
+      test 'a pull_request_files event with no files for a new head commit empties the stored file list' do
+        normalize 'pull_request', pushed('a' * 40, at: '2026-12-04T10:00:00Z')
+        normalize 'pull_request_files', head_files('a' * 40, %w[app/models/order.rb])
+
+        normalize 'pull_request_files', head_files('b' * 40, [], at: '2026-12-05T10:00:00Z')
+
+        assert_equal 0, PullRequestFile.count
+      end
+
       test 'a pull_request_files event for an older head commit is ignored' do
         normalize 'pull_request', pushed('b' * 40, at: '2026-12-05T10:00:00Z')
         normalize 'pull_request_files', head_files('b' * 40, %w[app/models/order.rb])
@@ -208,6 +217,15 @@ module Providers
         normalize 'pull_request', fixture('pull_request_merged')
 
         assert_nil PullRequest.sole.jira_issue_key
+      end
+
+      test 'a pull request whose branch and title carry no issue key is stored without one' do
+        payload = fixture('pull_request_opened')
+        payload['pull_request'].merge!('title' => 'Show delivery estimate', 'head' => { 'ref' => 'delivery-estimate' })
+
+        normalize 'pull_request', payload
+
+        assert_equal ['Show delivery estimate', nil], PullRequest.sole.values_at(:title, :jira_issue_key)
       end
 
       test "a commits event after a pull request event leaves the pull request's issue key in place" do
@@ -342,6 +360,14 @@ module Providers
         normalize 'deployment_status', deployment_with('{"rollback": true}')
 
         assert_predicate Deployment.sole, :is_rollback?
+      end
+
+      test 'a deployment whose payload is a string that is not JSON is stored as a deploy, not a rollback' do
+        deploy_from 'production'
+
+        normalize 'deployment_status', deployment_with('rollback of v41')
+
+        assert_not_predicate Deployment.sole, :is_rollback?
       end
 
       private
