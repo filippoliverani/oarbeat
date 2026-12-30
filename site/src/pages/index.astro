@@ -14,17 +14,23 @@ import icon from "../../../public/icon.svg?url&no-inline";
 import touchIcon from "../../../public/icon.png?url&no-inline";
 import delivery from "../../../docs/screenshots/delivery-light.png";
 
-const title = "Oarbeat: self-hosted DORA metrics with their evidence";
-const description = "Self-hosted DORA metrics for one team. Each metric shows its sample and the deploys, pull requests or incidents behind it. MIT licensed, source on GitHub.";
+const title = "Oarbeat: self-hosted, open-source DORA metrics dashboard";
+const description = "Open-source DORA metrics for one team, on your host. Each metric shows its sample and the deploys, pull requests or incidents behind it. Free, on GitHub.";
 const deliveryAlt = `${alts.delivery} tile with its DORA level and its weekly chart`;
 const card = await getImage({ src: delivery, width: 1200, height: 630, fit: "cover", position: "top", format: "png" });
 const cardUrl = new URL(card.src, Astro.site).href;
 const url = Astro.site.href;
-// The site name and the software facts search engines read; every value is also on the page.
+const author = {
+  "@type": "Person",
+  name: "Filippo Liverani",
+  url: "https://filippoliverani.com/",
+  sameAs: ["https://github.com/filippoliverani", "https://www.linkedin.com/in/filippoliverani"],
+};
+// The site name and the software facts search engines read. Everything about the software is also on the page.
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", name: "Oarbeat", url },
+    { "@type": "WebSite", name: "Oarbeat", url, author },
     {
       "@type": "SoftwareApplication",
       name: "Oarbeat",
@@ -34,7 +40,8 @@ const structuredData = {
       applicationCategory: "DeveloperApplication",
       license: "https://opensource.org/license/mit",
       sameAs: repository,
-      author: { "@type": "Person", name: "Filippo Liverani" },
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      author,
     },
   ],
 };
@@ -80,10 +87,10 @@ const structuredData = {
     <main class="wrap">
       <section>
         <h1>Self-hosted DORA metrics, with the evidence behind each one</h1>
-        <p>Oarbeat reads pull requests from GitHub and deploys from {deploySources}, and links each merged pull request to the deploy that shipped it. You run it on your own host, for one team.</p>
+        <p>Oarbeat is an open-source DORA metrics dashboard for one team, and you run it on your own host. It reads pull requests from GitHub and deploys from {deploySources}, and links each merged pull request to the deploy that shipped it.</p>
         <div class="action">
           <a class="btn-primary" href={repository}>View Oarbeat on GitHub</a>
-          <p class="fine">{license}. It needs one web process and a PostgreSQL database.</p>
+          <p class="fine">Free under the {license}. It needs one web process and a PostgreSQL database.</p>
         </div>
         <BeatStrip />
         <p class="fine">The beat strip opens the Delivery page: one tick per production deploy, or one column per day past 150 deploys. This one is drawn from sample data.</p>
@@ -105,7 +112,7 @@ const structuredData = {
       </section>
 
       <section>
-        <h2>What it shows</h2>
+        <h2>Cycle time, code health, deploys and work in progress</h2>
         <div class="rows">
           <div>
             <div class="split">
@@ -157,7 +164,7 @@ const structuredData = {
       </section>
 
       <section>
-        <h2>What it reads</h2>
+        <h2>GitHub and a deploy source, with Datadog, Jira and Qlty optional</h2>
         <dl class="reads">
           <div>
             <dt>GitHub <span class="fine">required</span></dt>
@@ -192,7 +199,7 @@ const structuredData = {
     </main>
 
     <footer class="wrap">
-      <p class="fine">{license}. Made by Filippo Liverani. The screenshots show invented data.</p>
+      <p class="fine">{license}. Made by <a href={author.url}>{author.name}</a>. The screenshots show invented data.</p>
     </footer>
   </body>
 </html>
