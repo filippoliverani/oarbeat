@@ -3,8 +3,22 @@
 module Metrics
   class BeatStrip < Base
     Result = Data.define(:mode, :ticks, :columns, :bands, :deploy_count, :failed_count, :incident_count)
-    Tick = Data.define(:deployment_id, :label, :deployed_at, :x, :kind, :pr_count)
-    Band = Data.define(:incident_id, :x_start, :x_end, :open, :monitor_name, :triggered_at, :resolved_at)
+    Tick = Data.define(:deployment, :x, :failed, :pr_count) do
+      delegate :deployed_at, :label, to: :deployment
+      delegate :id, to: :deployment, prefix: true
+
+      def kind
+        return :failed if failed
+
+        deployment.is_rollback ? :rollback : :deploy
+      end
+    end
+    Band = Data.define(:incident, :x_start, :x_end) do
+      delegate :monitor_name, :resolved_at, :triggered_at, to: :incident
+      delegate :id, to: :incident, prefix: true
+
+      def open? = resolved_at.nil?
+    end
 
     TICK_LIMIT = 150
 
@@ -31,15 +45,9 @@ module Metrics
       loaded = deploys.to_a
       pr_counts = Deployment.pull_request_counts(loaded.map(&:id))
       loaded.map do |deploy|
-        Tick.new(deployment_id: deploy.id, label: deploy.label, deployed_at: deploy.deployed_at,
-                 x: position(deploy.deployed_at), kind: kind(deploy), pr_count: pr_counts.fetch(deploy.id, 0))
+        Tick.new(deployment: deploy, x: position(deploy.deployed_at), failed: failed_ids.include?(deploy.id),
+                 pr_count: pr_counts.fetch(deploy.id, 0))
       end
-    end
-
-    def kind(deploy)
-      return :failed if failed_ids.include?(deploy.id)
-
-      deploy.is_rollback ? :rollback : :deploy
     end
 
     def incident_bands
@@ -49,10 +57,9 @@ module Metrics
     end
 
     def band(incident)
-      Band.new(incident_id: incident.id, x_start: [position(incident.triggered_at), 0.0].max,
-               x_end: incident.resolved_at ? [position(incident.resolved_at), 1.0].min : 1.0,
-               open: incident.resolved_at.nil?, monitor_name: incident.monitor_name,
-               triggered_at: incident.triggered_at, resolved_at: incident.resolved_at)
+      resolved_at = incident.resolved_at
+      Band.new(incident:, x_start: [position(incident.triggered_at), 0.0].max,
+               x_end: resolved_at ? [position(resolved_at), 1.0].min : 1.0)
     end
 
     def position(time)

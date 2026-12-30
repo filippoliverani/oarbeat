@@ -41,7 +41,7 @@ module Metrics
       # 10-day range: Dec 2 is 1 day in (0.1); the band runs from Dec 3 (0.2) to Dec 4 (0.3)
       assert_equal([[:failed, 0.1], [:deploy, 0.5]], result.ticks.map { [it.kind, it.x] })
       assert_equal([[resolved.id, 0.2, 0.3, false], [still_open.id, 0.7, 1.0, true]],
-                   result.bands.map { [it.incident_id, it.x_start.round(3), it.x_end.round(3), it.open] })
+                   result.bands.map { [it.incident_id, it.x_start.round(3), it.x_end.round(3), it.open?] })
       assert_equal [1, 2], [result.failed_count, result.incident_count]
     end
 
@@ -53,7 +53,7 @@ module Metrics
 
       # 10-day range: Dec 9 is 8 days in (0.8); Dec 15 is past the end, so the band stops at 1.0
       assert_equal([[resolved_later.id, 0.8, 1.0, false]],
-                   result.bands.map { [it.incident_id, it.x_start.round(3), it.x_end.round(3), it.open] })
+                   result.bands.map { [it.incident_id, it.x_start.round(3), it.x_end.round(3), it.open?] })
     end
 
     test 'draws the band of an incident open since before the range from the start and skips one that ended before' do
@@ -65,7 +65,7 @@ module Metrics
 
       # 10-day range: Nov 28 is before Dec 1, so the band starts at 0.0 and, still open, runs to 1.0
       assert_equal([[open_before.id, 0.0, 1.0, true]],
-                   result.bands.map { [it.incident_id, it.x_start.round(3), it.x_end.round(3), it.open] })
+                   result.bands.map { [it.incident_id, it.x_start.round(3), it.x_end.round(3), it.open?] })
     end
 
     private

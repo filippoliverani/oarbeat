@@ -8,7 +8,12 @@ class WorkInProgress
 
   Result = Data.define(:issues, :other_pull_requests, :stale_count, :waiting_for_review_count, :ci_failing_count)
   IssueRow = Data.define(:issue, :login, :status_since, :returned_from, :last_activity_at, :stale, :pull_requests)
-  PullRequestRow = Data.define(:pull_request, :state, :ci, :last_activity_at)
+  PullRequestRow = Data.define(:pull_request, :state, :ci, :latest_commit_at, :latest_review_at) do
+    def last_activity_at
+      [pull_request.opened_at, pull_request.head_pushed_at, latest_commit_at, latest_review_at,
+       pull_request.merged_at].compact.max
+    end
+  end
 
   def initialize(stale_after:, assignee_login: nil, now: Time.current)
     @assignee_login = assignee_login

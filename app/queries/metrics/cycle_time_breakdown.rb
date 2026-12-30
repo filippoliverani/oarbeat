@@ -36,11 +36,12 @@ module Metrics
 
     def series(rows, granularity)
       rows_by_bucket = rows.group_by { bucket(it.last, granularity) }
-      STAGES.each_with_index.to_h do |stage, index|
-        [stage, buckets(granularity).index_with do |bucket_date|
-          percentile(rows_by_bucket.fetch(bucket_date, []).filter_map { it[index] }, 50)
-        end]
-      end
+      bucketed_rows = buckets(granularity).index_with { rows_by_bucket.fetch(it, []) }
+      STAGES.each_with_index.to_h { |stage, index| [stage, stage_medians(bucketed_rows, index)] }
+    end
+
+    def stage_medians(bucketed_rows, index)
+      bucketed_rows.transform_values { |rows| percentile(rows.filter_map { it[index] }, 50) }
     end
   end
 end

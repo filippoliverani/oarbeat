@@ -35,6 +35,11 @@ detectors:
     enabled: false
   MissingSafeMethod:
     enabled: false
+  # RuboCop's Naming/RescuedExceptionsVariableName requires `rescue => e`
+  UncommunicativeVariableName:
+    accept:
+      - _
+      - e
   # Accepted smells: a maintainer's script writes this list from what reek reports. Fix a new smell, do not add it here
   BooleanParameter:
     exclude:
@@ -54,11 +59,6 @@ detectors:
   FeatureEnvy:
     exclude:
     - IncidentCorrelator#link
-    - Metrics::BeatStrip#band
-    - Metrics::BeatStrip#kind
-    - Metrics::BeatStrip#ticks
-    - Metrics::ContributorMedians#reviews
-    - Metrics::TimeInStatus#mean_first_position
     - MetricsHelper#change_from_prior_report
     - MetricsHelper#format_duration
     - ProcessProviderEventJob#perform
@@ -96,29 +96,10 @@ detectors:
     - Webhooks::JiraController#event_attributes
     - WorkInProgress#current_status
     - WorkInProgress::PullRequestRows#ci_state
-    - WorkInProgress::PullRequestRows#last_activity_at
     - WorkInProgress::PullRequestRows#state
-  NestedIterators:
-    exclude:
-    - Metrics::CycleTimeBreakdown#series
   RepeatedConditional:
     exclude:
     - Providers::Github::PullRequestEnvelopes
-  TooManyConstants:
-    exclude:
-    - Metrics::Hotspots
-  UncommunicativeVariableName:
-    exclude:
-    - AttributionRule#pattern_compiles
-    - GithubMembership#allowed?
-    - ProcessProviderEventJob#perform
-    - Providers::Datadog::Client#monitor
-    - Providers::Github::Client#verify_repository
-    - Providers::Github::Poller#results_or_none
-    - Providers::Github::Poller#shipped_commits
-    - Providers::Heroku::Client#slug_commit
-    - Providers::Http#self.get
-    - Settings::ProviderConnectionsController#test
   UnusedParameters:
     exclude:
     - Providers::BasePoller#each_page

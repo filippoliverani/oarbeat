@@ -23,7 +23,8 @@ class WorkInProgress
 
     def pull_request_row(pull_request)
       WorkInProgress::PullRequestRow.new(pull_request:, state: state(pull_request), ci: ci_state(pull_request),
-                                         last_activity_at: last_activity_at(pull_request))
+                                         latest_commit_at: latest_commits[pull_request.id],
+                                         latest_review_at: latest_reviews[pull_request.id])
     end
 
     def state(pull_request)
@@ -37,11 +38,6 @@ class WorkInProgress
 
     def ci_state(pull_request)
       ci_states[pull_request.head_sha] if pull_request.merged_at.nil?
-    end
-
-    def last_activity_at(pull_request)
-      [pull_request.opened_at, pull_request.head_pushed_at, latest_commits[pull_request.id],
-       latest_reviews[pull_request.id], pull_request.merged_at].compact.max
     end
 
     def latest_commits

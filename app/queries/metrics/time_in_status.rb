@@ -5,6 +5,19 @@ module Metrics
     Result = Data.define(:completed_count, :count, :statuses)
     Status = Data.define(:name, :median_hours, :count)
     Visit = Data.define(:issue_id, :status, :hours, :position)
+    StatusVisits = Data.define(:visits) do
+      def name = visits.map(&:status).tally.max_by { |_name, seen| seen }.first
+
+      def hours_per_issue = visits_per_issue.map { it.sum(&:hours) }
+
+      def mean_first_position
+        visits_per_issue.sum { it.map(&:position).min }.fdiv(visits_per_issue.size)
+      end
+
+      private
+
+      def visits_per_issue = visits.group_by(&:issue_id).values
+    end
 
     def call
       visits = status_changes.group_by(&:first).flat_map { |issue_id, rows| visits_of(issue_id, rows) }
@@ -30,23 +43,12 @@ module Metrics
     end
 
     def statuses(visits)
-      visits.group_by { it.status.downcase }.values
-            .sort_by { [mean_first_position(it), spelling(it)] }.map { status(it) }
+      visits.group_by { it.status.downcase }.values.map { StatusVisits.new(it) }
+            .sort_by { [it.mean_first_position, it.name] }.map { status(it.name, it.hours_per_issue) }
     end
 
-    def status(visits)
-      hours_by_issue = visits.group_by(&:issue_id).transform_values { it.sum(&:hours) }
-      Status.new(name: spelling(visits), median_hours: percentile(hours_by_issue.values, 50),
-                 count: hours_by_issue.size)
-    end
-
-    def mean_first_position(visits)
-      first_positions = visits.group_by(&:issue_id).values.map { it.map(&:position).min }
-      first_positions.sum.fdiv(first_positions.size)
-    end
-
-    def spelling(visits)
-      visits.map(&:status).tally.max_by { |_name, seen| seen }.first
+    def status(name, hours)
+      Status.new(name:, median_hours: percentile(hours, 50), count: hours.size)
     end
   end
 end

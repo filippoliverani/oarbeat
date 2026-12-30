@@ -9,11 +9,11 @@ module Metrics
 
     def call
       merged = merged_by_author
-      reviews_by_reviewer, reviewed_by_reviewer = reviews
+      reviews = reviews_by_reviewer
 
       Result.new(pull_requests_merged: percentile(merged.values, 50), authors: merged.size,
-                 reviews_given: percentile(reviews_by_reviewer.values, 50), reviewers: reviews_by_reviewer.size,
-                 merged_by_author: merged, reviews_by_reviewer:, reviewed_by_reviewer:)
+                 reviews_given: percentile(reviews.values, 50), reviewers: reviews.size,
+                 merged_by_author: merged, reviews_by_reviewer: reviews, reviewed_by_reviewer:)
     end
 
     private
@@ -23,10 +23,18 @@ module Metrics
                           .reject { |login, _| Contributor.excluded?(login) }
     end
 
-    def reviews
-      rows = scoped_reviews.group(:reviewer).pluck(:reviewer, Arel.sql('COUNT(*)'),
-                                                   Arel.sql('COUNT(DISTINCT pr_reviews.pull_request_id)'))
-      [rows.to_h { |login, count, _| [login, count] }, rows.to_h { |login, _, reviewed| [login, reviewed] }]
+    def reviews_by_reviewer
+      reviewer_rows.to_h { |login, count, _| [login, count] }
+    end
+
+    def reviewed_by_reviewer
+      reviewer_rows.to_h { |login, _, reviewed| [login, reviewed] }
+    end
+
+    def reviewer_rows
+      @reviewer_rows ||= scoped_reviews.group(:reviewer)
+                                       .pluck(:reviewer, Arel.sql('COUNT(*)'),
+                                              Arel.sql('COUNT(DISTINCT pr_reviews.pull_request_id)'))
     end
   end
 end

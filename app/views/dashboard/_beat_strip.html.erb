@@ -58,7 +58,7 @@
       <% result.bands.each do |band| %>
         <rect x="<%= (band.x_start * 100).round(3) %>%" y="48" height="4" rx="1"
               width="<%= [((band.x_end - band.x_start) * 100).round(3), 0.4].max %>%" class="fill-ink-muted">
-          <title><%= band.monitor_name || "Incident" %>, <%= chart_date(band.triggered_at, filters) %>, <%= band.triggered_at.strftime("%H:%M") %>, <%= band.open ? "still open" : "restored after #{format_duration((band.resolved_at - band.triggered_at) / 60)}" %></title>
+          <title><%= band.monitor_name || "Incident" %>, <%= chart_date(band.triggered_at, filters) %>, <%= band.triggered_at.strftime("%H:%M") %>, <%= band.open? ? "still open" : "restored after #{format_duration((band.resolved_at - band.triggered_at) / 60)}" %></title>
         </rect>
       <% end %>
       <% axis_days.each_with_index do |offset, index| %>
